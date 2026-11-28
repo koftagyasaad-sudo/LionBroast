@@ -7,11 +7,14 @@ import MarqueeStrip from "@/components/MarqueeStrip";
 import BestSellers from "@/components/BestSellers";
 import MenuPreview from "@/components/MenuPreview";
 import ZonesSection from "@/components/ZonesSection";
-import LocationBlock from "@/components/LocationBlock";
+import LocationBlock, { BranchInfo } from "@/components/LocationBlock";
+import Reveal from "@/components/motion/Reveal";
+import SandwichSection from "@/components/SandwichSection";
 import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
+import StoreOverlays from "@/components/StoreOverlays";
 import ClientBoot from "@/components/ClientBoot";
-import { Sparkles, Megaphone } from "lucide-react";
+import { Sparkles, Megaphone, ArrowLeft, UtensilsCrossed } from "lucide-react";
+import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +46,9 @@ export default async function HomePage() {
   })).filter((cat: any) => cat.items.length > 0);
 
   const bestItems = catsWithItems.flatMap((c: any) => c.items || []);
+  const SANDWICH_RE = /ساندوتش|ساندويتش|سندوتش|سندويتش|برجر|بيرجر|burger|sandwich/i;
+  const sandwichCats = catsWithItems.filter((c: any) => SANDWICH_RE.test(`${c.nameAr} ${c.nameEn}`));
+  const sandwichItems = (sandwichCats.length > 0 ? sandwichCats.flatMap((c: any) => c.items) : bestItems).slice(0, 4);
 
   // مناطق التوصيل: النسخة المتزامنة (بنصوص الوقت) أولاً، ثم الجدول المباشر
   let zonesList: any[] = [];
@@ -90,7 +96,7 @@ export default async function HomePage() {
     "توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن واستمتع بالطعم الأسدي الأصلي";
 
   return (
-    <main className="min-h-screen bg-carbon-950 text-white selection:bg-brand-500 overflow-x-hidden">
+    <main className="min-h-screen overflow-x-clip">
       <ClientBoot />
 
       {/* 1. الهيدر */}
@@ -102,60 +108,57 @@ export default async function HomePage() {
       {/* 3. شريط الأخبار الأفقي */}
       <MarqueeStrip marqueeAr={marqueeText} text={marqueeText} />
 
+      {/* 3.1 تفاصيل الفرع والتواصل — تحت الشريط مباشرة */}
+      <BranchInfo frontend={settingsMap} settings={settingsMap} />
+
       {/* 4. إعلان الواجهة المؤقت */}
       {isPromoVisible && (
-        <section className="mx-auto max-w-7xl px-4 pt-6 pb-2 md:px-8" dir="rtl">
-          <div className="relative overflow-hidden rounded-3xl border border-amber-500/40 bg-gradient-to-r from-carbon-950 via-amber-950/30 to-carbon-950 p-6 md:p-8 shadow-2xl backdrop-blur-xl">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-              <div className="flex items-center gap-4 text-center md:text-right">
-                <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/30 text-xl">
-                  <Megaphone className="size-6" />
-                </div>
+        <section className="px-3 pt-6 md:px-6" dir="rtl">
+          <Reveal>
+            <div className="glass-strong mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 rounded-[2rem] p-6 md:flex-row md:p-8">
+              <div className="flex items-center gap-4 text-center md:text-start">
+                <span className="icon-tile !size-12 shrink-0">
+                  <Megaphone className="size-5" strokeWidth={1.75} />
+                </span>
                 <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 text-[10px] font-black text-amber-300 border border-amber-500/30 mb-1">
-                    <Sparkles className="size-3 text-amber-400" />
-                    <span>عرض مؤقت وحصري · Limited Time</span>
-                  </div>
-                  <h3 className="text-base md:text-xl font-black text-white leading-relaxed">
-                    {activePromo.textAr || activePromo.title}
+                  <span className="eyebrow !py-0.5 !text-[10px]">
+                    <Sparkles className="size-3" strokeWidth={2} />
+                    عرض مؤقت وحصري
+                  </span>
+                  <h3 className="mt-1.5 text-base font-extrabold leading-relaxed md:text-xl">
+                    {stripEmoji(activePromo.textAr || activePromo.title)}
                   </h3>
                 </div>
               </div>
-
-              <Link
-                href="/menu"
-                className="shrink-0 rounded-2xl bg-gradient-to-r from-amber-500 to-brand-500 hover:from-amber-600 hover:to-brand-600 px-6 py-3 text-xs md:text-sm font-black text-white shadow-xl transition active:scale-95"
-              >
-                اطلب العرض الآن 🍗
+              <Link href="/menu" className="btn btn-primary btn-md shrink-0">
+                اطلب العرض الآن
+                <ArrowLeft className="size-4" strokeWidth={2} />
               </Link>
             </div>
-          </div>
+          </Reveal>
         </section>
       )}
 
       {/* 5. سكشن مميزات وعروض VIP */}
-      <section className="mx-auto max-w-7xl px-4 py-8 md:px-8 text-white" dir="rtl">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-red-600 via-amber-600 to-brand-500 p-8 md:p-12 shadow-2xl">
-          <div className="relative z-10 max-w-2xl space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-4 py-1.5 text-xs font-black text-amber-300 backdrop-blur-md border border-white/15">
-              عروض ومميزات بروست الأسد VIP 🍗
-            </span>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight drop-shadow-md">
-              أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي! 🍗
-            </h2>
-            <p className="text-xs sm:text-sm md:text-base font-semibold text-white/90 leading-relaxed">
-              اطلب دلوقتي من المنيو واستمتع بأقوى عروض التوفير العائلية والفردية، توصيل سريع وسخن لحد باب بيتك في دسوق وجميع القرى المجاورة.
-            </p>
-            <div className="pt-2">
-              <Link
-                href="/menu"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white px-7 py-3 text-xs md:text-sm font-black text-carbon-950 shadow-xl transition hover:bg-amber-100 active:scale-95"
-              >
-                <span>اطلب الآن 🍗</span>
+      <section className="px-3 py-8 md:px-6" dir="rtl">
+        <Reveal>
+          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-8 text-white shadow-[0_30px_70px_-30px_rgba(234,88,12,0.7)] md:p-12">
+            <div className="pointer-events-none absolute -start-10 -bottom-24 size-72 rounded-full bg-white/15 blur-3xl" />
+            <div className="relative z-10 max-w-2xl space-y-4">
+              <span className="inline-flex items-center rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-bold backdrop-blur">
+                عروض ومميزات بروست الأسد VIP
+              </span>
+              <h2 className="heading text-2xl sm:text-3xl md:text-4xl">أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي!</h2>
+              <p className="text-sm font-medium leading-relaxed text-white/90 md:text-base">
+                اطلب دلوقتي من المنيو واستمتع بأقوى عروض التوفير العائلية والفردية، توصيل سريع وسخن لحد باب بيتك في دسوق وجميع القرى المجاورة.
+              </p>
+              <Link href="/menu" className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-50">
+                <UtensilsCrossed className="size-4" strokeWidth={1.9} />
+                اطلب الآن
               </Link>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* 6. الأكثر مبيعاً */}
@@ -165,26 +168,21 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* 6.5 السندوتشات */}
+      <SandwichSection items={sandwichItems} hotline={String(settingsMap.hotline || "0248813666")} />
+
       {/* 7. سكشن المنيو */}
       <section id="menu">
         {catsWithItems.length > 0 ? (
           <MenuPreview categories={catsWithItems} />
         ) : (
-          <div className="mx-auto max-w-7xl px-4 py-16 text-center" dir="rtl">
-            <div className="rounded-3xl border border-white/10 bg-carbon-900/50 p-10 max-w-xl mx-auto backdrop-blur-md shadow-sm">
-              <span className="text-5xl">🦁</span>
-              <h3 className="mt-4 text-xl font-black text-white">جاري تجهيز وتحديث قائمة الطعام بالمنيو الجديد</h3>
-              <p className="mt-2 text-xs text-white/60">
-                يمكنك إضافة وتحديث الأصناف بسهولة عبر ماسح المنيو الذكي أو لوحة التحكم.
-              </p>
-              <div className="mt-6">
-                <Link
-                  href="/admin"
-                  className="inline-block rounded-2xl bg-brand-500 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-brand-600"
-                >
-                  فتح غرفة التحكم
-                </Link>
-              </div>
+          <div className="mx-auto max-w-6xl px-3 py-14 text-center" dir="rtl">
+            <div className="glass-strong mx-auto max-w-xl rounded-[2rem] p-10">
+              <span className="icon-tile mx-auto !size-14">
+                <UtensilsCrossed className="size-6" strokeWidth={1.5} />
+              </span>
+              <h3 className="mt-4 text-xl font-extrabold">جاري تجهيز وتحديث قائمة الطعام</h3>
+              <p className="mt-2 text-xs text-ink-2">قريباً هتلاقي كل الأصناف هنا. تابعنا أو كلمنا على الخط الساخن.</p>
             </div>
           </div>
         )}
@@ -201,8 +199,8 @@ export default async function HomePage() {
       {/* 10. الفوتر */}
       <Footer frontend={settingsMap} settings={settingsMap} />
 
-      {/* سلة المشتريات */}
-      <CartDrawer zones={zonesList} deliveryZones={zonesList} items={bestItems} menuItems={bestItems} categories={catsWithItems} />
+      {/* السلة والنوافذ المنبثقة */}
+      <StoreOverlays zones={zonesList} promo={activePromo} />
     </main>
   );
 }

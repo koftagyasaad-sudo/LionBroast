@@ -1,17 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type React from "react";
 import type { ZoneDTO } from "@/lib/types";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
-import OnboardingModal from "@/components/OnboardingModal";
-import LionPassDrawer from "@/components/CustomerQRCode";
-import ItemDialog from "@/components/ItemDialog";
-import FloatingDock from "@/components/FloatingDock";
-import TrackerModal from "@/components/TrackerModal";
-import { useApp } from "@/store/app-store";
+import StoreOverlays from "@/components/StoreOverlays";
 
 interface Promo {
   enabled: boolean;
@@ -39,23 +32,14 @@ export default function StoreChrome({
   frontend,
 }: StoreChromeProps) {
   const resolvedZones = zones.length > 0 ? zones : zonesList;
-  const passOpen = useApp((s) => s.passOpen);
-  const setPassOpen = useApp((s) => s.setPassOpen);
   const storeData = frontend || settings || {};
 
   return (
     <>
       <Header settings={storeData} frontend={storeData} promo={promo} />
-      <main className="min-h-screen bg-carbon-950 text-white">{children}</main>
+      <main className="min-h-screen bg-bg text-ink">{children}</main>
       <Footer settings={storeData} frontend={storeData} />
-      <CartDrawer zones={resolvedZones} />
-      <OnboardingModal zones={resolvedZones} />
-      <LionPassDrawer open={passOpen} onClose={() => setPassOpen(false)} />
-      <ItemDialog />
-      <TrackerModal />
-      <FloatingDock
-        promo={(promo ?? { enabled: false, title: "", code: "", textAr: "" }) as React.ComponentProps<typeof FloatingDock>["promo"]}
-      />
+      <StoreOverlays zones={resolvedZones} promo={promo} />
     </>
   );
 }

@@ -62,12 +62,12 @@ export default function OrdersTab({ data, refresh }: TabProps) {
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
-          <Search className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+          <Search className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-ink-2/70" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="ابحث برقم الطلب / الاسم / الموبايل..."
-            className="w-full rounded-2xl border border-white/10 bg-carbon-900 py-3 ps-11 pe-4 text-sm font-semibold outline-none placeholder:text-white/30 focus:border-brand-500"
+            className="w-full rounded-2xl border border-line bg-surface py-3 ps-11 pe-4 text-sm font-semibold outline-none placeholder:text-ink-2/70 focus:border-brand-500"
           />
         </div>
         <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
@@ -76,7 +76,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
               key={s}
               onClick={() => setStatus(s)}
               className={`shrink-0 rounded-full px-3.5 py-2 text-[11px] font-extrabold transition ${
-                status === s ? "bg-brand-500 text-white" : "bg-white/5 text-white/50 hover:text-white"
+                status === s ? "bg-brand-500 text-white" : "bg-ink/5 text-ink-2/70 hover:text-ink"
               }`}
             >
               {s === "ALL" ? "الكل" : s}
@@ -85,7 +85,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-3xl border border-white/10 bg-carbon-900">
+      <div className="overflow-hidden rounded-3xl border border-line bg-surface">
         <div className="divide-y divide-white/5">
           {rows.map((o) => {
             const open = openId === o.id;
@@ -95,9 +95,9 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                   <span className="font-mono text-xs font-extrabold text-cheese-300" dir="ltr">{o.orderNumber}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold">{o.customerName}</span>
-                    <span className="block text-[10px] text-white/45" dir="ltr">{o.primaryPhone}</span>
+                    <span className="block text-[10px] text-ink-2/70" dir="ltr">{o.primaryPhone}</span>
                   </span>
-                  <span className="hidden text-xs font-semibold text-white/50 sm:block">{o.deliveryZone}</span>
+                  <span className="hidden text-xs font-semibold text-ink-2/70 sm:block">{o.deliveryZone}</span>
                   <span className="text-sm font-extrabold text-brand-400" dir="ltr">{o.total} EGP</span>
                   <select
                     value={o.status}
@@ -106,39 +106,39 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                     className={`cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-extrabold outline-none ${STATUS_STYLE[o.status]}`}
                   >
                     {STATUSES.filter((s) => s !== "ALL").map((s) => (
-                      <option key={s} value={s} className="bg-carbon-900">{s}</option>
+                      <option key={s} value={s} className="bg-surface">{s}</option>
                     ))}
                   </select>
-                  <ChevronDown className={`size-4 text-white/40 transition ${open ? "rotate-180" : ""}`} />
+                  <ChevronDown className={`size-4 text-ink-2/70 transition ${open ? "rotate-180" : ""}`} />
                 </button>
 
                 {open && (
-                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3 border-t border-white/5 bg-carbon-950/60 px-4 py-4">
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3 border-t border-line bg-bg/60 px-4 py-4">
                     <div className="grid gap-3 md:grid-cols-2">
-                      <div className="rounded-2xl bg-white/5 p-4">
-                        <p className="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-white/40">Items</p>
+                      <div className="rounded-2xl bg-ink/5 p-4">
+                        <p className="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-ink-2/70">Items</p>
                         <ul className="space-y-1.5 text-xs">
                           {o.items.map((it, i) => (
                             <li key={i} className="flex justify-between gap-3">
                               <span>
-                                {it.nameAr} <span className="text-white/40">× {it.qty ?? it.quantity}</span>
+                                {it.nameAr} <span className="text-ink-2/70">× {it.qty ?? it.quantity}</span>
                                 {it.flavor && <span className="ms-1.5 rounded bg-brand-500/20 px-1.5 py-0.5 text-[9px] font-bold text-brand-300">{it.flavor === "spicy" ? "حار" : "أصلي"}</span>}
-                                {it.sizeLabel && <span className="ms-1.5 text-[10px] text-white/45">{it.sizeLabel.split(" / ")[0]}</span>}
+                                {it.sizeLabel && <span className="ms-1.5 text-[10px] text-ink-2/70">{it.sizeLabel.split(" / ")[0]}</span>}
                               </span>
                               <span className="font-bold" dir="ltr">{(it.unitPrice ?? it.price ?? 0) * (it.qty ?? it.quantity ?? 1)}</span>
                             </li>
                           ))}
                         </ul>
-                        <div className="mt-3 space-y-1 border-t border-white/10 pt-2 text-[11px] font-bold text-white/60">
+                        <div className="mt-3 space-y-1 border-t border-line pt-2 text-[11px] font-bold text-ink-2">
                           <p className="flex justify-between"><span>Subtotal</span><span dir="ltr">{o.subtotal} EGP</span></p>
                           <p className="flex justify-between"><span>Delivery</span><span dir="ltr">{o.deliveryFee} EGP</span></p>
                           <p className="flex justify-between text-brand-400"><span>Total</span><span dir="ltr">{o.total} EGP</span></p>
                         </div>
                       </div>
-                      <div className="rounded-2xl bg-white/5 p-4 text-xs leading-relaxed">
-                        <p className="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-white/40">Delivery</p>
+                      <div className="rounded-2xl bg-ink/5 p-4 text-xs leading-relaxed">
+                        <p className="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-ink-2/70">Delivery</p>
                         <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-3.5 shrink-0 text-brand-400" /> {o.address}</p>
-                        {o.secondaryPhone && <p className="mt-1 text-white/50" dir="ltr">Alt: {o.secondaryPhone}</p>}
+                        {o.secondaryPhone && <p className="mt-1 text-ink-2/70" dir="ltr">Alt: {o.secondaryPhone}</p>}
                         {o.notes && <p className="mt-2 rounded-lg bg-cheese-400/10 px-2.5 py-1.5 text-cheese-300">ملاحظات: {o.notes}</p>}
                         <a
                           className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#25D366]/15 px-3.5 py-2 text-[11px] font-extrabold text-[#25D366] transition hover:bg-[#25D366]/25"
@@ -167,7 +167,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                         </a>
                       </div>
                     </div>
-                    <p className="text-[10px] text-white/35" dir="ltr">
+                    <p className="text-[10px] text-ink-2/70" dir="ltr">
                       Created: {o.createdAt.replace("T", " ").slice(0, 16)} · Updated: {o.updatedAt.replace("T", " ").slice(0, 16)}
                     </p>
                   </motion.div>
@@ -175,11 +175,11 @@ export default function OrdersTab({ data, refresh }: TabProps) {
               </div>
             );
           })}
-          {rows.length === 0 && <p className="px-4 py-12 text-center text-sm text-white/40">مفيش طلبات مطابقة — No matching orders.</p>}
+          {rows.length === 0 && <p className="px-4 py-12 text-center text-sm text-ink-2/70">مفيش طلبات مطابقة — No matching orders.</p>}
         </div>
       </div>
 
-      <p className="text-[11px] text-white/35">{rows.length} orders shown · exports respect the current filter.</p>
+      <p className="text-[11px] text-ink-2/70">{rows.length} orders shown · exports respect the current filter.</p>
     </div>
   );
 }

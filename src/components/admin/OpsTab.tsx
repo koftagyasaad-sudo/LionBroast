@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { OFFICIAL_ZONES, etaLabel } from "@/lib/zones-list";
 import {
   saveZonesAndPromoAction,
   savePromoAction,
@@ -39,7 +40,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
     initialSettings.promo_enabled === "true" || initialSettings.promo?.enabled !== false
   );
   const [promoText, setPromoText] = useState<string>(
-    initialSettings.promo_text_ar || initialSettings.promo?.textAr || "عرض خاص: اطلب وجبة الأسد العائلية واحصل على لتر كولا هدية مجاناً 🍗"
+    initialSettings.promo_text_ar || initialSettings.promo?.textAr || "عرض خاص: اطلب وجبة الأسد العائلية واحصل على لتر كولا هدية مجاناً"
   );
 
   const [hotline, setHotline] = useState<string>(initialSettings.hotline || "0248813666");
@@ -51,7 +52,14 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
     initialSettings.workingHoursAr || initialSettings.working_hours_ar || "يومياً من 10 صباحا حتى 4 فجرا"
   );
 
+  // keep the table in sync with the server after every reload (ids included)
+  useEffect(() => {
+    const fresh = bundle?.deliveryZones || bundle?.zones;
+    if (Array.isArray(fresh) && fresh.length > 0) setZones(fresh);
+  }, [bundle?.deliveryZones, bundle?.zones]);
+
   const [zonesSyncLoading, setZonesSyncLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [promoSaving, setPromoSaving] = useState(false);
   const [opsSaving, setOpsSaving] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -89,7 +97,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       });
 
       if (res.success) {
-        showToast("تمت مزامنة مناطق وأسعار التوصيل مع الواجهة الرئيسية بنجاح 🛵");
+        showToast("تمت مزامنة مناطق وأسعار التوصيل مع الواجهة الرئيسية بنجاح");
         onReload?.();
       } else {
         alert("فشلت المزامنة، يرجى المحاولة مرة أخرى.");
@@ -98,6 +106,32 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       alert("حدث خطأ في الاتصال بالسيرفر.");
     } finally {
       setZonesSyncLoading(false);
+    }
+  };
+
+  const handleImportOfficial = async () => {
+    if (!window.confirm(`سيتم استبدال جدول المناطق بقائمة الأسعار الرسمية (${OFFICIAL_ZONES.length} منطقة). تكمل؟`)) return;
+    setImporting(true);
+    try {
+      const byName = new Map(zones.map((z: any) => [String(z.nameAr || z.name || "").trim(), z]));
+      const list = OFFICIAL_ZONES.map((o) => ({
+        id: (byName.get(o.nameAr) as any)?.id ?? null,
+        nameAr: o.nameAr,
+        deliveryFee: o.fee,
+        estimatedMinutes: etaLabel(o.fee),
+      }));
+      const res = await saveZonesAndPromoAction({ zones: list });
+      if (res.success) {
+        setZones(list);
+        showToast(`تم رفع ${list.length} منطقة بأسعارها على الموقع`);
+        onReload?.();
+      } else {
+        alert("فشل رفع المناطق: " + (("error" in res && res.error) || "حاول مرة أخرى"));
+      }
+    } catch {
+      alert("حدث خطأ في الاتصال بالسيرفر.");
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -112,7 +146,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       });
 
       if (res.success) {
-        showToast("تم حفظ ونشر شريط العرض المؤقت في الواجهة فوراً 📢");
+        showToast("تم حفظ ونشر شريط العرض المؤقت في الواجهة فوراً");
         onReload?.();
       }
     } catch {
@@ -136,7 +170,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       });
 
       if (res.success) {
-        showToast("تم حفظ بيانات الفرع والاتصال ومواعيد العمل بنجاح 📞");
+        showToast("تم حفظ بيانات الفرع والاتصال ومواعيد العمل بنجاح");
         onReload?.();
       }
     } catch {
@@ -156,17 +190,17 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       )}
 
       {/* 1. إدارة ومزامنة مناطق التوصيل */}
-      <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6 md:p-8 space-y-6 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-4">
+      <div className="rounded-3xl border border-line bg-surface-2 p-6 md:p-8 space-y-6 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-black text-emerald-400">
               <Bike className="size-3.5" />
               <span>مناطق وأسعار الدليفري الميداني في دسوق</span>
             </span>
-            <h3 className="text-xl font-black text-white">
+            <h3 className="text-xl font-black text-ink">
               جدول مناطق التوصيل والأسعار ({zones.length})
             </h3>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-ink-2">
               عدّل الأسعار والدقائق مباشرة، ثم اضغط على زر "مزامنة الآن" لتظهر فوراً في الواجهة الرئيسية.
             </p>
           </div>
@@ -174,8 +208,18 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
           <div className="flex items-center gap-2.5">
             <button
               type="button"
+              disabled={importing}
+              onClick={handleImportOfficial}
+              className="flex items-center gap-1.5 rounded-full border border-brand-500/40 bg-brand-500/10 px-4 py-2.5 text-xs font-bold text-brand-700 transition hover:bg-brand-500/20 cursor-pointer disabled:opacity-50"
+            >
+              {importing ? <Loader2 className="size-3.5 animate-spin" /> : <MapPin className="size-3.5" />}
+              <span>رفع قائمة الأسعار الرسمية ({OFFICIAL_ZONES.length})</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleAddZoneRow}
-              className="flex items-center gap-1.5 rounded-2xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-4 py-2.5 text-xs font-bold text-white transition cursor-pointer"
+              className="flex items-center gap-1.5 rounded-2xl border border-line bg-surface hover:bg-surface-2 px-4 py-2.5 text-xs font-bold text-ink transition cursor-pointer"
             >
               <Plus className="size-3.5 text-emerald-400" />
               <span>إضافة منطقة</span>
@@ -188,7 +232,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
               className="flex items-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 px-6 py-2.5 text-xs font-black text-white shadow-xl transition cursor-pointer disabled:opacity-50"
             >
               {zonesSyncLoading ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-              <span>{zonesSyncLoading ? "جاري المزامنة..." : "مزامنة وحفظ المناطق في الواجهة ⚡"}</span>
+              <span>{zonesSyncLoading ? "جاري المزامنة..." : "مزامنة وحفظ المناطق في الواجهة"}</span>
             </button>
           </div>
         </div>
@@ -197,7 +241,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
           {zones.map((z, idx) => (
             <div
               key={idx}
-              className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3.5 hover:border-zinc-700 transition"
+              className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-2xl border border-line bg-surface/70 p-3.5 hover:border-line transition"
             >
               <div className="flex items-center gap-2 flex-1">
                 <MapPin className="size-4 text-orange-500 shrink-0" />
@@ -206,30 +250,30 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
                   value={z.nameAr || z.name || ""}
                   onChange={(e) => handleUpdateZoneField(idx, "nameAr", e.target.value)}
                   placeholder="اسم الحي أو القرية..."
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-bold text-white placeholder:text-zinc-600 outline-none focus:border-orange-500"
+                  className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-xs font-bold text-ink placeholder:text-ink-2/70 outline-none focus:border-orange-500"
                 />
               </div>
 
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5 w-32">
-                  <span className="text-[11px] font-bold text-zinc-400 shrink-0">السعر:</span>
+                  <span className="text-[11px] font-bold text-ink-2 shrink-0">السعر:</span>
                   <input
                     type="number"
                     min="0"
                     value={z.deliveryFee ?? z.fee ?? 0}
                     onChange={(e) => handleUpdateZoneField(idx, "deliveryFee", Number(e.target.value))}
-                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs font-black text-emerald-400 text-center font-mono outline-none focus:border-emerald-500"
+                    className="w-full rounded-xl border border-line bg-surface-2 px-2.5 py-2 text-xs font-black text-emerald-400 text-center font-mono outline-none focus:border-emerald-500"
                   />
-                  <span className="text-[10px] text-zinc-500 font-bold">ج.م</span>
+                  <span className="text-[10px] text-ink-2/70 font-bold">ج.م</span>
                 </div>
 
                 <div className="flex items-center gap-1.5 w-36">
                   <Clock className="size-3.5 text-amber-400 shrink-0" />
                   <input
                     type="text"
-                    value={z.estimatedMinutes || z.time || "25-35 دقيقة"}
+                    value={typeof z.estimatedMinutes === "number" ? `${z.estimatedMinutes} دقيقة` : z.estimatedMinutes || z.time || "25-35 دقيقة"}
                     onChange={(e) => handleUpdateZoneField(idx, "estimatedMinutes", e.target.value)}
-                    className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs font-bold text-white text-center outline-none focus:border-orange-500"
+                    className="w-full rounded-xl border border-line bg-surface-2 px-2.5 py-2 text-xs font-bold text-ink text-center outline-none focus:border-orange-500"
                   />
                 </div>
 
@@ -248,17 +292,17 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       </div>
 
       {/* 2. إدارة الإعلانات والعروض المؤقتة */}
-      <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6 md:p-8 space-y-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+      <div className="rounded-3xl border border-line bg-surface-2 p-6 md:p-8 space-y-6 shadow-xl">
+        <div className="flex items-center justify-between border-b border-line pb-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-xs font-black text-amber-300">
               <Megaphone className="size-3.5" />
               <span>بانر الإعلانات الترويجية والعروض المؤقتة</span>
             </span>
-            <h3 className="text-xl font-black text-white">إعلان الواجهة المؤقت 📢</h3>
+            <h3 className="text-xl font-black text-ink">إعلان الواجهة المؤقت</h3>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-white">
+          <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-ink">
             <span>تفعيل الإعلان:</span>
             <input
               type="checkbox"
@@ -271,7 +315,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
 
         <form onSubmit={handleSavePromo} className="space-y-4">
           <div>
-            <label className="block text-[11px] font-bold text-zinc-300 mb-1.5">
+            <label className="block text-[11px] font-bold text-ink-2 mb-1.5">
               نص العرض أو الإعلان الترويجي:
             </label>
             <textarea
@@ -280,7 +324,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
               value={promoText}
               onChange={(e) => setPromoText(e.target.value)}
               placeholder="اكتب تفاصيل العرض الترويجي ليظهر في أعلى الصفحة الرئيسية..."
-              className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 p-3.5 text-xs font-bold text-white outline-none focus:border-orange-500 resize-none"
+              className="w-full rounded-2xl border border-line bg-surface p-3.5 text-xs font-bold text-ink outline-none focus:border-orange-500 resize-none"
             />
           </div>
 
@@ -298,53 +342,53 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       </div>
 
       {/* 3. بيانات الفرع والتواصل */}
-      <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6 md:p-8 space-y-6 shadow-xl">
-        <div className="border-b border-zinc-800 pb-4">
+      <div className="rounded-3xl border border-line bg-surface-2 p-6 md:p-8 space-y-6 shadow-xl">
+        <div className="border-b border-line pb-4">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-0.5 text-xs font-black text-blue-400">
             <Store className="size-3.5" />
             <span>معلومات الفرع وأرقام الدليفري المباشرة</span>
           </span>
-          <h3 className="text-xl font-black text-white mt-1">بيانات التواصل والفرع 📞</h3>
+          <h3 className="text-xl font-black text-ink mt-1">بيانات التواصل والفرع</h3>
         </div>
 
         <form onSubmit={handleSaveOps} className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-[11px] font-bold text-zinc-300 mb-1">الخط الساخن للطلبات:</label>
+            <label className="block text-[11px] font-bold text-ink-2 mb-1">الخط الساخن للطلبات:</label>
             <input
               type="text"
               value={hotline}
               onChange={(e) => setHotline(e.target.value)}
-              className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white outline-none focus:border-orange-500 font-mono"
+              className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-bold text-ink outline-none focus:border-orange-500 font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-zinc-300 mb-1">رقم الواتساب:</label>
+            <label className="block text-[11px] font-bold text-ink-2 mb-1">رقم الواتساب:</label>
             <input
               type="text"
               value={whatsapp}
               onChange={(e) => setWhatsapp(e.target.value)}
-              className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white outline-none focus:border-orange-500 font-mono"
+              className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-bold text-ink outline-none focus:border-orange-500 font-mono"
             />
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-[11px] font-bold text-zinc-300 mb-1">عنوان الفرع في دسوق:</label>
+            <label className="block text-[11px] font-bold text-ink-2 mb-1">عنوان الفرع في دسوق:</label>
             <input
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white outline-none focus:border-orange-500"
+              className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-bold text-ink outline-none focus:border-orange-500"
             />
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-[11px] font-bold text-zinc-300 mb-1">مواعيد العمل واستقبال الطلبات:</label>
+            <label className="block text-[11px] font-bold text-ink-2 mb-1">مواعيد العمل واستقبال الطلبات:</label>
             <input
               type="text"
               value={workingHours}
               onChange={(e) => setWorkingHours(e.target.value)}
-              className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white outline-none focus:border-orange-500"
+              className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-bold text-ink outline-none focus:border-orange-500"
             />
           </div>
 

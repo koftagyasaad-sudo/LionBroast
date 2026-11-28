@@ -81,7 +81,7 @@ export default function OverviewTab({ data }: OverviewTabProps) {
   ];
 
   return (
-    <div dir="rtl" className="space-y-8 text-white">
+    <div dir="rtl" className="space-y-8 text-ink">
       {/* شبكة مؤشرات الأداء الأساسية */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c, i) => (
@@ -90,16 +90,16 @@ export default function OverviewTab({ data }: OverviewTabProps) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: i * 0.05 }}
-            className={`rounded-2xl border ${c.border} bg-carbon-900 p-5 shadow-lg`}
+            className={`rounded-2xl border ${c.border} bg-surface p-5 shadow-lg`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-white/60">{c.title}</span>
+              <span className="text-xs font-bold text-ink-2">{c.title}</span>
               <div className={`grid size-10 place-items-center rounded-xl ${c.bg} ${c.color}`}>
                 <c.icon className="size-5" />
               </div>
             </div>
             <div className="mt-3 text-2xl font-extrabold tracking-tight">{c.value}</div>
-            <p className="mt-1 text-xs text-white/40">{c.sub}</p>
+            <p className="mt-1 text-xs text-ink-2/70">{c.sub}</p>
           </motion.div>
         ))}
       </div>
@@ -107,32 +107,32 @@ export default function OverviewTab({ data }: OverviewTabProps) {
       {/* الحالة السريعة للعمليات والمنيو */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* ملخص المستودع والمنيو */}
-        <div className="rounded-2xl border border-white/10 bg-carbon-900 p-6 space-y-4">
+        <div className="rounded-2xl border border-line bg-surface p-6 space-y-4">
           <h3 className="flex items-center gap-2 text-base font-extrabold">
             <UtensilsCrossed className="size-4 text-brand-500" />
             حالة العمليات الميدانية
           </h3>
           <div className="space-y-3 pt-2">
-            <div className="flex items-center justify-between rounded-xl bg-carbon-950 p-3 text-sm">
-              <span className="flex items-center gap-2 text-white/70">
+            <div className="flex items-center justify-between rounded-xl bg-bg p-3 text-sm">
+              <span className="flex items-center gap-2 text-ink-2">
                 <CheckCircle2 className="size-4 text-emerald-400" /> الطلبات المكتملة
               </span>
               <span className="font-extrabold text-emerald-400">{fmt(completedOrders)}</span>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-carbon-950 p-3 text-sm">
-              <span className="flex items-center gap-2 text-white/70">
+            <div className="flex items-center justify-between rounded-xl bg-bg p-3 text-sm">
+              <span className="flex items-center gap-2 text-ink-2">
                 <Clock className="size-4 text-amber-400" /> قيد المطبخ والتوصيل
               </span>
               <span className="font-extrabold text-amber-400">{fmt(pendingOrders)}</span>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-carbon-950 p-3 text-sm">
-              <span className="flex items-center gap-2 text-white/70">
+            <div className="flex items-center justify-between rounded-xl bg-bg p-3 text-sm">
+              <span className="flex items-center gap-2 text-ink-2">
                 <UtensilsCrossed className="size-4 text-brand-500" /> أصناف المنيو النشطة
               </span>
               <span className="font-extrabold">{fmt(items.length)} صنف</span>
             </div>
-            <div className="flex items-center justify-between rounded-xl bg-carbon-950 p-3 text-sm">
-              <span className="flex items-center gap-2 text-white/70">
+            <div className="flex items-center justify-between rounded-xl bg-bg p-3 text-sm">
+              <span className="flex items-center gap-2 text-ink-2">
                 <MapPin className="size-4 text-blue-400" /> مناطق التوصيل المتاحة
               </span>
               <span className="font-extrabold">{fmt(zones.length)} منطقة</span>
@@ -141,24 +141,24 @@ export default function OverviewTab({ data }: OverviewTabProps) {
         </div>
 
         {/* جدول أحدث الطلبات المسجلة */}
-        <div className="rounded-2xl border border-white/10 bg-carbon-900 p-6 lg:col-span-2 space-y-4">
-          <div className="flex items-center justify-between border-b border-white/10 pb-4">
+        <div className="rounded-2xl border border-line bg-surface p-6 lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between border-b border-line pb-4">
             <h3 className="flex items-center gap-2 text-base font-extrabold">
               <ShoppingBag className="size-4 text-brand-500" />
               أحدث العمليات والطلبات
             </h3>
-            <span className="text-xs text-white/40">آخر {Math.min(orders.length, 6)} طلبات</span>
+            <span className="text-xs text-ink-2/70">آخر {Math.min(orders.length, 6)} طلبات</span>
           </div>
 
           {orders.length === 0 ? (
-            <div className="grid h-48 place-items-center text-center text-sm text-white/40">
+            <div className="grid h-48 place-items-center text-center text-sm text-ink-2/70">
               <p>لا توجد طلبات مسجلة حتى الآن في النظام.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-white/40">
+                  <tr className="border-b border-line text-ink-2/70">
                     <th className="pb-3 font-semibold">رقم الطلب</th>
                     <th className="pb-3 font-semibold">العميل</th>
                     <th className="pb-3 font-semibold">الحالة</th>
@@ -171,7 +171,7 @@ export default function OverviewTab({ data }: OverviewTabProps) {
                     return (
                       <tr key={ord?.id || idx} className="hover:bg-white/[0.02]">
                         <td className="py-3 font-mono text-brand-500">{ord?.orderNumber || `#${ord?.id || idx}`}</td>
-                        <td className="py-3 text-white/80">{ord?.customerName || ord?.customerPhone || "عميل سريع"}</td>
+                        <td className="py-3 text-ink-2">{ord?.customerName || ord?.customerPhone || "عميل سريع"}</td>
                         <td className="py-3">
                           <span
                             className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold ${
@@ -185,7 +185,7 @@ export default function OverviewTab({ data }: OverviewTabProps) {
                             {ord?.status || "معلق"}
                           </span>
                         </td>
-                        <td className="py-3 font-mono text-white">{fmt(ordTotal)} ج.م</td>
+                        <td className="py-3 font-mono text-ink">{fmt(ordTotal)} ج.م</td>
                       </tr>
                     );
                   })}

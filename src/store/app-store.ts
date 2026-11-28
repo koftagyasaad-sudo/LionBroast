@@ -97,7 +97,7 @@ export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       lang: "ar",
-      theme: "dark",
+      theme: "light",
       onboarded: false,
       customer: null,
       customerCode: null,
@@ -153,6 +153,13 @@ export const useApp = create<AppState>()(
     }),
     {
       name: "broast-asad-store",
+      version: 2,
+      // v2: new light glass design. Reset the old dark default once.
+      migrate: (persisted: unknown, version: number) => {
+        const state = (persisted ?? {}) as Record<string, unknown>;
+        if (version < 2) state.theme = "light";
+        return state as never;
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({
         lang: s.lang,

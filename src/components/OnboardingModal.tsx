@@ -144,13 +144,13 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <button aria-label="close" onClick={dismissTop} className="absolute inset-0 bg-carbon-950/75 backdrop-blur-md" />
+          <button aria-label="close" onClick={dismissTop} className="absolute inset-0 bg-[#2a1203]/45 backdrop-blur-md" />
           <motion.div
             initial={{ opacity: 0, y: 90 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 70 }}
             transition={{ type: "spring", stiffness: 300, damping: 32 }}
-            className="relative max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-t-[32px] border border-line bg-surface p-6 shadow-2xl sm:rounded-[32px]"
+            className="relative max-h-[92svh] w-full max-w-lg overflow-y-auto rounded-t-[32px] border border-line bg-surface p-6 shadow-lg sm:rounded-[32px]"
           >
             <button
               onClick={dismissTop}

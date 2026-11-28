@@ -1,6 +1,6 @@
 "use client";
 
-import { Flame } from "lucide-react";
+import { stripEmoji } from "@/lib/text";
 
 export default function MarqueeStrip({
   marqueeAr,
@@ -10,21 +10,21 @@ export default function MarqueeStrip({
   text?: string;
   [key: string]: any;
 }) {
-  const displayText =
-    marqueeAr ||
-    text ||
-    "توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن واستمتع بالطعم الأسدي الأصلي";
+  const displayText = stripEmoji(
+    marqueeAr || text || "توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن واستمتع بالطعم الأسدي الأصلي",
+  );
 
   return (
-    <div className="w-full bg-carbon-900/90 border-y border-white/5 py-3 overflow-hidden backdrop-blur-md" dir="rtl">
-      <div className="flex items-center gap-8 whitespace-nowrap animate-marquee">
-        {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div key={i} className="flex items-center gap-3 text-xs md:text-sm font-bold text-amber-400 shrink-0">
-            <Flame className="w-3.5 h-3.5 text-brand-500 fill-brand-500 shrink-0" />
-            <span>{displayText}</span>
-            <span className="text-white/20 mr-2">•</span>
-          </div>
-        ))}
+    <div className="mx-3 mt-4 md:mx-6" dir="rtl">
+      <div className="glass mx-auto max-w-6xl overflow-hidden rounded-full py-2.5">
+        <div className="marquee-track whitespace-nowrap" dir="ltr">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <div key={i} dir="rtl" className="flex shrink-0 items-center gap-6 pe-6 text-xs font-semibold text-brand-700 md:text-sm dark:text-brand-300">
+              <span>{displayText}</span>
+              <span className="size-1.5 rounded-full bg-brand-500/60" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

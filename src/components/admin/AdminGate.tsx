@@ -50,7 +50,7 @@ export default function AdminGate() {
     }
   };
 
-  if (!ready) return <div className="grid min-h-svh place-items-center bg-carbon-950" />;
+  if (!ready) return <div className="grid min-h-svh place-items-center" />;
 
   if (authed) {
     return (
@@ -64,11 +64,11 @@ export default function AdminGate() {
   }
 
   return (
-    <div className="grid min-h-svh place-items-center bg-carbon-950 p-4 text-white">
+    <div className="grid min-h-svh place-items-center p-4 text-ink">
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        className="w-full max-w-sm rounded-[32px] border border-white/10 bg-carbon-900 p-8 text-center shadow-2xl"
+        className="glass-strong w-full max-w-sm rounded-[2.5rem] p-8 text-center"
       >
         {!imgError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
@@ -76,46 +76,37 @@ export default function AdminGate() {
             src="/img/icon-512.png"
             alt="logo"
             onError={() => setImgError(true)}
-            className="mx-auto size-16 rounded-2xl object-cover ring-2 ring-brand-500/60"
+            className="mx-auto size-16 rounded-full bg-white object-cover ring-1 ring-brand-500/30"
           />
         ) : (
-          <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-500/15 text-3xl ring-2 ring-brand-500/60">
-            🦁
-          </div>
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src="/img/lion-orange.webp" alt="" className="mx-auto size-16 rounded-full bg-white p-2 ring-1 ring-brand-500/30" />
         )}
 
         <h1 className="mt-4 text-2xl font-extrabold">غرفة التحكم</h1>
-        <p className="mt-1 text-xs text-white/50">Broast El-Assad — Admin Control Room</p>
+        <p className="mt-1 text-xs text-ink-2">Broast El-Assad — لوحة إدارة الموقع</p>
 
-        <motion.div
-          animate={denied ? { x: [0, -10, 10, -8, 8, 0] } : {}}
-          transition={{ duration: 0.45 }}
-          className="mt-6"
-        >
+        <motion.div animate={denied ? { x: [0, -10, 10, -8, 8, 0] } : {}} transition={{ duration: 0.45 }} className="mt-6">
           <div className="relative">
-            <KeyRound className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+            <KeyRound className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-ink-2" strokeWidth={1.75} />
             <input
               type="password"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && login()}
-              placeholder="Enter Admin Passcode"
-              className="w-full rounded-2xl border border-white/10 bg-carbon-950 py-3.5 ps-11 pe-4 text-sm font-bold outline-none placeholder:text-white/30 focus:border-brand-500"
+              placeholder="كلمة سر الأدمن"
+              className="w-full rounded-full border border-line bg-surface/80 py-3.5 ps-11 pe-4 text-sm font-bold outline-none placeholder:text-ink-2/60 focus:border-brand-500"
             />
           </div>
         </motion.div>
 
-        <button
-          onClick={login}
-          disabled={busy}
-          className="glow-brand mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-500 py-3.5 text-sm font-extrabold transition hover:scale-[1.01] disabled:opacity-60"
-        >
-          {busy ? <Loader2 className="size-4.5 animate-spin" /> : <Lock className="size-4.5" />}
-          Enter the Den
+        <button onClick={login} disabled={busy} className="btn btn-primary btn-lg mt-4 w-full disabled:opacity-60">
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" strokeWidth={1.9} />}
+          دخول
         </button>
 
         {(denied || errorMsg) && (
-          <p className="mt-3 text-xs font-bold text-red-400">{errorMsg || "Wrong passcode — access denied."}</p>
+          <p className="mt-3 text-xs font-bold text-red-600 dark:text-red-400">{errorMsg || "كلمة السر غير صحيحة."}</p>
         )}
       </motion.div>
     </div>

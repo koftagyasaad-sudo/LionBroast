@@ -25,7 +25,7 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold">العملاء · Customer CRM Hub</h1>
-          <p className="mt-1 text-xs text-white/45">
+          <p className="mt-1 text-xs text-ink-2/70">
             {fmt(rows.length)} registered lions · combined LTV <span className="font-extrabold text-emerald-400">{fmt(totalLtv)} EGP</span>
           </p>
         </div>
@@ -46,12 +46,12 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
       </div>
 
       <div className="relative">
-        <Search className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+        <Search className="absolute start-4 top-1/2 size-4 -translate-y-1/2 text-ink-2/70" />
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="ابحث بالكود / الاسم / الموبايل..."
-          className="w-full rounded-2xl border border-white/10 bg-carbon-900 py-3 ps-11 pe-4 text-sm font-semibold outline-none placeholder:text-white/30 focus:border-brand-500"
+          className="w-full rounded-2xl border border-line bg-surface py-3 ps-11 pe-4 text-sm font-semibold outline-none placeholder:text-ink-2/70 focus:border-brand-500"
         />
       </div>
 
@@ -59,10 +59,10 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
         {rows.map((c) => {
           const vip = c.ltv >= 400;
           return (
-            <div key={c.id} className="card-lift rounded-3xl border border-white/10 bg-carbon-900 p-5">
+            <div key={c.id} className="card-lift rounded-3xl border border-line bg-surface p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <span className={`grid size-11 place-items-center rounded-2xl font-extrabold ${vip ? "golden-card text-cheese-300 border border-cheese-400/40" : "bg-white/5 text-white/60"}`}>
+                  <span className={`grid size-11 place-items-center rounded-2xl font-extrabold ${vip ? "golden-card text-cheese-300 border border-cheese-400/40" : "bg-ink/5 text-ink-2"}`}>
                     {vip ? <Crown className="size-5" /> : c.name.slice(0, 1)}
                   </span>
                   <div className="min-w-0">
@@ -84,23 +84,23 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
               </div>
 
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-white/5 p-2.5">
+                <div className="rounded-xl bg-ink/5 p-2.5">
                   <ShoppingBag className="mx-auto size-3.5 text-brand-400" />
                   <p className="mt-1 text-sm font-extrabold">{c.ordersCount}</p>
-                  <p className="text-[9px] font-bold text-white/40">Orders</p>
+                  <p className="text-[9px] font-bold text-ink-2/70">Orders</p>
                 </div>
-                <div className="rounded-xl bg-white/5 p-2.5">
+                <div className="rounded-xl bg-ink/5 p-2.5">
                   <Wallet className="mx-auto size-3.5 text-emerald-400" />
                   <p className="mt-1 text-sm font-extrabold" dir="ltr">{fmt(c.ltv)}</p>
-                  <p className="text-[9px] font-bold text-white/40">LTV EGP</p>
+                  <p className="text-[9px] font-bold text-ink-2/70">LTV EGP</p>
                 </div>
-                <div className="rounded-xl bg-white/5 p-2.5">
+                <div className="rounded-xl bg-ink/5 p-2.5">
                   <p className="mt-1 text-[11px] font-extrabold leading-5">{c.zone ? c.zone.nameAr : "خارج النطاق"}</p>
-                  <p className="text-[9px] font-bold text-white/40">Zone</p>
+                  <p className="text-[9px] font-bold text-ink-2/70">Zone</p>
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-white/40">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-ink-2/70">
                 <span dir="ltr">{c.primaryPhone}{c.secondaryPhone ? ` · ${c.secondaryPhone}` : ""}</span>
                 <span className="truncate">{[c.street, c.landmark].filter(Boolean).join("، ")}</span>
                 <span dir="ltr">Joined {c.createdAt.slice(0, 10)}</span>
@@ -109,7 +109,7 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
           );
         })}
         {rows.length === 0 && (
-          <p className="col-span-full rounded-3xl border border-dashed border-white/10 py-16 text-center text-sm text-white/40">
+          <p className="col-span-full rounded-3xl border border-dashed border-line py-16 text-center text-sm text-ink-2/70">
             مفيش عملاء لسه — No customers yet. The first onboarding modal submission lands here.
           </p>
         )}

@@ -20,10 +20,10 @@ export default function Toaster() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-line bg-surface/90 p-3.5 shadow-2xl backdrop-blur-xl"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-line bg-surface/90 p-3.5 shadow-lg backdrop-blur-xl"
           >
             <span
-              className={`grid size-9 shrink-0 place-items-center rounded-xl text-white ${
+              className={`grid size-9 shrink-0 place-items-center rounded-xl text-ink ${
                 t.tone === "fire" ? "flame-badge" : t.tone === "warn" ? "bg-amber-500" : "bg-emerald-500"
               }`}
             >

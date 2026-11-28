@@ -26,7 +26,7 @@ export default function QuickBar() {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5, type: "spring", stiffness: 200, damping: 24 }}
-        className="glass grid grid-cols-5 gap-1 rounded-[28px] border border-line p-2 shadow-2xl"
+        className="glass grid grid-cols-5 gap-1 rounded-[28px] border border-line p-2 shadow-lg"
       >
         {items.map((it) => (
           <Link

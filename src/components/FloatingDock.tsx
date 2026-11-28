@@ -82,7 +82,7 @@ export default function FloatingDock({ promo }: { promo: Promo }) {
                   a.onClick();
                   setExpanded(false);
                 }}
-                className={`relative flex items-center gap-2.5 rounded-full pe-4 ps-3 py-3 text-xs font-extrabold shadow-2xl transition hover:scale-105 ${a.cls}`}
+                className={`relative flex items-center gap-2.5 rounded-full pe-4 ps-3 py-3 text-xs font-extrabold shadow-lg transition hover:scale-105 ${a.cls}`}
               >
                 {a.icon}
                 {a.label}
@@ -108,19 +108,19 @@ export default function FloatingDock({ promo }: { promo: Promo }) {
       <AnimatePresence>
         {promoOpen && (
           <motion.div className="fixed inset-0 z-[89] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button aria-label="close" onClick={() => setPromoOpen(false)} className="absolute inset-0 bg-carbon-950/75 backdrop-blur-sm" />
+            <button aria-label="close" onClick={() => setPromoOpen(false)} className="absolute inset-0 bg-[#2a1203]/45 backdrop-blur-sm" />
             <motion.div
               initial={{ scale: 0.82, y: 40 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.9, y: 30 }}
               transition={{ type: "spring", stiffness: 300, damping: 24 }}
-              className="golden-card relative w-full max-w-sm rounded-[32px] border border-cheese-400/40 p-7 text-center text-white shadow-2xl"
+              className="golden-card relative w-full max-w-sm rounded-[32px] border border-cheese-400/40 p-7 text-center text-ink shadow-lg"
             >
               <span className="flame-badge mx-auto grid size-14 place-items-center rounded-2xl shadow-lg">
                 <Megaphone className="size-6" />
               </span>
               <h3 className="mt-4 text-xl font-extrabold">{t.promo.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-white/85">{promoText}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-2">{promoText}</p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.4em] text-cheese-300/70">Broast El-Assad</p>
               <button
                 onClick={() => setPromoOpen(false)}

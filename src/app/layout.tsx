@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import ClientBoot from "@/components/ClientBoot";
 import Toaster from "@/components/Toaster";
+import ScrollProgress from "@/components/motion/ScrollProgress";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -26,15 +27,22 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0F1115" },
-    { media: "(prefers-color-scheme: light)", color: "#FAFAF9" },
+    { media: "(prefers-color-scheme: dark)", color: "#120B06" },
+    { media: "(prefers-color-scheme: light)", color: "#FFF9F2" },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        {/* Apply the saved theme before first paint (default: light). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var s=JSON.parse(localStorage.getItem('broast-asad-store')||'{}');if(s&&s.state&&s.state.theme==='dark'){document.documentElement.classList.add('dark')}}catch(e){}",
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
@@ -45,6 +53,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="bg-bg font-sans text-ink antialiased">
         <ClientBoot />
+        <ScrollProgress />
         {children}
         <Toaster />
       </body>

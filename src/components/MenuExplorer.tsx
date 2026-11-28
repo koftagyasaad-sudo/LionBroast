@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { Search, Flame, UtensilsCrossed } from "lucide-react";
 import MenuItemCard from "@/components/MenuItemCard";
-import ItemDialog from "@/components/ItemDialog";
+import { useApp } from "@/store/app-store";
 
 interface MenuExplorerProps {
   categories?: any[];
@@ -19,7 +19,7 @@ export default function MenuExplorer({
   const allItems: any[] = items.length > 0 ? items : menuItems;
   const [activeCat, setActiveCat] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const openItemDialog = useApp((s) => s.openItemDialog);
 
   // تصفية وبحث محصن 100% ضد أي قيمة undefined
   const filteredItems = useMemo(() => {
@@ -59,9 +59,9 @@ export default function MenuExplorer({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="ابحث عن وجبة أو صنف بالاسم أو المكونات..."
-            className="w-full rounded-2xl border border-white/15 bg-carbon-900/80 px-11 py-3 text-xs md:text-sm font-bold text-white placeholder:text-white/40 outline-none focus:border-brand-500 transition shadow-lg backdrop-blur-md"
+            className="w-full rounded-2xl border border-line bg-surface px-11 py-3 text-xs md:text-sm font-bold text-ink placeholder:text-ink-2 outline-none focus:border-brand-500 transition shadow-lg backdrop-blur-md"
           />
-          <Search className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-brand-400" />
+          <Search className="absolute right-4 top-1/2 -translate-y-1/2 size-4 text-brand-600" />
         </div>
 
         {/* Categories Tabs */}
@@ -72,7 +72,7 @@ export default function MenuExplorer({
               className={`rounded-xl px-4 py-2 text-xs font-black transition cursor-pointer border ${
                 activeCat === "all"
                   ? "bg-brand-500 text-white border-brand-500 shadow-md"
-                  : "bg-carbon-900/60 text-white/70 border-white/10 hover:border-white/20 hover:text-white"
+                  : "bg-surface text-ink-2 border-line hover:border-line hover:text-ink"
               }`}
             >
               الكل ({allItems.length})
@@ -91,7 +91,7 @@ export default function MenuExplorer({
                   className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black transition cursor-pointer border ${
                     isSelected
                       ? "bg-brand-500 text-white border-brand-500 shadow-md"
-                      : "bg-carbon-900/60 text-white/70 border-white/10 hover:border-white/20 hover:text-white"
+                      : "bg-surface text-ink-2 border-line hover:border-line hover:text-ink"
                   }`}
                 >
                   <span>{cat.nameAr || cat.name}</span>
@@ -110,26 +110,18 @@ export default function MenuExplorer({
             <MenuItemCard
               key={item.id || idx}
               item={item}
-              onSelect={() => setSelectedItem(item)}
+              onSelect={() => openItemDialog(item)}
             />
           ))}
         </div>
       ) : (
-        <div className="rounded-3xl border border-dashed border-white/10 bg-carbon-900/40 p-12 text-center space-y-3">
+        <div className="rounded-3xl border border-dashed border-line bg-surface p-12 text-center space-y-3">
           <UtensilsCrossed className="size-10 text-brand-500 mx-auto opacity-40" />
-          <p className="text-sm font-bold text-white">لم يتم العثور على وجبات مطابقة</p>
-          <p className="text-xs text-white/40">جرّب البحث باسم آخر أو اختر قسماً مختلفاً.</p>
+          <p className="text-sm font-bold text-ink">لم يتم العثور على وجبات مطابقة</p>
+          <p className="text-xs text-ink-2">جرّب البحث باسم آخر أو اختر قسماً مختلفاً.</p>
         </div>
       )}
 
-      {/* Modal Dialog */}
-      {selectedItem && (
-        <ItemDialog
-          item={selectedItem}
-          open={Boolean(selectedItem)}
-          onClose={() => setSelectedItem(null)}
-        />
-      )}
     </div>
   );
 }
