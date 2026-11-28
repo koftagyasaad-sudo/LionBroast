@@ -108,7 +108,7 @@ export default function FloatingDock({ promo }: { promo: Promo }) {
       <AnimatePresence>
         {promoOpen && (
           <motion.div className="fixed inset-0 z-[89] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <button aria-label="close" onClick={() => setPromoOpen(false)} className="absolute inset-0 bg-bg backdrop-blur-sm" />
+            <button aria-label="close" onClick={() => setPromoOpen(false)} className="absolute inset-0 bg-[#2a1203]/45 backdrop-blur-sm" />
             <motion.div
               initial={{ scale: 0.82, y: 40 }}
               animate={{ scale: 1, y: 0 }}

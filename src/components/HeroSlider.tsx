@@ -3,9 +3,35 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowLeft, ChevronLeft, ChevronRight, Clock, Flame, ShieldCheck, Star, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, Bike, ChefHat, ChevronLeft, ChevronRight, Clock, Flame, Leaf, ShieldCheck, Star, UtensilsCrossed } from "lucide-react";
+import type { ReactNode } from "react";
+import { ChiliPiece, LeafPiece, SesameSeed, TomatoSlice } from "@/components/food/Ingredients";
 import { stripEmoji } from "@/lib/text";
 import Tilt from "@/components/motion/Tilt";
+
+/** Ingredient that floats gently and drifts at its own speed while scrolling. */
+function Floater({ children, className, depth, delay }: { children: ReactNode; className: string; depth: number; delay: number }) {
+  const reduce = useReducedMotion();
+  const { scrollY } = useScroll();
+  const y = useTransform(scrollY, [0, 700], [0, reduce ? 0 : -depth * 0.8]);
+  return (
+    <motion.div style={{ y }} className={`pointer-events-none absolute z-[5] aspect-square ${className}`}>
+      <motion.div
+        initial={reduce ? false : { opacity: 0, scale: 0.3, y: 40 }}
+        animate={reduce ? undefined : { opacity: 1, scale: 1, y: [0, -14, 0], rotate: [0, 8, -6, 0] }}
+        transition={{
+          opacity: { duration: 0.8, delay },
+          scale: { duration: 0.8, delay, type: "spring" },
+          y: { duration: 5 + delay, repeat: Infinity, ease: "easeInOut", delay },
+          rotate: { duration: 7 + delay, repeat: Infinity, ease: "easeInOut", delay },
+        }}
+        className="size-full"
+      >
+        {children}
+      </motion.div>
+    </motion.div>
+  );
+}
 
 export default function HeroSlider({ frontend, slides }: { frontend?: any; slides?: any[] }) {
   const defaultSlides = [
@@ -126,52 +152,98 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
 
         {/* Visual */}
         <div className="order-1 lg:order-2">
-          <Tilt className="relative" max={6}>
-            <motion.div
-              style={reduce ? undefined : { y: imgY, scale: imgScale, rotate: imgRotate }}
-              className="glass-strong relative mx-auto aspect-[5/4] w-full max-w-xl overflow-hidden rounded-[2rem] p-2.5"
-            >
-              <div className="relative size-full overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-brand-200 via-brand-100 to-white dark:from-brand-700/40 dark:via-surface-2 dark:to-surface">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={current}
-                    initial={{ opacity: 0, scale: 1.08 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-0"
-                  >
-                    {slide.image && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={slide.image} alt={stripEmoji(slide.title)} className="size-full object-cover" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-white/10" />
-                  </motion.div>
-                </AnimatePresence>
+          <Tilt className="relative" max={5}>
+            <div className="relative mx-auto aspect-square w-full max-w-[30rem] sm:max-w-[34rem]">
+              <div className="pointer-events-none absolute inset-0 -z-0 grid place-items-center">
+                <span className="text-outline-faint select-none whitespace-nowrap text-[4.6rem] font-black leading-none tracking-tighter sm:text-[7rem]">BROAST</span>
               </div>
+              <div className="pointer-events-none absolute inset-6 rounded-full bg-gradient-to-br from-brand-300/70 to-brand-500/20 blur-3xl" />
+
+              <motion.div
+                style={reduce ? undefined : { y: imgY, scale: imgScale, rotate: imgRotate }}
+                className="glass-strong absolute inset-[9%] overflow-hidden rounded-full p-2.5"
+              >
+                <div className="relative size-full overflow-hidden rounded-full bg-gradient-to-br from-brand-200 via-brand-100 to-white dark:from-brand-700/40 dark:via-surface-2 dark:to-surface">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={current}
+                      initial={{ opacity: 0, scale: 1.15, rotate: -6 }}
+                      animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                      exit={{ opacity: 0, scale: 0.94 }}
+                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                      className="absolute inset-0"
+                    >
+                      {slide.image && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={slide.image} alt={stripEmoji(slide.title)} className="size-full object-cover" />
+                      )}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+
+              {/* floating ingredients, each at its own scroll depth */}
+              <Floater className="start-[2%] top-[8%] w-[17%]" depth={-140} delay={0}>
+                <TomatoSlice className="size-full drop-shadow-[0_10px_10px_rgba(150,30,0,0.35)]" />
+              </Floater>
+              <Floater className="end-[2%] top-[4%] w-[15%]" depth={-90} delay={0.6}>
+                <LeafPiece className="size-full drop-shadow-[0_10px_10px_rgba(30,90,0,0.3)]" />
+              </Floater>
+              <Floater className="start-[4%] bottom-[10%] w-[14%]" depth={-60} delay={1.1}>
+                <ChiliPiece className="size-full drop-shadow-[0_10px_10px_rgba(120,0,0,0.3)]" />
+              </Floater>
+              <Floater className="end-[6%] bottom-[14%] w-[16%]" depth={-170} delay={0.3}>
+                <TomatoSlice className="size-full drop-shadow-[0_10px_10px_rgba(150,30,0,0.35)]" />
+              </Floater>
+              <Floater className="end-[24%] top-[0%] w-[8%]" depth={-40} delay={0.9}>
+                <SesameSeed className="size-full" />
+              </Floater>
+              <Floater className="start-[28%] bottom-[2%] w-[9%]" depth={-30} delay={0.2}>
+                <SesameSeed className="size-full" />
+              </Floater>
 
               {/* floating glass controls */}
-              <div className="absolute bottom-5 start-5 z-10 flex items-center gap-2">
+              <div className="absolute bottom-0 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
                 <button onClick={prev} className="icon-btn size-9" aria-label="السابق">
                   <ChevronRight className="size-4" strokeWidth={2} />
                 </button>
+                <div className="glass flex items-center gap-1.5 rounded-full px-3 py-2.5">
+                  {currentSlides.map((s: any, i: number) => (
+                    <button
+                      key={s.id ?? i}
+                      onClick={() => setCurrent(i)}
+                      aria-label={`شريحة ${i + 1}`}
+                      className={`h-1.5 rounded-full transition-all ${i === current ? "w-6 bg-brand-500" : "w-1.5 bg-ink/25"}`}
+                    />
+                  ))}
+                </div>
                 <button onClick={next} className="icon-btn size-9" aria-label="التالي">
                   <ChevronLeft className="size-4" strokeWidth={2} />
                 </button>
               </div>
-              <div className="glass absolute bottom-5 end-5 z-10 flex items-center gap-1.5 rounded-full px-3 py-2">
-                {currentSlides.map((s: any, i: number) => (
-                  <button
-                    key={s.id ?? i}
-                    onClick={() => setCurrent(i)}
-                    aria-label={`شريحة ${i + 1}`}
-                    className={`h-1.5 rounded-full transition-all ${i === current ? "w-6 bg-brand-500" : "w-1.5 bg-ink/25"}`}
-                  />
-                ))}
-              </div>
-            </motion.div>
+            </div>
           </Tilt>
         </div>
+      </div>
+
+      {/* feature row, like the reference */}
+      <div className="mx-auto mt-10 grid max-w-6xl grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          { Icon: Leaf, t: "مكونات طازجة", d: "تتجهز يومياً" },
+          { Icon: ChefHat, t: "تتبيلة سرية", d: "وصفة الأسد الأصلية" },
+          { Icon: Flame, t: "قرمشة عالية", d: "بروست ساخن" },
+          { Icon: Bike, t: "توصيل سريع", d: "لحد باب بيتك" },
+        ].map(({ Icon, t, d }) => (
+          <div key={t} className="glass flex items-center gap-3 rounded-3xl p-3.5">
+            <span className="icon-tile shrink-0">
+              <Icon className="size-[18px]" strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <div className="truncate text-xs font-extrabold md:text-sm">{t}</div>
+              <div className="truncate text-[10px] text-ink-2 md:text-xs">{d}</div>
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );

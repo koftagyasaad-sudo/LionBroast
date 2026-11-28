@@ -126,6 +126,10 @@ export default function Header({ settings, frontend }: HeaderProps) {
             <span>بطاقة VIP</span>
           </button>
 
+          <Link href="/menu" className="btn btn-primary btn-sm hidden md:inline-flex">
+            اطلب الآن
+          </Link>
+
           <button onClick={() => setCartOpen(true)} className="icon-btn icon-btn-primary relative" aria-label="السلة">
             <ShoppingBag className="size-[18px]" strokeWidth={1.75} />
             {count > 0 && (

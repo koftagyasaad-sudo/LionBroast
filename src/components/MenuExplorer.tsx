@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { Search, Flame, UtensilsCrossed } from "lucide-react";
 import MenuItemCard from "@/components/MenuItemCard";
-import ItemDialog from "@/components/ItemDialog";
+import { useApp } from "@/store/app-store";
 
 interface MenuExplorerProps {
   categories?: any[];
@@ -19,7 +19,7 @@ export default function MenuExplorer({
   const allItems: any[] = items.length > 0 ? items : menuItems;
   const [activeCat, setActiveCat] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const openItemDialog = useApp((s) => s.openItemDialog);
 
   // تصفية وبحث محصن 100% ضد أي قيمة undefined
   const filteredItems = useMemo(() => {
@@ -110,7 +110,7 @@ export default function MenuExplorer({
             <MenuItemCard
               key={item.id || idx}
               item={item}
-              onSelect={() => setSelectedItem(item)}
+              onSelect={() => openItemDialog(item)}
             />
           ))}
         </div>
@@ -122,14 +122,6 @@ export default function MenuExplorer({
         </div>
       )}
 
-      {/* Modal Dialog */}
-      {selectedItem && (
-        <ItemDialog
-          item={selectedItem}
-          open={Boolean(selectedItem)}
-          onClose={() => setSelectedItem(null)}
-        />
-      )}
     </div>
   );
 }

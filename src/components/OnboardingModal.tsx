@@ -144,7 +144,7 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
         >
-          <button aria-label="close" onClick={dismissTop} className="absolute inset-0 bg-bg backdrop-blur-md" />
+          <button aria-label="close" onClick={dismissTop} className="absolute inset-0 bg-[#2a1203]/45 backdrop-blur-md" />
           <motion.div
             initial={{ opacity: 0, y: 90 }}
             animate={{ opacity: 1, y: 0 }}

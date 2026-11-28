@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useApp } from "@/store/app-store";
 
 /**
@@ -10,6 +11,7 @@ import { useApp } from "@/store/app-store";
 export default function ClientBoot() {
   const lang = useApp((s) => s.lang);
   const theme = useApp((s) => s.theme);
+  const pathname = usePathname();
 
   useEffect(() => {
     const html = document.documentElement;
@@ -31,11 +33,12 @@ export default function ClientBoot() {
 
   useEffect(() => {
     const { onboarded, openOnboarding } = useApp.getState();
-    if (!onboarded) {
+    // Checkout already asks for the same details; don't interrupt it.
+    if (!onboarded && !pathname.startsWith("/checkout")) {
       const t = setTimeout(() => openOnboarding("auto"), 1400);
       return () => clearTimeout(t);
     }
-  }, []);
+  }, [pathname]);
 
   return null;
 }

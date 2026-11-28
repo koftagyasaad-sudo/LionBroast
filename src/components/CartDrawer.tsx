@@ -1,142 +1,125 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  X,
-  Plus,
-  Minus,
-  Trash2,
-  ShoppingBag,
-  ArrowLeft,
-  Bike,
-} from "lucide-react";
-import { useApp } from "@/store/app-store";
+import { ArrowLeft, Drumstick, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { cartCount, cartSubtotal, useApp } from "@/store/app-store";
+import { useMounted } from "@/lib/hooks";
+import { stripEmoji } from "@/lib/text";
 
-export default function CartDrawer(props: any) {
-  // تجاوز قيود فحص الأنواع الصارمة في TypeScript لمنع أي خطأ build نهائياً
-  const app = useApp() as any;
-  const cartOpen = Boolean(app?.cartOpen);
-  const setCartOpen = app?.setCartOpen || app?.openCart || (() => {});
-  const cart: any[] = Array.isArray(app?.cart) ? app.cart : [];
-  const addToCart = app?.addToCart || app?.addItem || (() => {});
-  const removeFromCart = app?.removeFromCart || app?.removeItem || (() => {});
-  const deleteFromCart = app?.deleteFromCart || app?.removeItem || (() => {});
-  const clearCart = app?.clearCart || (() => {});
+/** Slide-in cart. Reads the real store shape (unitPrice / qty / key). */
+export default function CartDrawer(_props: { [key: string]: unknown }) {
+  const mounted = useMounted();
+  const open = useApp((s) => s.cartOpen);
+  const setOpen = useApp((s) => s.setCartOpen);
+  const cart = useApp((s) => s.cart);
+  const setQty = useApp((s) => s.setQty);
+  const removeItem = useApp((s) => s.removeItem);
+  const clearCart = useApp((s) => s.clearCart);
 
-  // قراءة آمنة لمناطق التوصيل
-  const storeZones = app?.zones;
-  const safeZones: any[] = Array.isArray(props?.zones)
-    ? props.zones
-    : Array.isArray(props?.deliveryZones)
-    ? props.deliveryZones
-    : Array.isArray(storeZones)
-    ? storeZones
-    : [];
-
-  const [selectedZoneId, setSelectedZoneId] = useState<any>(safeZones[0]?.id || "");
-
-  // فحص دفاعي لاختيار المنطقة وحساب الرسوم
-  const currentZone =
-    safeZones.find((z) => String(z.id) === String(selectedZoneId)) || safeZones[0];
-  const deliveryFee = Number(currentZone?.fee ?? currentZone?.price ?? 15);
-
-  // حساب الإجمالي مباشرة داخل المكون
-  const subtotal = cart.reduce(
-    (sum: number, item: any) => sum + Number(item.price || 0) * (item.quantity || 1),
-    0
-  );
-  const total = subtotal + (cart.length > 0 ? deliveryFee : 0);
+  const items = mounted ? cart : [];
+  const subtotal = cartSubtotal(items);
 
   return (
     <AnimatePresence>
-      {cartOpen && (
+      {open && (
         <>
-          {/* Overlay */}
           <motion.div
+            key="overlay"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setCartOpen(false)}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-[70] bg-[#2a1203]/40 backdrop-blur-sm"
           />
-
-          {/* Drawer */}
           <motion.aside
-            initial={{ x: "100%" }}
+            key="drawer"
+            initial={{ x: "-100%" }}
             animate={{ x: 0 }}
-            exit={{ x: "100%" }}
-            transition={{ type: "spring", damping: 25, stiffness: 220 }}
-            className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-bg border-l border-line text-ink shadow-lg flex flex-col justify-between"
+            exit={{ x: "-100%" }}
+            transition={{ type: "spring", damping: 30, stiffness: 260 }}
+            className="glass-strong fixed inset-y-2 start-2 z-[71] flex w-[calc(100%-1rem)] max-w-md flex-col overflow-hidden rounded-[2rem]"
             dir="rtl"
+            role="dialog"
+            aria-label="سلة الطلبات"
           >
-            {/* Header */}
-            <div className="p-6 border-b border-line flex items-center justify-between">
+            <div className="flex items-center justify-between border-b border-line p-5">
               <div className="flex items-center gap-3">
-                <div className="grid size-10 place-items-center rounded-xl bg-brand-500/15 text-brand-500 ring-1 ring-brand-500/30">
-                  <ShoppingBag className="size-5" />
-                </div>
+                <span className="icon-tile">
+                  <ShoppingBag className="size-[18px]" strokeWidth={1.75} />
+                </span>
                 <div>
-                  <h3 className="text-lg font-black">سلة الطلبات</h3>
-                  <p className="text-xs text-ink-2">{cart.length} أصناف مختارة</p>
+                  <h3 className="text-base font-extrabold">سلة الطلبات</h3>
+                  <p className="text-xs text-ink-2">{cartCount(items)} قطعة</p>
                 </div>
               </div>
-
-              <button
-                onClick={() => setCartOpen(false)}
-                className="grid size-9 place-items-center rounded-full bg-brand-500/10 hover:bg-brand-500/10 transition text-ink-2 cursor-pointer"
-              >
-                <X className="size-5" />
+              <button onClick={() => setOpen(false)} className="icon-btn" aria-label="إغلاق">
+                <X className="size-[18px]" strokeWidth={1.75} />
               </button>
             </div>
 
-            {/* Items List */}
-            <div className="p-6 overflow-y-auto flex-1 space-y-4">
-              {cart.length === 0 ? (
-                <div className="py-20 text-center space-y-3">
-                  
-                  <p className="text-base font-bold text-ink">السلة فاضية يا بطل!</p>
-                  <p className="text-xs text-ink-2">
-                    اختار وجباتك المفضلة من المنيو وخلي الأسد يولعها.
-                  </p>
+            <div className="flex-1 space-y-3 overflow-y-auto p-5">
+              {items.length === 0 ? (
+                <div className="space-y-3 py-20 text-center">
+                  <span className="icon-tile mx-auto !size-14">
+                    <ShoppingBag className="size-6" strokeWidth={1.5} />
+                  </span>
+                  <p className="text-base font-extrabold">السلة فاضية</p>
+                  <p className="text-xs text-ink-2">اختار وجباتك من المنيو وهنجهزها لك سخنة.</p>
+                  <Link href="/menu" onClick={() => setOpen(false)} className="btn btn-primary btn-md mt-2">
+                    تصفح المنيو
+                  </Link>
                 </div>
               ) : (
-                cart.map((item: any, idx: number) => (
-                  <div
-                    key={item.id || idx}
-                    className="rounded-2xl border border-line bg-surface p-4 flex items-center justify-between gap-3 shadow-md"
-                  >
+                items.map((it) => (
+                  <div key={it.key} className="flex items-center gap-3 rounded-3xl border border-line bg-surface/70 p-3">
+                    <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-100/70 dark:bg-brand-700/20">
+                      {it.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={it.image} alt="" className="size-full object-cover" />
+                      ) : (
+                        <Drumstick className="size-6 text-brand-500/70" strokeWidth={1.5} />
+                      )}
+                    </div>
+
                     <div className="min-w-0 flex-1">
-                      <h4 className="text-sm font-extrabold truncate">
-                        {item.nameAr || item.nameEn || item.name}
-                      </h4>
-                      <div className="text-xs text-brand-600 font-bold mt-1">
-                        {Number(item.price || 0) * (item.quantity || 1)} ج.م
+                      <h4 className="truncate text-sm font-extrabold">{stripEmoji(it.nameAr)}</h4>
+                      {(it.sizeLabel || it.flavor) && (
+                        <p className="truncate text-[11px] text-ink-2">
+                          {[it.sizeLabel, it.flavor === "spicy" ? "حار" : it.flavor === "original" ? "أصلي" : null]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
+                      <div className="mt-1 text-sm font-extrabold text-brand-600">
+                        {Math.round(it.unitPrice * it.qty * 100) / 100} ج.م
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col items-end gap-2">
+                      <div className="glass inline-flex items-center gap-1 rounded-full p-1">
+                        <button
+                          onClick={() => setQty(it.key, it.qty - 1)}
+                          className="grid size-7 place-items-center rounded-full hover:bg-brand-500/15"
+                          aria-label="إنقاص"
+                        >
+                          <Minus className="size-3.5" strokeWidth={2} />
+                        </button>
+                        <span className="w-5 text-center text-xs font-extrabold">{it.qty}</span>
+                        <button
+                          onClick={() => setQty(it.key, it.qty + 1)}
+                          className="grid size-7 place-items-center rounded-full bg-brand-500 text-white"
+                          aria-label="زيادة"
+                        >
+                          <Plus className="size-3.5" strokeWidth={2} />
+                        </button>
+                      </div>
                       <button
-                        onClick={() => removeFromCart(item.id)}
-                        className="grid size-7 place-items-center rounded-lg bg-brand-500/10 hover:bg-brand-500/10 text-ink cursor-pointer"
+                        onClick={() => removeItem(it.key)}
+                        className="text-ink-2 transition hover:text-red-500"
+                        aria-label="حذف"
                       >
-                        <Minus className="size-3" />
-                      </button>
-                      <span className="text-xs font-black w-5 text-center">
-                        {item.quantity || 1}
-                      </span>
-                      <button
-                        onClick={() => addToCart(item)}
-                        className="grid size-7 place-items-center rounded-lg bg-brand-500 text-white cursor-pointer"
-                      >
-                        <Plus className="size-3" />
-                      </button>
-                      <button
-                        onClick={() => deleteFromCart(item.id)}
-                        className="p-1 text-ink-2 hover:text-red-400 mr-1 cursor-pointer"
-                      >
-                        <Trash2 className="size-4" />
+                        <Trash2 className="size-4" strokeWidth={1.75} />
                       </button>
                     </div>
                   </div>
@@ -144,59 +127,25 @@ export default function CartDrawer(props: any) {
               )}
             </div>
 
-            {/* Footer Summary */}
-            {cart.length > 0 && (
-              <div className="p-6 border-t border-line bg-surface space-y-4">
-                {/* Zone selector */}
-                {safeZones.length > 0 && (
-                  <div>
-                    <label className="block text-[11px] text-ink-2 mb-1.5 font-bold flex items-center gap-1">
-                      <Bike className="size-3 text-brand-600" />
-                      منطقة التوصيل:
-                    </label>
-                    <select
-                      value={selectedZoneId}
-                      onChange={(e) => setSelectedZoneId(e.target.value)}
-                      className="w-full rounded-xl border border-line bg-bg px-3 py-2 text-xs font-bold text-ink outline-none focus:border-brand-500"
-                    >
-                      {safeZones.map((z: any) => (
-                        <option key={z.id} value={z.id}>
-                          {z.nameAr || z.name} (+{z.fee ?? z.price ?? 15} ج.م)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                <div className="space-y-1.5 text-xs text-ink-2">
-                  <div className="flex justify-between">
-                    <span>قيمة الوجبات:</span>
+            {items.length > 0 && (
+              <div className="space-y-4 border-t border-line p-5">
+                <div className="space-y-1.5 text-sm">
+                  <div className="flex justify-between text-ink-2">
+                    <span>قيمة الوجبات</span>
                     <span className="font-bold text-ink">{subtotal} ج.م</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>خدمة التوصيل:</span>
-                    <span className="font-bold text-ink">{deliveryFee} ج.م</span>
-                  </div>
-                  <div className="flex justify-between text-base font-black text-brand-600 pt-2 border-t border-line">
-                    <span>الإجمالي:</span>
-                    <span>{total} ج.م</span>
+                  <div className="flex justify-between text-xs text-ink-2">
+                    <span>التوصيل والخصم</span>
+                    <span>يُحسبان في الخطوة التالية</span>
                   </div>
                 </div>
-
-                <div className="pt-2 flex gap-2">
-                  <button
-                    onClick={clearCart}
-                    className="rounded-xl border border-line px-3 py-3 text-xs font-bold text-ink-2 hover:text-red-400 hover:border-red-500/30 transition cursor-pointer"
-                  >
+                <div className="flex gap-2">
+                  <button onClick={clearCart} className="btn btn-glass btn-lg !px-5 text-ink-2 hover:!text-red-500">
                     تفريغ
                   </button>
-                  <Link
-                    href="/checkout"
-                    onClick={() => setCartOpen(false)}
-                    className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-brand-500 hover:bg-brand-600 py-3 text-sm font-black text-white shadow-xl glow-brand transition"
-                  >
-                    <span>إتمام الطلب</span>
-                    <ArrowLeft className="size-4" />
+                  <Link href="/checkout" onClick={() => setOpen(false)} className="btn btn-primary btn-lg flex-1">
+                    إتمام الطلب
+                    <ArrowLeft className="size-4" strokeWidth={2} />
                   </Link>
                 </div>
               </div>

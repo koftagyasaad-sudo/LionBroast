@@ -9,8 +9,9 @@ import MenuPreview from "@/components/MenuPreview";
 import ZonesSection from "@/components/ZonesSection";
 import LocationBlock, { BranchInfo } from "@/components/LocationBlock";
 import Reveal from "@/components/motion/Reveal";
+import SandwichSection from "@/components/SandwichSection";
 import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
+import StoreOverlays from "@/components/StoreOverlays";
 import ClientBoot from "@/components/ClientBoot";
 import { Sparkles, Megaphone, ArrowLeft, UtensilsCrossed } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
@@ -45,6 +46,9 @@ export default async function HomePage() {
   })).filter((cat: any) => cat.items.length > 0);
 
   const bestItems = catsWithItems.flatMap((c: any) => c.items || []);
+  const SANDWICH_RE = /ساندوتش|ساندويتش|سندوتش|سندويتش|برجر|بيرجر|burger|sandwich/i;
+  const sandwichCats = catsWithItems.filter((c: any) => SANDWICH_RE.test(`${c.nameAr} ${c.nameEn}`));
+  const sandwichItems = (sandwichCats.length > 0 ? sandwichCats.flatMap((c: any) => c.items) : bestItems).slice(0, 4);
 
   // مناطق التوصيل: النسخة المتزامنة (بنصوص الوقت) أولاً، ثم الجدول المباشر
   let zonesList: any[] = [];
@@ -164,6 +168,9 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* 6.5 السندوتشات */}
+      <SandwichSection items={sandwichItems} />
+
       {/* 7. سكشن المنيو */}
       <section id="menu">
         {catsWithItems.length > 0 ? (
@@ -192,8 +199,8 @@ export default async function HomePage() {
       {/* 10. الفوتر */}
       <Footer frontend={settingsMap} settings={settingsMap} />
 
-      {/* سلة المشتريات */}
-      <CartDrawer zones={zonesList} deliveryZones={zonesList} items={bestItems} menuItems={bestItems} categories={catsWithItems} />
+      {/* السلة والنوافذ المنبثقة */}
+      <StoreOverlays zones={zonesList} promo={activePromo} />
     </main>
   );
 }
