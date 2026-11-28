@@ -143,7 +143,7 @@ export default function LocationBlock({ frontend, settings }: LocationBlockProps
 
             <div className="glass-dark grid size-32 shrink-0 place-items-center rounded-[1.75rem] p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/icon-512.png" alt="بروست الأسد" width={100} height={100} className="size-24 object-contain" />
+              <img src="/img/lion-white.webp" alt="بروست الأسد" width={100} height={100} className="size-24 object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" />
             </div>
           </div>
         </div>

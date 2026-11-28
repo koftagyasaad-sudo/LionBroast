@@ -1,6 +1,7 @@
 "use client";
 
-import { Bike, Clock, MapPin, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { Bike, ChevronDown, Clock, MapPin, ShieldCheck } from "lucide-react";
 import SectionHead from "@/components/SectionHead";
 import Reveal from "@/components/motion/Reveal";
 import { stripEmoji } from "@/lib/text";
@@ -25,6 +26,9 @@ export default function ZonesSection({ zones, deliveryZones, settings }: ZonesSe
   ];
 
   const list = rawList && rawList.length > 0 ? rawList : defaultZones;
+  const [open, setOpen] = useState(false);
+  // collapsed: only the first row (1 card on phones, 2 on tablets, 4 on desktop)
+  const hiddenWhenClosed = (idx: number) => (open ? "" : idx === 0 ? "" : idx === 1 ? "hidden sm:block" : idx < 4 ? "hidden lg:block" : "hidden");
 
   return (
     <section id="zones" className="px-3 py-12 md:px-6" dir="rtl">
@@ -49,7 +53,7 @@ export default function ZonesSection({ zones, deliveryZones, settings }: ZonesSe
             const time = stripEmoji(z.estimatedMinutes || z.time || "25-35 دقيقة");
 
             return (
-              <Reveal key={z.id ?? idx} delay={idx * 0.06}>
+              <Reveal key={z.id ?? idx} delay={Math.min(idx, 8) * 0.06} className={hiddenWhenClosed(idx)}>
                 <div className="glass card-lift group flex h-full flex-col justify-between rounded-[1.75rem] p-5">
                   <div className="space-y-3">
                     <span className="icon-tile transition group-hover:scale-110">
@@ -72,6 +76,15 @@ export default function ZonesSection({ zones, deliveryZones, settings }: ZonesSe
             );
           })}
         </div>
+
+        {list.length > 1 && (
+          <div className="flex justify-center">
+            <button onClick={() => setOpen((v) => !v)} className="btn btn-glass btn-md">
+              {open ? "عرض أقل" : `عرض المزيد (${list.length} منطقة)`}
+              <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} strokeWidth={2} />
+            </button>
+          </div>
+        )}
 
         <Reveal>
           <div className="glass flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-full px-6 py-4 text-center text-xs font-semibold text-ink-2">

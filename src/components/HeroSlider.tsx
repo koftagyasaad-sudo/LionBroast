@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowLeft, Bike, ChefHat, ChevronLeft, ChevronRight, Clock, Flame, Leaf, ShieldCheck, Star, UtensilsCrossed } from "lucide-react";
 import type { ReactNode } from "react";
-import { DrumstickPiece } from "@/components/food/Ingredients";
 import { stripEmoji } from "@/lib/text";
 
 /** Ingredient that floats gently and drifts at its own speed while scrolling. */
@@ -100,9 +99,9 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
   const prev = () => setCurrent((p) => (p - 1 + currentSlides.length) % currentSlides.length);
 
   const lionPieces = [
-    { src: "/img/lion-white.webp", cls: "end-[4%] top-[7%] w-[11%] min-w-14 max-w-28", depth: -150, delay: 0.1 },
-    { src: "/img/lion-white.webp", cls: "end-[30%] bottom-[14%] w-[8%] min-w-11 max-w-20", depth: -80, delay: 0.8 },
-    { src: "/img/lion-orange.webp", cls: "start-[46%] top-[8%] w-[7%] min-w-10 max-w-16 hidden md:block", depth: -110, delay: 0.4 },
+    { src: "/img/lion-white.webp", cls: "end-[2.5%] top-[4%] w-11 md:w-14", depth: -60, delay: 0.1 },
+    { src: "/img/lion-white.webp", cls: "end-[2.5%] bottom-[4%] w-10 md:w-12", depth: -40, delay: 0.8 },
+    { src: "/img/lion-orange.webp", cls: "start-[46%] top-[7%] hidden w-9 md:block", depth: -80, delay: 0.4 },
   ];
 
   return (
@@ -150,14 +149,17 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                 <img src={l.src} alt="" className="size-full object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" draggable={false} />
               </Floater>
             ))}
-            <Floater className="end-[24%] top-[26%] hidden w-[9%] md:block" depth={-130} delay={0.5}>
-              <DrumstickPiece className="size-full drop-shadow-[0_10px_10px_rgba(90,30,0,0.4)]" />
+            <Floater className="end-[19%] top-[30%] hidden w-[15%] max-w-44 md:block" depth={-130} delay={0.5}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/img/chicken-pieces.webp" alt="" className="size-full -rotate-12 object-contain drop-shadow-[0_18px_16px_rgba(60,20,0,0.5)]" draggable={false} />
             </Floater>
-            <Floater className="end-[3%] bottom-[22%] w-[13%] min-w-14 max-w-28" depth={-170} delay={0.2}>
-              <DrumstickPiece className="size-full -scale-x-100 drop-shadow-[0_10px_10px_rgba(90,30,0,0.4)]" />
+            <Floater className="end-[1%] bottom-[16%] w-20 md:w-[13%] md:max-w-36" depth={-170} delay={0.2}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/img/chicken-pieces.webp" alt="" className="size-full rotate-12 -scale-x-100 object-contain drop-shadow-[0_14px_12px_rgba(60,20,0,0.5)]" draggable={false} />
             </Floater>
-            <Floater className="start-[40%] bottom-[9%] hidden w-[7%] md:block" depth={-60} delay={1}>
-              <DrumstickPiece className="size-full drop-shadow-[0_8px_8px_rgba(90,30,0,0.35)]" />
+            <Floater className="start-[37%] bottom-[7%] hidden w-[8%] max-w-24 md:block" depth={-60} delay={1}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/img/chicken-pieces.webp" alt="" className="size-full rotate-[25deg] object-contain drop-shadow-[0_10px_10px_rgba(60,20,0,0.45)]" draggable={false} />
             </Floater>
 
             {/* text */}

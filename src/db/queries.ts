@@ -306,9 +306,9 @@ export async function getFrontendSettings() {
       brandNameEn: map.brand_name_en || map.brandNameEn || "Broast El-Assad",
       logoUrl: map.logo_url || map.logoUrl || "/img/icon-512.png",
       heroSlides: map.hero_slides || map.heroSlides || null,
-      heroImage1: map.hero_image_1 || map.heroImage1 || "/img/hero-1.png",
-      heroImage2: map.hero_image_2 || map.heroImage2 || "/img/hero-2.png",
-      heroImage3: map.hero_image_3 || map.heroImage3 || "/img/hero-3.png",
+      heroImage1: map.hero_image_1 || map.heroImage1 || "",
+      heroImage2: map.hero_image_2 || map.heroImage2 || "",
+      heroImage3: map.hero_image_3 || map.heroImage3 || "",
       marqueeTextAr:
         map.marquee_text_ar ||
         map.marqueeTextAr ||

@@ -18,7 +18,7 @@ export default function SandwichSection({ items, hotline }: { items: MenuItemDTO
             icon={<Sandwich className="size-3.5" strokeWidth={2} />}
             kicker="السندوتشات"
             title="سندوتشات الأسد الجديدة"
-            sub="كمّل اسكرول وشوف كل سندوتش بحجمه الحقيقي، دجاج مقرمش بالخلطة السرية وصوصات الأسد."
+            sub="اسحب أو اضغط على الأسهم وشوف كل سندوتش بحجمه الحقيقي، دجاج مقرمش بالخلطة السرية وصوصات الأسد."
           />
         </div>
       </div>
