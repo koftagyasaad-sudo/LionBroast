@@ -21,7 +21,7 @@ const STATUS_STYLE: Record<string, string> = {
   CANCELLED: "bg-red-500/15 text-red-400 border-red-500/40",
 };
 
-export default function OrdersTab({ token, data, refresh }: TabProps) {
+export default function OrdersTab({ data, refresh }: TabProps) {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("ALL");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -36,7 +36,7 @@ export default function OrdersTab({ token, data, refresh }: TabProps) {
   }, [data.orders, q, status]);
 
   const changeStatus = async (id: string, next: string) => {
-    await adminSetOrderStatusAction(token, id, next);
+    await adminSetOrderStatusAction(id, next);
     await refresh();
   };
 
@@ -121,11 +121,11 @@ export default function OrdersTab({ token, data, refresh }: TabProps) {
                           {o.items.map((it, i) => (
                             <li key={i} className="flex justify-between gap-3">
                               <span>
-                                {it.nameAr} <span className="text-white/40">× {it.qty}</span>
+                                {it.nameAr} <span className="text-white/40">× {it.qty ?? it.quantity}</span>
                                 {it.flavor && <span className="ms-1.5 rounded bg-brand-500/20 px-1.5 py-0.5 text-[9px] font-bold text-brand-300">{it.flavor === "spicy" ? "حار" : "أصلي"}</span>}
                                 {it.sizeLabel && <span className="ms-1.5 text-[10px] text-white/45">{it.sizeLabel.split(" / ")[0]}</span>}
                               </span>
-                              <span className="font-bold" dir="ltr">{it.unitPrice * it.qty}</span>
+                              <span className="font-bold" dir="ltr">{(it.unitPrice ?? it.price ?? 0) * (it.qty ?? it.quantity ?? 1)}</span>
                             </li>
                           ))}
                         </ul>

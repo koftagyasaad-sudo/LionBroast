@@ -37,7 +37,12 @@ const TABS: { key: TabKey; labelAr: string; labelEn: string; icon: typeof Layout
   { key: "ops", labelAr: "المناطق والإعلانات", labelEn: "Zones & Promo", icon: Settings2 },
 ];
 
-export default function AdminShell({ token, onLogout }: { token: string; onLogout: () => void }) {
+export interface TabProps {
+  data: AdminBundle;
+  refresh: () => Promise<void> | void;
+}
+
+export default function AdminShell({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<TabKey>("overview");
   const [data, setData] = useState<AdminBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,15 +54,19 @@ export default function AdminShell({ token, onLogout }: { token: string; onLogou
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
-      const bundle = await adminGetAllAction(token);
-      setData(bundle as AdminBundle);
-      setError(null);
+      const bundle = await adminGetAllAction();
+      if (!bundle || bundle.success === false) {
+        setError(("error" in bundle && bundle.error) || "Failed to load dashboard data.");
+      } else {
+        setData(bundle as unknown as AdminBundle);
+        setError(null);
+      }
     } catch {
       setError("Failed to load dashboard data.");
     } finally {
       setRefreshing(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -158,11 +167,11 @@ export default function AdminShell({ token, onLogout }: { token: string; onLogou
             <AnimatePresence mode="wait">
               <motion.div key={tab} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
                 {tab === "overview" && <OverviewTab data={data} />}
-                {tab === "orders" && <OrdersTab token={token} data={data} refresh={load} />}
+                {tab === "orders" && <OrdersTab data={data} refresh={load} />}
                 {tab === "customers" && <CustomersTab data={data} />}
-                {tab === "menu" && <MenuTab token={token} data={data} refresh={load} />}
+                {tab === "menu" && <MenuTab bundle={data} onReload={load} />}
                 {tab === "frontend" && <FrontendTab data={data} refresh={load} />}
-                {tab === "ops" && <OpsTab token={token} data={data} refresh={load} />}
+                {tab === "ops" && <OpsTab bundle={data} onReload={load} />}
               </motion.div>
             </AnimatePresence>
           )}

@@ -37,7 +37,8 @@ export default function TrackerModal() {
     }
     setLoading(true);
     try {
-      const data = await trackOrdersAction(recent.map((r) => r.orderNumber));
+      const res = await trackOrdersAction(recent.map((r) => r.orderNumber));
+      const data: Tracked[] = (res.orders as unknown as Tracked[]) || [];
       const byNum = new Map(data.map((d) => [d.orderNumber, d]));
       setRows(
         recent.map((r) => byNum.get(r.orderNumber) ?? {

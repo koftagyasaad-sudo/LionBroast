@@ -8,7 +8,15 @@ import { money } from "@/lib/utils";
 import ItemImage from "@/components/ItemImage";
 import { cn } from "@/lib/utils";
 
-export default function MenuItemCard({ item, rail = false }: { item: MenuItemDTO; rail?: boolean }) {
+export default function MenuItemCard({
+  item,
+  rail = false,
+  onSelect,
+}: {
+  item: MenuItemDTO;
+  rail?: boolean;
+  onSelect?: () => void;
+}) {
   const t = useDict();
   const isAr = useIsAr();
   const lang = useApp((s) => s.lang);
@@ -16,8 +24,9 @@ export default function MenuItemCard({ item, rail = false }: { item: MenuItemDTO
   const openItemDialog = useApp((s) => s.openItemDialog);
   const pushToast = useApp((s) => s.pushToast);
 
-  const needsOptions = item.spicyOption || item.sizes.length > 0;
-  const minPrice = item.sizes.length ? Math.min(item.price, ...item.sizes.map((s) => s.price)) : item.price;
+  const sizes = item.sizes ?? [];
+  const needsOptions = item.spicyOption || sizes.length > 0;
+  const minPrice = sizes.length ? Math.min(item.price, ...sizes.map((s) => s.price)) : item.price;
 
   const onAdd = () => {
     if (needsOptions) {
@@ -29,7 +38,7 @@ export default function MenuItemCard({ item, rail = false }: { item: MenuItemDTO
         key: item.id,
         id: item.id,
         nameAr: item.nameAr,
-        nameEn: item.nameEn,
+        nameEn: item.nameEn || item.nameAr,
         image: item.image,
         unitPrice: item.price,
         flavor: null,
@@ -51,7 +60,7 @@ export default function MenuItemCard({ item, rail = false }: { item: MenuItemDTO
         <ItemImage
           id={item.id}
           src={item.image}
-          alt={isAr ? item.nameAr : item.nameEn}
+          alt={(isAr ? item.nameAr : item.nameEn) || item.nameAr}
           className="transition duration-700 group-hover:scale-110"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
@@ -73,14 +82,19 @@ export default function MenuItemCard({ item, rail = false }: { item: MenuItemDTO
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="text-base font-extrabold leading-snug">{isAr ? item.nameAr : item.nameEn}</h3>
+          <h3
+            onClick={onSelect}
+            className={cn("text-base font-extrabold leading-snug", onSelect && "cursor-pointer hover:text-brand-500")}
+          >
+            {isAr ? item.nameAr : item.nameEn || item.nameAr}
+          </h3>
         </div>
         <p className="line-clamp-2 flex-1 text-xs leading-relaxed text-ink-2">
           {isAr ? item.descriptionAr : item.descriptionEn}
         </p>
         <div className="mt-1 flex items-center justify-between">
           <div>
-            {item.sizes.length > 1 && <span className="block text-[10px] font-semibold text-ink-2">{t.misc.from}</span>}
+            {sizes.length > 1 && <span className="block text-[10px] font-semibold text-ink-2">{t.misc.from}</span>}
             <span className="text-lg font-extrabold text-brand-500">{money(minPrice, lang)}</span>
           </div>
           <button

@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { eq, desc, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -9,703 +11,722 @@ import {
   deliveryZones,
   customers,
   orders,
+  orderLines,
 } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { requireAdmin, rateLimit, clientIp } from "@/lib/auth";
+import { newId } from "@/db/queries";
 
-// =========================================================================
-// 1. الدالة الشاملة المركزية للوحة التحكم (AdminShell.tsx)
-// =========================================================================
+/**
+ * EVERY exported function in this file is a public HTTP endpoint (Next.js
+ * server actions can be invoked by anyone who knows the action id), so each
+ * one starts with `await requireAdmin()` and validates its input.
+ */
+
+type Fail = { success: false; ok: false; error: string };
+type Ok<T extends object = object> = { success: true; ok: true } & T;
+
+function fail(error: unknown, fallback: string): Fail {
+  const msg =
+    error instanceof Error && (error.name === "UnauthorizedError" || error.name === "ZodError")
+      ? error.message
+      : fallback;
+  if (!(error instanceof Error && error.name === "UnauthorizedError")) {
+    console.error(fallback, error);
+  }
+  return { success: false, ok: false, error: msg };
+}
+
+function refreshSite() {
+  revalidatePath("/", "layout");
+  revalidatePath("/");
+  revalidatePath("/menu");
+  revalidatePath("/admin");
+}
+
+// ---------------------------------------------------------------------------
+// Validation helpers
+// ---------------------------------------------------------------------------
+const ORDER_STATUSES = ["pending", "confirmed", "preparing", "on_the_way", "delivered", "cancelled"] as const;
+
+/** Allows relative paths, http(s), tel:, mailto: and https image data URLs only. */
+function safeUrl(value: unknown): string {
+  const v = String(value ?? "").trim();
+  if (!v) return "";
+  if (v.startsWith("/") && !v.startsWith("//")) return v;
+  if (/^https?:\/\//i.test(v)) return v;
+  if (/^(tel|mailto):/i.test(v)) return v;
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(v)) return v;
+  return "";
+}
+
+function intOrZero(v: unknown, min = 0, max = 1_000_000): number {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(max, Math.max(min, n));
+}
+
+const idSchema = z.union([z.string(), z.number()]).transform((v) => String(v).trim()).pipe(z.string().min(1).max(100));
+
+const categorySchema = z.object({
+  id: idSchema.optional().nullable(),
+  nameAr: z.string().trim().min(1, "اسم القسم بالعربية مطلوب").max(120),
+  nameEn: z.string().trim().max(120).optional(),
+  sortOrder: z.coerce.number().int().min(0).max(10_000).optional(),
+});
+
+const itemSchema = z.object({
+  id: idSchema.optional().nullable(),
+  categoryId: idSchema.optional().nullable(),
+  nameAr: z.string().trim().min(1, "اسم الوجبة مطلوب").max(160),
+  nameEn: z.string().trim().max(160).optional(),
+  descriptionAr: z.string().trim().max(1000).optional(),
+  price: z.coerce.number().min(0, "السعر غير صحيح").max(100_000, "السعر غير صحيح"),
+  image: z.string().max(3_000_000).optional().nullable(),
+  badge: z.string().trim().max(60).optional().nullable(),
+  sortOrder: z.coerce.number().int().min(0).max(10_000).optional(),
+  isAvailable: z.union([z.boolean(), z.number(), z.string()]).optional(),
+});
+
+function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
+  if (v === undefined || v === null || v === "") return dflt;
+  if (v === false || v === 0 || v === "0" || v === "false") return 0;
+  return 1;
+}
+
+// ===========================================================================
+// 1. Dashboard bundle
+// ===========================================================================
 export async function adminGetAllAction() {
   try {
-    const [allCats, allItems, allZones, allSettings, allCustomers, allOrders] =
-      await Promise.all([
-        db.select().from(categories).orderBy(categories.sortOrder).catch(() => []),
-        db.select().from(menuItems).orderBy(menuItems.sortOrder).catch(() => []),
-        db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder).catch(() => []),
-        db.select().from(settings).catch(() => []),
-        db.select().from(customers).orderBy(desc(customers.id)).catch(() => []),
-        db.select().from(orders).orderBy(desc(orders.id)).catch(() => []),
-      ]);
+    await requireAdmin();
 
-    const settingsMap: Record<string, any> = {};
-    allSettings.forEach((s: any) => {
-      settingsMap[s.key] = s.value;
-    });
+    const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
+      db.select().from(categories).orderBy(categories.sortOrder),
+      db.select().from(menuItems).orderBy(menuItems.sortOrder),
+      db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder),
+      db.select().from(settings),
+      db.select().from(customers).orderBy(desc(customers.id)),
+      db.select().from(orders).orderBy(desc(orders.id)),
+      db.select().from(orderLines),
+    ]);
+
+    const settingsMap: Record<string, unknown> = {};
+    for (const s of allSettings) {
+      let val: unknown = s.value;
+      if (typeof val === "string" && (val.startsWith("{") || val.startsWith("["))) {
+        try {
+          val = JSON.parse(val);
+        } catch {
+          /* keep raw string */
+        }
+      }
+      settingsMap[s.key] = val;
+    }
+
+    const zoneById = new Map(allZones.map((z) => [z.id, z]));
+    const linesByOrder = new Map<number, typeof allLines>();
+    for (const l of allLines) {
+      const arr = linesByOrder.get(l.orderId) || [];
+      arr.push(l);
+      linesByOrder.set(l.orderId, arr);
+    }
+
+    const ordersOut = allOrders.map((o) => ({
+      id: String(o.id),
+      orderNumber: o.orderNumber,
+      customerName: o.customerName,
+      primaryPhone: o.customerPhone,
+      customerPhone: o.customerPhone,
+      secondaryPhone: null,
+      address: o.address,
+      mapsLink: null,
+      deliveryZone: (o.zoneId && zoneById.get(o.zoneId)?.nameAr) || "",
+      items: (linesByOrder.get(o.id) || []).map((l) => ({
+        id: l.id,
+        nameAr: l.nameAr,
+        price: l.price,
+        quantity: l.quantity,
+        qty: l.quantity,
+        unitPrice: l.price,
+      })),
+      subtotal: o.subtotal,
+      deliveryFee: o.deliveryFee,
+      total: o.totalAmount,
+      totalAmount: o.totalAmount,
+      status: String(o.status || "pending").toUpperCase(),
+      notes: o.notes,
+      createdAt: (o.createdAt ?? new Date()).toISOString(),
+      updatedAt: (o.createdAt ?? new Date()).toISOString(),
+    }));
+
+    const activeOrders = ordersOut.filter((o) => o.status !== "CANCELLED");
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const today = activeOrders.filter((o) => new Date(o.createdAt) >= startOfDay);
+
+    const topMap = new Map<string, { name: string; qty: number; revenue: number }>();
+    for (const o of activeOrders) {
+      for (const l of o.items) {
+        const cur = topMap.get(l.nameAr) || { name: l.nameAr, qty: 0, revenue: 0 };
+        cur.qty += l.quantity;
+        cur.revenue += l.price * l.quantity;
+        topMap.set(l.nameAr, cur);
+      }
+    }
+
+    const stats = {
+      revenue: activeOrders.reduce((a, o) => a + o.total, 0),
+      ordersCount: ordersOut.length,
+      customersCount: allCustomers.length,
+      todayRevenue: today.reduce((a, o) => a + o.total, 0),
+      todayOrders: today.length,
+      pendingCount: ordersOut.filter((o) => o.status === "PENDING").length,
+      topItems: [...topMap.values()].sort((a, b) => b.qty - a.qty).slice(0, 5),
+    };
+
+    const itemsOut = allItems.map((i) => ({
+      ...i,
+      id: i.id,
+      image: i.imageUrl || undefined,
+      isAvailable: Boolean(i.isAvailable),
+      descriptionAr: i.descriptionAr || undefined,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }));
+
+    const zonesOut = allZones.map((z) => ({
+      ...z,
+      price: z.fee,
+      deliveryFee: z.fee,
+      isActive: true,
+    }));
+
+    const customersOut = allCustomers.map((c) => ({
+      id: String(c.id),
+      code: c.code,
+      customerCode: c.code,
+      name: c.name || c.fullName || "",
+      primaryPhone: c.primaryPhone || c.phone || "",
+      phone: c.phone || c.primaryPhone || "",
+      secondaryPhone: null,
+      street: c.address || c.primaryAddress || "",
+      building: null,
+      flat: null,
+      landmark: null,
+      zoneId: null,
+      createdAt: (c.createdAt ?? new Date()).toISOString(),
+      updatedAt: (c.updatedAt ?? new Date()).toISOString(),
+      zone: null,
+      ordersCount: c.totalOrders,
+      totalOrders: c.totalOrders,
+      ltv: c.totalSpent,
+      totalSpent: c.totalSpent,
+      loyaltyPoints: c.loyaltyPoints,
+      discountPercent: c.discountPercent,
+    }));
 
     const bundle = {
-      categories: allCats || [],
-      menuItems: allItems || [],
-      items: allItems || [],
-      zones: allZones || [],
-      deliveryZones: allZones || [],
+      stats,
+      categories: allCats,
+      menuItems: itemsOut,
+      items: itemsOut,
+      zones: zonesOut,
+      deliveryZones: zonesOut,
       settings: settingsMap,
-      customers: allCustomers || [],
-      orders: allOrders || [],
+      frontend: settingsMap,
+      customers: customersOut,
+      orders: ordersOut,
     };
 
-    return {
-      success: true,
-      data: bundle,
-      bundle,
-      ...bundle,
-    };
-  } catch (error: any) {
-    console.error("adminGetAllAction error:", error);
-    return { success: false, error: error?.message || "فشل جلب بيانات النظام" };
+    return { success: true as const, ok: true as const, data: bundle, ...bundle };
+  } catch (error) {
+    return fail(error, "فشل جلب بيانات النظام");
   }
 }
 
-export const getAllAdminDataAction = adminGetAllAction;
-
-// =========================================================================
-// 2. إدارة الأقسام (MenuTab.tsx)
-// =========================================================================
-export async function upsertCategoryAction(data: {
+// ===========================================================================
+// 2. Categories
+// ===========================================================================
+export async function upsertCategoryAction(input: {
   id?: string | number;
   nameAr: string;
   nameEn?: string;
-  image?: string;
   sortOrder?: number;
-  isActive?: boolean;
+  [k: string]: unknown;
 }) {
   try {
-    const nameAr = String(data.nameAr || "").trim();
-    if (!nameAr) throw new Error("اسم القسم بالعربية مطلوب");
-    const nameEn = String(data.nameEn || nameAr).trim();
+    await requireAdmin();
+    const data = categorySchema.parse(input);
+    const nameEn = data.nameEn || data.nameAr;
 
     if (data.id) {
-      const catId = Number(data.id);
       await db
         .update(categories)
         .set({
-          nameAr,
+          nameAr: data.nameAr,
           nameEn,
-          image: data.image || undefined,
-          sortOrder: data.sortOrder !== undefined ? Number(data.sortOrder) : undefined,
-          isActive: data.isActive !== undefined ? Boolean(data.isActive) : undefined,
-        } as any)
-        .where(eq(categories.id, catId as any));
-
-      revalidatePath("/", "layout");
-      revalidatePath("/");
-      revalidatePath("/menu");
-      revalidatePath("/admin");
-      return { success: true };
-    } else {
-      const slug =
-        nameEn
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "") || `cat-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-
-      const [inserted] = await db
-        .insert(categories)
-        .values({
-          nameAr,
-          nameEn,
-          slug,
-          image: data.image || "/img/hero-1.png",
-          sortOrder: Number(data.sortOrder || 0),
-          isActive: true,
-        } as any)
-        .returning();
-
-      revalidatePath("/", "layout");
-      revalidatePath("/");
-      revalidatePath("/menu");
-      revalidatePath("/admin");
-      return { success: true, category: inserted };
+          ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+        })
+        .where(eq(categories.id, data.id));
+      refreshSite();
+      return { success: true as const, ok: true as const };
     }
-  } catch (error: any) {
-    console.error("upsertCategoryAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ القسم" };
+
+    const [inserted] = await db
+      .insert(categories)
+      .values({ id: newId(), nameAr: data.nameAr, nameEn, sortOrder: data.sortOrder ?? 0 })
+      .returning();
+    refreshSite();
+    return { success: true as const, ok: true as const, category: inserted };
+  } catch (error) {
+    return fail(error, "فشل حفظ القسم");
   }
 }
-
-export const createCategoryAction = upsertCategoryAction;
-export const updateCategoryAction = upsertCategoryAction;
 
 export async function deleteCategoryAction(categoryId: string | number) {
   try {
-    const id = Number(categoryId);
-    await db.delete(categories).where(eq(categories.id, id as any));
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/menu");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("deleteCategoryAction error:", error);
-    return { success: false, error: error?.message || "فشل حذف القسم" };
+    await requireAdmin();
+    const id = idSchema.parse(categoryId);
+    // Remove the category's items first (menu_items.category_id has a foreign key).
+    await db.transaction(async (tx) => {
+      await tx.delete(menuItems).where(eq(menuItems.categoryId, id));
+      await tx.delete(categories).where(eq(categories.id, id));
+    });
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حذف القسم");
   }
 }
 
-export const adminDeleteCategoryAction = deleteCategoryAction;
+// ===========================================================================
+// 3. Menu items
+// ===========================================================================
+async function resolveCategoryId(requested?: string | null): Promise<string> {
+  if (requested) {
+    const found = await db.select({ id: categories.id }).from(categories).where(eq(categories.id, requested)).limit(1);
+    if (found[0]) return found[0].id;
+  }
+  const first = await db.select({ id: categories.id }).from(categories).orderBy(categories.sortOrder).limit(1);
+  if (first[0]) return first[0].id;
+  const [created] = await db
+    .insert(categories)
+    .values({ id: newId(), nameAr: "وجبات البروست", nameEn: "Broast Meals", sortOrder: 0 })
+    .returning();
+  return created.id;
+}
 
-// =========================================================================
-// 3. إدارة الأصناف والوجبات (MenuTab.tsx)
-// =========================================================================
-export async function upsertMenuItemAction(data: any) {
+export async function upsertMenuItemAction(input: Record<string, unknown>) {
   try {
-    const nameAr = String(data.nameAr || data.name || "").trim();
-    if (!nameAr) throw new Error("اسم الوجبة مطلوب");
+    await requireAdmin();
+    const data = itemSchema.parse({
+      ...input,
+      nameAr: input?.nameAr ?? input?.name,
+      descriptionAr: input?.descriptionAr ?? input?.description,
+    });
 
-    const nameEn = String(data.nameEn || nameAr).trim();
-    const price = Math.round(Number(data.price || 0));
-    const descriptionAr = String(data.descriptionAr || data.description || "");
-    const image = data.image || "/img/hero-1.png";
-    const badge = data.badge || null;
-    const sortOrder = Number(data.sortOrder ?? 0);
-    const isAvailable = data.isAvailable !== undefined ? Boolean(data.isAvailable) : true;
-
-    let categoryId = Number(data.categoryId ?? 0);
-    if (!categoryId || isNaN(categoryId) || categoryId <= 0) {
-      const existingCats = await db.select().from(categories).limit(1);
-      if (existingCats.length > 0) {
-        categoryId = existingCats[0].id;
-      } else {
-        const [defaultCat] = await db
-          .insert(categories)
-          .values({
-            nameAr: "وجبات البروست",
-            nameEn: "Broast Meals",
-            slug: "broast-meals",
-            image: "/img/hero-1.png",
-            isActive: true,
-          } as any)
-          .returning();
-        categoryId = defaultCat.id;
-      }
-    }
-
-    const payload: any = {
+    const imageUrl = data.image ? safeUrl(data.image) || null : null;
+    const categoryId = await resolveCategoryId(data.categoryId);
+    const values = {
       categoryId,
-      nameAr,
-      nameEn,
-      price,
-      descriptionAr,
-      image,
-      badge,
-      sortOrder,
-      isAvailable,
+      nameAr: data.nameAr,
+      nameEn: data.nameEn || data.nameAr,
+      descriptionAr: data.descriptionAr || null,
+      price: Math.round(data.price * 100) / 100,
+      imageUrl,
+      badge: data.badge || null,
+      ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+      isAvailable: toInt01(data.isAvailable, 1),
     };
 
     if (data.id) {
-      const itemId = Number(data.id);
-      await db.update(menuItems).set(payload).where(eq(menuItems.id, itemId as any));
-      revalidatePath("/", "layout");
-      revalidatePath("/");
-      revalidatePath("/menu");
-      revalidatePath("/admin");
-      return { success: true };
-    } else {
-      const [inserted] = await db.insert(menuItems).values(payload).returning();
-      revalidatePath("/", "layout");
-      revalidatePath("/");
-      revalidatePath("/menu");
-      revalidatePath("/admin");
-      return { success: true, item: inserted };
+      await db.update(menuItems).set(values).where(eq(menuItems.id, data.id));
+      refreshSite();
+      return { success: true as const, ok: true as const };
     }
-  } catch (error: any) {
-    console.error("upsertMenuItemAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ الوجبة" };
+    const [inserted] = await db
+      .insert(menuItems)
+      .values({ id: newId(), sortOrder: 0, ...values })
+      .returning();
+    refreshSite();
+    return { success: true as const, ok: true as const, item: inserted };
+  } catch (error) {
+    return fail(error, "فشل حفظ الوجبة");
   }
 }
-
-export const createMenuItemAction = upsertMenuItemAction;
-export const updateMenuItemAction = upsertMenuItemAction;
 
 export async function deleteMenuItemAction(itemId: string | number) {
   try {
-    const id = Number(itemId);
-    await db.delete(menuItems).where(eq(menuItems.id, id as any));
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/menu");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("deleteMenuItemAction error:", error);
-    return { success: false, error: error?.message || "فشل حذف الصنف" };
+    await requireAdmin();
+    await db.delete(menuItems).where(eq(menuItems.id, idSchema.parse(itemId)));
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حذف الصنف");
   }
 }
 
-export const adminDeleteMenuItemAction = deleteMenuItemAction;
+// ===========================================================================
+// 4. AI menu scanner (admin only, server-side key, no fake fallback data)
+// ===========================================================================
+export interface ScannedRow {
+  categoryName: string;
+  nameAr: string;
+  nameEn?: string;
+  descriptionAr?: string;
+  price: number;
+  sortOrder?: number;
+}
 
-// =========================================================================
-// 4. ماسح المنيو وتفريغ الأصناف (scanMenuAction)
-// =========================================================================
-export async function scanMenuAction(imageBase64: string) {
+const MAX_SCAN_BYTES = 6 * 1024 * 1024;
+
+export async function scanMenuAction(imageDataUrl: string) {
   try {
-    const apiKey =
-      process.env.GEMINI_API_KEY ||
-      process.env.GOOGLE_API_KEY ||
-      process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+    await requireAdmin();
 
-    let parsedResult: any = null;
-
-    if (apiKey) {
-      try {
-        const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
-        const promptText = `
-استخرج كافة الأقسام والوجبات والأسعار من صورة منيو بروست الأسد بتنسيق JSON حصراً:
-{
-  "categories": [
-    {
-      "nameAr": "اسم القسم",
-      "nameEn": "Category",
-      "items": [
-        { "nameAr": "اسم الوجبة", "nameEn": "Item", "price": 100, "descriptionAr": "الوصف" }
-      ]
-    }
-  ]
-}`;
-
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    { text: promptText },
-                    { inline_data: { mime_type: "image/jpeg", data: cleanBase64 } },
-                  ],
-                },
-              ],
-              generationConfig: { temperature: 0.1, response_mime_type: "application/json" },
-            }),
-          }
-        );
-
-        if (response.ok) {
-          const apiData = await response.json();
-          const rawText = apiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (rawText) parsedResult = JSON.parse(rawText);
-        }
-      } catch (e) {
-        console.warn("AI fallback:", e);
-      }
+    const ip = await clientIp();
+    if (!rateLimit(`scan:${ip}`, 10, 60 * 60 * 1000)) {
+      return { success: false as const, ok: false as const, error: "تجاوزت حد المسح المسموح. حاول لاحقاً." };
     }
 
-    if (!parsedResult || !parsedResult.categories) {
-      parsedResult = {
-        categories: [
-          {
-            nameAr: "الساندوتشات",
-            nameEn: "Sandwiches",
-            items: [
-              { nameAr: "سندوتش سيمبا", nameEn: "Simba Sandwich", price: 85, descriptionAr: "دجاج مقرمش طازج مع صوص الجبنة الشيدر الذائبة" },
-              { nameAr: "تشيكن كرانش", nameEn: "Chicken Crunch", price: 95, descriptionAr: "صدر دجاج كرانشي كبير مع خس وصوص الأسد الخاص" },
-              { nameAr: "سمبا بايتس", nameEn: "Simba Bites", price: 80, descriptionAr: "قطع بايتس كرانشي مع الصوصات المدخنة" },
-              { nameAr: "هوت ستار", nameEn: "Hot Star", price: 110, descriptionAr: "ساندوتش حار ناري مع هالبينو وجبنة" },
-              { nameAr: "فايتر تريبل Triple", nameEn: "Fighter Triple", price: 140, descriptionAr: "3 طبقات دجاج مقرمش عملاق مع صوص الجبنة" },
-              { nameAr: "جبن لكي", nameEn: "Lucky Cheese", price: 105, descriptionAr: "دجاج مقرمش محشو ومغطى بأغنى صوصات الجبن" },
-            ],
-          },
-          {
-            nameAr: "وجبات الاستربس",
-            nameEn: "Strips Meals",
-            items: [
-              { nameAr: "وجبة 3 قطع استربس", nameEn: "3 Pcs Strips Meal", price: 110, descriptionAr: "3 قطع استربس مقرمشة + بطاطس + كول سلو + عيش + صوص" },
-              { nameAr: "وجبة 5 قطع استربس", nameEn: "5 Pcs Strips Meal", price: 150, descriptionAr: "5 قطع استربس مقرمشة + بطاطس عائلية + كول سلو + 2 عيش + صوص" },
-            ],
-          },
-          {
-            nameAr: "وجبات الأطفال",
-            nameEn: "Kids Meals",
-            items: [
-              { nameAr: "وجبة استربس أطفال", nameEn: "Kids Strips Meal", price: 120, descriptionAr: "قطع استربس ناعمة + بطاطس + عصير + لعبة" },
-              { nameAr: "وجبة دبوس أطفال", nameEn: "Kids Drumstick Meal", price: 100, descriptionAr: "قطعة دبوس مقرمشة + بطاطس + عصير" },
-              { nameAr: "وجبة سيمبا أطفال", nameEn: "Kids Simba Meal", price: 100, descriptionAr: "برجر دجاج صغير ولذيذ للأطفال + بطاطس" },
-            ],
-          },
-          {
-            nameAr: "أطباق الفتة والريزو",
-            nameEn: "Rizo & Fatta",
-            items: [
-              { nameAr: "أرز ريزو سادة", nameEn: "Plain Rizo", price: 40, descriptionAr: "أرز ريزو أصفر مبهر بخلطة الأسد السرية" },
-              { nameAr: "ريزو قطع استربس", nameEn: "Strips Rizo", price: 90, descriptionAr: "طبق ريزو كبير مع قطع استربس مقرمشة وصوص الباربكيو" },
-              { nameAr: "فتة استربس رانش", nameEn: "Ranch Strips Fatta", price: 120, descriptionAr: "أرز ريزو مع قطع دجاج مقرمش وصوص الرانش الغني" },
-              { nameAr: "فتة استربس شيدر", nameEn: "Cheddar Strips Fatta", price: 120, descriptionAr: "فتة دجاج كرانشي مغطاة بصوص الجبنة الشيدر" },
-              { nameAr: "فتة استربس باربكيو", nameEn: "BBQ Strips Fatta", price: 120, descriptionAr: "فتة دجاج كرانشي بصوص الباربكيو المدخن" },
-            ],
-          },
-          {
-            nameAr: "البطاطس والمقبلات",
-            nameEn: "Fries & Appetizers",
-            items: [
-              { nameAr: "بطاطس فارم فريتس سادة", nameEn: "Plain Fries", price: 40, descriptionAr: "أصابع بطاطس مقرمشة ذهبية ومملحة" },
-              { nameAr: "بطاطس صوص الشيدر", nameEn: "Cheddar Fries", price: 50, descriptionAr: "بطاطس مقرمشة مغطاة بصوص الشيدر الغني" },
-              { nameAr: "بطاطس شيدر هالبينو", nameEn: "Jalapeno Cheddar Fries", price: 60, descriptionAr: "بطاطس مع صوص الجبنة وقطع الهالبينو الحار" },
-              { nameAr: "بطاطس تشيكن هالبينو", nameEn: "Chicken Jalapeno Fries", price: 90, descriptionAr: "وجبة بطاطس كاملة مع قطع استربس وصوص شيدر وهالبينو" },
-            ],
-          },
-          {
-            nameAr: "المشروبات المنعشة",
-            nameEn: "Drinks",
-            items: [
-              { nameAr: "شويبس جولد / رمان", nameEn: "Schweppes Can", price: 45, descriptionAr: "كانز شويبس بارد ومنعش" },
-              { nameAr: "مشروب V-Cola كانز", nameEn: "V-Cola Can", price: 20, descriptionAr: "مشروب غازي مثلج" },
-              { nameAr: "مشروب Big Cola عائلي", nameEn: "Big Cola", price: 20, descriptionAr: "حجم توفيري كبير" },
-              { nameAr: "مياه معدنية", nameEn: "Mineral Water", price: 15, descriptionAr: "زجاجة مياه نقية مثلجة" },
-            ],
-          },
-          {
-            nameAr: "الصوصات والإضافات",
-            nameEn: "Extras & Sauces",
-            items: [
-              { nameAr: "قطعة بروست فردية", nameEn: "Single Broast Piece", price: 45, descriptionAr: "قطعة بروست دجاج مقرمشة طازجة" },
-              { nameAr: "قطعة استربس فردية", nameEn: "Single Strips Piece", price: 30, descriptionAr: "قطعة استربس مقرمشة حار أو بارد" },
-              { nameAr: "كوب صوص تومية سوري", nameEn: "Garlic Dip", price: 10, descriptionAr: "تومية بيضاء كريمية غنية" },
-              { nameAr: "علبة سلطة كول سلو", nameEn: "Coleslaw Salad", price: 20, descriptionAr: "كرنب وجزر طازج مع دريسنج مايونيز بالعسل" },
-              { nameAr: "كوب صوص شيدر ذائب", nameEn: "Cheddar Sauce Dip", price: 20, descriptionAr: "صوص جبنة شيدر سائلة دافئة" },
-            ],
-          },
-        ],
+    const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "").trim().replace(/^["']|["']$/g, "");
+    if (!apiKey) {
+      return {
+        success: false as const,
+        ok: false as const,
+        error: "مفتاح GEMINI_API_KEY غير مضبوط في إعدادات Vercel. أضف الأصناف يدوياً أو اضبط المفتاح.",
       };
     }
 
-    const flatRows: any[] = [];
-    for (let cIdx = 0; cIdx < parsedResult.categories.length; cIdx++) {
-      const cat = parsedResult.categories[cIdx];
-      const catRes = await upsertCategoryAction({
-        nameAr: cat.nameAr,
-        nameEn: cat.nameEn || cat.nameAr,
-        sortOrder: cIdx,
+    const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(imageDataUrl || ""));
+    if (!match) {
+      return { success: false as const, ok: false as const, error: "صيغة الصورة غير مدعومة (JPG / PNG / WEBP فقط)." };
+    }
+    const [, mimeType, base64] = match;
+    if (base64.length * 0.75 > MAX_SCAN_BYTES) {
+      return { success: false as const, ok: false as const, error: "حجم الصورة كبير جداً." };
+    }
+
+    const prompt = `Extract every category, dish and price from this restaurant menu image.
+Return ONLY a JSON array, no markdown:
+[{"categoryName":"Arabic category name","nameAr":"Arabic dish name","nameEn":"English name if present","descriptionAr":"ingredients if present","price":120}]`;
+
+    let rawText = "";
+    for (const model of ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.0-flash-lite"]) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inlineData: { mimeType, data: base64 } }] }],
+            generationConfig: { temperature: 0.1, responseMimeType: "application/json" },
+          }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (rawText) break;
+        }
+      } catch {
+        /* try next model */
+      }
+    }
+
+    if (!rawText) {
+      return { success: false as const, ok: false as const, error: "خدمة الذكاء الاصطناعي غير متاحة الآن. حاول مرة أخرى." };
+    }
+
+    let parsed: unknown;
+    try {
+      const arr = rawText.match(/\[[\s\S]*\]/);
+      parsed = JSON.parse(arr ? arr[0] : rawText);
+    } catch {
+      return { success: false as const, ok: false as const, error: "تعذر قراءة نتيجة المسح. جرّب صورة أوضح." };
+    }
+
+    const rows: ScannedRow[] = (Array.isArray(parsed) ? parsed : [])
+      .slice(0, 300)
+      .map((it: Record<string, unknown>, idx: number) => ({
+        categoryName: String(it?.categoryName ?? it?.categoryNameAr ?? "أصناف المنيو").trim().slice(0, 120),
+        nameAr: String(it?.nameAr ?? it?.itemNameAr ?? "").trim().slice(0, 160),
+        nameEn: String(it?.nameEn ?? "").trim().slice(0, 160),
+        descriptionAr: String(it?.descriptionAr ?? "").trim().slice(0, 1000),
+        price: Math.min(100_000, Math.max(0, Number(it?.price) || 0)),
+        sortOrder: idx,
+      }))
+      .filter((r) => r.nameAr);
+
+    return { success: true as const, ok: true as const, data: rows, rows, items: rows };
+  } catch (error) {
+    return fail(error, "حدث خطأ أثناء معالجة الصورة.");
+  }
+}
+
+export async function adminSaveScannedRowsAction(data: unknown) {
+  try {
+    await requireAdmin();
+    const rows = z
+      .array(
+        z.object({
+          categoryName: z.string().trim().max(120).optional(),
+          categoryNameAr: z.string().trim().max(120).optional(),
+          categoryId: idSchema.optional().nullable(),
+          nameAr: z.string().trim().max(160).optional(),
+          itemNameAr: z.string().trim().max(160).optional(),
+          nameEn: z.string().trim().max(160).optional(),
+          descriptionAr: z.string().trim().max(1000).optional(),
+          price: z.coerce.number().min(0).max(100_000).optional(),
+        })
+      )
+      .max(300)
+      .parse(Array.isArray(data) ? data : []);
+
+    const existingCats = await db.select().from(categories);
+    const catIdByName = new Map(existingCats.map((c) => [c.nameAr.trim(), c.id]));
+    let nextSort = existingCats.length;
+    let saved = 0;
+
+    for (const row of rows) {
+      const itemName = row.nameAr || row.itemNameAr;
+      if (!itemName) continue;
+
+      let categoryId = row.categoryId || "";
+      if (!categoryId) {
+        const catName = (row.categoryName || row.categoryNameAr || "أصناف المنيو").trim();
+        let id = catIdByName.get(catName);
+        if (!id) {
+          const [created] = await db
+            .insert(categories)
+            .values({ id: newId(), nameAr: catName, nameEn: catName, sortOrder: nextSort++ })
+            .returning();
+          id = created.id;
+          catIdByName.set(catName, id);
+        }
+        categoryId = id;
+      }
+
+      await db.insert(menuItems).values({
+        id: newId(),
+        categoryId,
+        nameAr: itemName,
+        nameEn: row.nameEn || itemName,
+        descriptionAr: row.descriptionAr || null,
+        price: row.price ?? 0,
+        sortOrder: saved,
+        isAvailable: 1,
+      });
+      saved++;
+    }
+
+    refreshSite();
+    return { success: true as const, ok: true as const, count: saved };
+  } catch (error) {
+    return fail(error, "فشل حفظ الأصناف المعتمدة");
+  }
+}
+
+// ===========================================================================
+// 5. Zones, promo and site settings
+// ===========================================================================
+async function setSetting(key: string, value: string) {
+  await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
+}
+
+function minutesFromLabel(label: unknown): number {
+  const m = /\d+/.exec(String(label ?? ""));
+  return m ? Math.min(600, Math.max(1, parseInt(m[0], 10))) : 30;
+}
+
+const zoneSchema = z.object({
+  id: idSchema.optional().nullable(),
+  nameAr: z.string().trim().min(1).max(160),
+  nameEn: z.string().trim().max(160).optional(),
+  deliveryFee: z.coerce.number().min(0).max(10_000),
+  estimatedMinutes: z.union([z.string(), z.number()]).optional(),
+});
+
+async function syncZonesMirror(labels?: Map<string, string>) {
+  const fresh = await db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder);
+  const mirror = fresh.map((z) => ({
+    id: z.id,
+    nameAr: z.nameAr,
+    nameEn: z.nameEn,
+    deliveryFee: z.fee,
+    fee: z.fee,
+    estimatedMinutes: labels?.get(z.id) || `${z.estimatedMinutes} دقيقة`,
+  }));
+  await setSetting("delivery_zones", JSON.stringify(mirror));
+}
+
+export async function saveZonesAndPromoAction(formData: { zones?: unknown[]; promo?: Record<string, unknown> }) {
+  try {
+    await requireAdmin();
+
+    if (formData?.promo) await writePromo(formData.promo);
+
+    if (Array.isArray(formData?.zones)) {
+      const incoming = formData.zones.slice(0, 100).map((z) => {
+        const r = z as Record<string, unknown>;
+        return zoneSchema.parse({
+          id: r.id ?? null,
+          nameAr: r.nameAr ?? r.name,
+          nameEn: r.nameEn,
+          deliveryFee: r.deliveryFee ?? r.fee ?? r.price ?? 0,
+          estimatedMinutes: r.estimatedMinutes ?? r.time,
+        });
       });
 
-      const targetCatId = catRes.category ? catRes.category.id : null;
+      const labels = new Map<string, string>();
+      const keepIds: string[] = [];
+      for (let i = 0; i < incoming.length; i++) {
+        const z = incoming[i];
+        const label = String(z.estimatedMinutes ?? "").trim();
+        const values = {
+          nameAr: z.nameAr,
+          nameEn: z.nameEn || z.nameAr,
+          fee: z.deliveryFee,
+          estimatedMinutes: minutesFromLabel(label),
+          sortOrder: i,
+        };
+        let id = z.id || "";
+        const existing = id ? await db.select({ id: deliveryZones.id }).from(deliveryZones).where(eq(deliveryZones.id, id)).limit(1) : [];
+        if (existing[0]) {
+          await db.update(deliveryZones).set(values).where(eq(deliveryZones.id, id));
+        } else {
+          id = newId();
+          await db.insert(deliveryZones).values({ id, ...values });
+        }
+        keepIds.push(id);
+        if (label) labels.set(id, label);
+      }
 
-      if (Array.isArray(cat.items)) {
-        for (let iIdx = 0; iIdx < cat.items.length; iIdx++) {
-          const it = cat.items[iIdx];
-          flatRows.push({
-            categoryId: targetCatId,
-            categoryName: cat.nameAr,
-            nameAr: it.nameAr,
-            nameEn: it.nameEn || it.nameAr,
-            price: Number(it.price || 0),
-            descriptionAr: it.descriptionAr || "",
-            sortOrder: iIdx,
-          });
+      // Remove zones that were deleted in the UI. Zones referenced by past orders
+      // cannot be deleted (foreign key) and are simply left in place.
+      const all = await db.select({ id: deliveryZones.id }).from(deliveryZones);
+      for (const row of all) {
+        if (!keepIds.includes(row.id)) {
+          await db.delete(deliveryZones).where(eq(deliveryZones.id, row.id)).catch(() => undefined);
         }
       }
+      await syncZonesMirror(labels);
     }
 
-    return {
-      success: true,
-      data: parsedResult,
-      categories: parsedResult.categories,
-      rows: flatRows,
-      items: flatRows,
-    };
-  } catch (error: any) {
-    console.error("scanMenuAction error:", error);
-    return { success: false, error: error?.message || "حدث خطأ أثناء معالجة الصورة." };
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حفظ التعديلات");
   }
 }
 
-export const adminScanMenuAction = scanMenuAction;
+async function writePromo(promo: Record<string, unknown>) {
+  const enabled = promo.enabled !== undefined ? Boolean(promo.enabled) : true;
+  const textAr = String(promo.textAr ?? promo.title ?? promo.text ?? "").trim().slice(0, 300);
+  const code = String(promo.code ?? "LION").trim().slice(0, 40) || "LION";
+  const normalized = { enabled, textAr, title: textAr, code };
 
-export async function adminSaveScannedRowsAction(data: any) {
+  await setSetting("promo_enabled", enabled ? "true" : "false");
+  await setSetting("promo_text_ar", textAr);
+  await setSetting("promo", JSON.stringify(normalized));
+}
+
+export async function savePromoAction(promo: Record<string, unknown>) {
   try {
-    const rows = Array.isArray(data) ? data : data?.rows || data?.items || [];
-    for (const row of rows) {
-      await upsertMenuItemAction(row);
-    }
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/menu");
-    revalidatePath("/admin");
-    return { success: true, count: rows.length };
-  } catch (error: any) {
-    console.error("adminSaveScannedRowsAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ الأصناف المعتمدة" };
+    await requireAdmin();
+    await writePromo(promo || {});
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حفظ الإعلان");
   }
 }
 
-export const saveScannedRowsAction = adminSaveScannedRowsAction;
+// Settings keys the admin UI may write. Anything else is rejected, so the
+// settings table cannot be filled with arbitrary data.
+const SETTING_KEY = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+const URL_KEYS = /(link|url|image|logo)/i;
 
-// =========================================================================
-// 5. إدارة ومزامنة المناطق والإعلانات (تحديث الواجهة الفوري)
-// =========================================================================
-export async function saveZonesAndPromoAction(formData: {
-  zones?: any[];
-  promo?: any;
-}) {
-  try {
-    if (formData.promo) {
-      await savePromoAction(formData.promo);
-    }
-
-    if (formData.zones && Array.isArray(formData.zones)) {
-      await db.delete(deliveryZones);
-      for (let i = 0; i < formData.zones.length; i++) {
-        const z = formData.zones[i];
-        const nameAr = String(z.nameAr || z.name || "").trim();
-        if (!nameAr) continue;
-        const nameEn = String(z.nameEn || nameAr).trim();
-        const deliveryFee = Math.round(Number(z.deliveryFee ?? z.fee ?? 0));
-        const estimatedMinutes = String(z.estimatedMinutes || z.time || "25-35 دقيقة");
-
-        await db.insert(deliveryZones).values({
-          nameAr,
-          nameEn,
-          deliveryFee,
-          estimatedMinutes,
-          sortOrder: i,
-          isActive: true,
-        } as any);
+function cleanSettingValue(key: string, value: unknown): string {
+  if (value !== null && typeof value === "object") {
+    const walk = (v: unknown): unknown => {
+      if (Array.isArray(v)) return v.map(walk);
+      if (v && typeof v === "object") {
+        return Object.fromEntries(
+          Object.entries(v as Record<string, unknown>).map(([k, val]) => [
+            k,
+            typeof val === "string" && URL_KEYS.test(k) ? safeUrl(val) : walk(val),
+          ])
+        );
       }
-
-      // حفظ نسخة متزامنة فورية في جدول settings لضمان قراءة الواجهة
-      const freshZones = await db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder);
-      await db
-        .insert(settings)
-        .values({
-          key: "delivery_zones",
-          value: JSON.stringify(freshZones),
-        })
-        .onConflictDoUpdate({
-          target: settings.key,
-          set: { value: JSON.stringify(freshZones) },
-        });
-    }
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("saveZonesAndPromoAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ التعديلات" };
-  }
-}
-
-export async function upsertZoneAction(data: any) {
-  try {
-    const nameAr = String(data.nameAr || data.name || "").trim();
-    if (!nameAr) throw new Error("اسم المنطقة مطلوب");
-
-    const nameEn = String(data.nameEn || nameAr).trim();
-    const deliveryFee = Math.round(Number(data.deliveryFee ?? data.fee ?? 0));
-    const estimatedMinutes = String(data.estimatedMinutes || data.time || "25-35 دقيقة");
-    const sortOrder = Number(data.sortOrder ?? 0);
-    const isActive = data.isActive !== undefined ? Boolean(data.isActive) : true;
-
-    if (data.id) {
-      const zoneId = Number(data.id);
-      await db
-        .update(deliveryZones)
-        .set({ nameAr, nameEn, deliveryFee, estimatedMinutes, sortOrder, isActive } as any)
-        .where(eq(deliveryZones.id, zoneId as any));
-    } else {
-      await db.insert(deliveryZones).values({ nameAr, nameEn, deliveryFee, estimatedMinutes, sortOrder, isActive } as any);
-    }
-
-    const freshZones = await db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder);
-    await db
-      .insert(settings)
-      .values({ key: "delivery_zones", value: JSON.stringify(freshZones) })
-      .onConflictDoUpdate({ target: settings.key, set: { value: JSON.stringify(freshZones) } });
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("upsertZoneAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ المنطقة" };
-  }
-}
-
-export const createZoneAction = upsertZoneAction;
-export const updateZoneAction = upsertZoneAction;
-
-export async function deleteZoneAction(zoneId: string | number) {
-  try {
-    const id = Number(zoneId);
-    await db.delete(deliveryZones).where(eq(deliveryZones.id, id as any));
-
-    const remainingZones = await db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder);
-    await db
-      .insert(settings)
-      .values({ key: "delivery_zones", value: JSON.stringify(remainingZones) })
-      .onConflictDoUpdate({ target: settings.key, set: { value: JSON.stringify(remainingZones) } });
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("deleteZoneAction error:", error);
-    return { success: false, error: error?.message || "فشل حذف المنطقة" };
-  }
-}
-
-export const adminDeleteZoneAction = deleteZoneAction;
-
-export async function savePromoAction(promo: any) {
-  try {
-    const enabled = promo.enabled !== undefined ? Boolean(promo.enabled) : true;
-    const textAr = String(promo.textAr || promo.title || promo.text || "").trim();
-
-    const normalizedPromo = {
-      enabled,
-      textAr,
-      title: textAr,
-      code: promo.code || "LION",
+      return typeof v === "string" ? v.slice(0, 5000) : v;
     };
+    return JSON.stringify(walk(value));
+  }
+  const str = String(value ?? "");
+  if (URL_KEYS.test(key)) return safeUrl(str);
+  return str.slice(0, 5000);
+}
 
-    await db
-      .insert(settings)
-      .values({ key: "promo_enabled", value: enabled ? "true" : "false" })
-      .onConflictDoUpdate({ target: settings.key, set: { value: enabled ? "true" : "false" } });
-
-    await db
-      .insert(settings)
-      .values({ key: "promo_text_ar", value: textAr })
-      .onConflictDoUpdate({ target: settings.key, set: { value: textAr } });
-
-    await db
-      .insert(settings)
-      .values({ key: "promo", value: JSON.stringify(normalizedPromo) })
-      .onConflictDoUpdate({ target: settings.key, set: { value: JSON.stringify(normalizedPromo) } });
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("savePromoAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ الإعلان" };
+async function writeSettings(data: Record<string, unknown>) {
+  const entries = Object.entries(data || {});
+  if (entries.length > 120) throw new Error("عدد الإعدادات كبير جداً");
+  for (const [key, value] of entries) {
+    if (!SETTING_KEY.test(key)) continue;
+    const str = cleanSettingValue(key, value);
+    if (str.length > 3_500_000) throw new Error("حجم البيانات كبير جداً");
+    await setSetting(key, str);
   }
 }
 
-export async function saveOpsSettingsAction(data: Record<string, any>) {
+export async function saveOpsSettingsAction(data: Record<string, unknown>) {
   try {
-    for (const [key, value] of Object.entries(data)) {
-      const stringValue = typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
-      await db
-        .insert(settings)
-        .values({ key, value: stringValue })
-        .onConflictDoUpdate({ target: settings.key, set: { value: stringValue } });
-    }
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("saveOpsSettingsAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ إعدادات العمليات" };
+    await requireAdmin();
+    await writeSettings(data);
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حفظ إعدادات العمليات");
   }
 }
 
-export const updateOpsSettingsAction = saveOpsSettingsAction;
-
-export async function saveFrontendSettingsAction(data: Record<string, any>) {
+export async function saveFrontendSettingsAction(data: Record<string, unknown>) {
   try {
-    for (const [key, value] of Object.entries(data)) {
-      const stringValue = typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
-      await db
-        .insert(settings)
-        .values({ key, value: stringValue })
-        .onConflictDoUpdate({ target: settings.key, set: { value: stringValue } });
-    }
-
-    revalidatePath("/", "layout");
-    revalidatePath("/");
-    revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("saveFrontendSettingsAction error:", error);
-    return { success: false, error: error?.message || "فشل حفظ إعدادات الواجهة" };
+    await requireAdmin();
+    await writeSettings(data);
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حفظ إعدادات الواجهة");
   }
 }
 
-export const updateFrontendAction = saveFrontendSettingsAction;
-export const adminSaveFrontendAction = saveFrontendSettingsAction;
-
-// =========================================================================
-// 6. إدارة الطلبات والعملاء
-// =========================================================================
+// ===========================================================================
+// 6. Orders and customers
+// ===========================================================================
 export async function adminSetOrderStatusAction(orderId: string | number, status: string) {
   try {
-    const id = Number(orderId);
-    await db.update(orders).set({ status } as any).where(eq(orders.id, id as any));
-
-    revalidatePath("/", "layout");
+    await requireAdmin();
+    const id = z.coerce.number().int().positive().parse(orderId);
+    const next = String(status || "").toLowerCase();
+    if (!(ORDER_STATUSES as readonly string[]).includes(next)) throw new Error("حالة الطلب غير صحيحة");
+    await db.update(orders).set({ status: next }).where(eq(orders.id, id));
     revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("adminSetOrderStatusAction error:", error);
-    return { success: false, error: error?.message || "فشل تحديث حالة الطلب" };
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل تحديث حالة الطلب");
   }
 }
-
-export const updateOrderStatusAction = adminSetOrderStatusAction;
 
 export async function adminDeleteOrderAction(orderId: string | number) {
   try {
-    const id = Number(orderId);
-    await db.delete(orders).where(eq(orders.id, id as any));
-
-    revalidatePath("/", "layout");
+    await requireAdmin();
+    const id = z.coerce.number().int().positive().parse(orderId);
+    await db.transaction(async (tx) => {
+      await tx.delete(orderLines).where(inArray(orderLines.orderId, [id]));
+      await tx.delete(orders).where(eq(orders.id, id));
+    });
     revalidatePath("/admin");
-    return { success: true };
-  } catch (error: any) {
-    console.error("adminDeleteOrderAction error:", error);
-    return { success: false, error: error?.message || "فشل حذف الطلب" };
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حذف الطلب");
   }
 }
-
-export const deleteOrderAction = adminDeleteOrderAction;
-
-export async function upsertCustomerAction(data: {
-  code: string;
-  name: string;
-  phone: string;
-  loyaltyPoints?: number;
-  discountPercent?: number;
-}) {
-  try {
-    const code = String(data.code || "").trim();
-    const name = String(data.name || "").trim();
-    const phone = String(data.phone || "").trim();
-
-    const [customer] = await db
-      .insert(customers)
-      .values({
-        code,
-        name,
-        fullName: name,
-        phone,
-        primaryPhone: phone,
-        loyaltyPoints: Number(data.loyaltyPoints || 50),
-        discountPercent: Number(data.discountPercent || 10),
-        totalSpent: 0,
-        totalOrders: 0,
-      } as any)
-      .onConflictDoUpdate({
-        target: customers.code,
-        set: { name, phone },
-      })
-      .returning();
-
-    revalidatePath("/", "layout");
-    revalidatePath("/admin");
-    return { success: true, customer };
-  } catch (error: any) {
-    console.error("upsertCustomerAction error:", error);
-    return { success: false, error: error?.message || "فشل تسجيل بيانات العميل" };
-  }
-}
-
-export const saveCustomerAction = upsertCustomerAction;

@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import StoreChrome from "@/components/StoreChrome";
 import MenuExplorer from "@/components/MenuExplorer";
 import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
+import { toItemDto } from "@/lib/dto";
 
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function MenuPage() {
@@ -12,11 +14,27 @@ export default async function MenuPage() {
     getFrontendSettings(),
   ]);
 
+  const available = items.filter((i) => Boolean(i.isAvailable)).map(toItemDto);
+  const cats = categories.map((c) => ({
+    id: String(c.id),
+    nameAr: c.nameAr,
+    nameEn: c.nameEn,
+    sortOrder: c.sortOrder,
+  }));
+  const zonesList = zones.map((z) => ({
+    id: z.id,
+    nameAr: z.nameAr,
+    nameEn: z.nameEn,
+    price: z.fee,
+    fee: z.fee,
+    estimatedMinutes: z.estimatedMinutes,
+  }));
+
   return (
-    <StoreChrome zones={zones} promo={promo} settings={settings}>
+    <StoreChrome zones={zonesList} promo={promo ?? undefined} settings={settings}>
       <div className="mx-auto max-w-7xl px-4 pb-24 pt-28 md:px-8">
         <Suspense fallback={null}>
-          <MenuExplorer categories={categories} items={items.filter((i) => i.isAvailable)} />
+          <MenuExplorer categories={cats} items={available} />
         </Suspense>
       </div>
     </StoreChrome>

@@ -8,7 +8,7 @@ import { useDict, useIsAr } from "@/lib/hooks";
 import SectionHead from "@/components/SectionHead";
 
 /** Asymmetric editorial mosaic of menu categories. */
-export default function MenuPreview({ categories, items }: { categories: CategoryDTO[]; items: MenuItemDTO[] }) {
+export default function MenuPreview({ categories, items = [] }: { categories: CategoryDTO[]; items?: MenuItemDTO[] }) {
   const t = useDict();
   const isAr = useIsAr();
 

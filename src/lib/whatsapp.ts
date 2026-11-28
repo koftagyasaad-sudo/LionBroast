@@ -1,6 +1,6 @@
 import { waLink } from "@/lib/utils";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
-import type { OrderLine } from "@/db/schema";
+import type { AdminOrderItem } from "@/lib/admin-types";
 
 export interface WhatsOrderPayload {
   orderNumber: string;
@@ -11,14 +11,14 @@ export interface WhatsOrderPayload {
   mapsUrl: string;
   zoneName: string;
   outOfRange: boolean;
-  items: OrderLine[];
+  items: AdminOrderItem[];
   subtotal: number;
   deliveryFee: number;
   total: number;
   notes?: string | null;
 }
 
-const flavorAr = (f?: OrderLine["flavor"]) => (f === "spicy" ? "حار" : f === "original" ? "أصلي" : null);
+const flavorAr = (f?: AdminOrderItem["flavor"]) => (f === "spicy" ? "حار" : f === "original" ? "أصلي" : null);
 
 /** Builds the itemized Arabic dispatch note the restaurant receives. */
 export function buildWhatsAppMessage(p: WhatsOrderPayload): string {
@@ -29,7 +29,9 @@ export function buildWhatsAppMessage(p: WhatsOrderPayload): string {
     const f = flavorAr(it.flavor);
     if (f) extras.push(f);
     const extra = extras.length ? ` (${extras.join("، ")})` : "";
-    return `${i + 1}. ${it.nameAr}${extra} × ${it.qty} = ${Math.round(it.unitPrice * it.qty)} ج.م`;
+    const qty = it.qty ?? it.quantity ?? 1;
+    const unit = it.unitPrice ?? it.price ?? 0;
+    return `${i + 1}. ${it.nameAr}${extra} × ${qty} = ${Math.round(unit * qty)} ج.م`;
   });
 
   const delivery = p.outOfRange ? "يُحدد بعد المراجعة" : `${p.deliveryFee} ج.م`;

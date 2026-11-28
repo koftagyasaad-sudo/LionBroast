@@ -38,8 +38,8 @@ export default function OverviewTab({ data }: OverviewTabProps) {
   const totalCustomers = kpis.customers ?? kpis.totalCustomers ?? customers.length;
   const avgOrder = kpis.avgOrder ?? kpis.averageOrderValue ?? (totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0);
 
-  const pendingOrders = orders.filter((o) => o?.status === "pending" || o?.status === "preparing").length;
-  const completedOrders = orders.filter((o) => o?.status === "delivered" || o?.status === "completed").length;
+  const pendingOrders = orders.filter((o) => ["pending", "confirmed", "preparing", "on_the_way"].includes(String(o?.status || "").toLowerCase())).length;
+  const completedOrders = orders.filter((o) => ["delivered", "completed"].includes(String(o?.status || "").toLowerCase())).length;
 
   const cards = [
     {

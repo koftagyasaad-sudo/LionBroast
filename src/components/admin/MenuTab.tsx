@@ -144,9 +144,9 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
     if (!confirm("هل أنت متأكد من حذف هذا القسم بالكامل؟")) return;
     try {
       await deleteCategoryAction(id);
-      const updated = cats.filter((c) => Number(c.id) !== Number(id));
+      const updated = cats.filter((c) => String(c.id) !== String(id));
       setCats(updated);
-      if (Number(activeCatId) === Number(id)) {
+      if (String(activeCatId) === String(id)) {
         setActiveCatId(updated[0]?.id || "");
       }
       onReload?.();
@@ -233,7 +233,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
     if (!confirm("هل أنت متأكد من حذف هذه الوجبة؟")) return;
     try {
       await deleteMenuItemAction(id);
-      setItems((prev) => prev.filter((it) => Number(it.id) !== Number(id)));
+      setItems((prev) => prev.filter((it) => String(it.id) !== String(id)));
       onReload?.();
     } catch (err) {
       console.error(err);
@@ -311,9 +311,9 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
   };
 
   // الفلترة الدقيقة لأصناف القسم النشط
-  const currentCategory = cats.find((c) => Number(c.id) === Number(activeCatId)) || cats[0];
+  const currentCategory = cats.find((c) => String(c.id) === String(activeCatId)) || cats[0];
   const currentCategoryItems = items.filter(
-    (it) => currentCategory && Number(it.categoryId) === Number(currentCategory.id)
+    (it) => currentCategory && String(it.categoryId) === String(currentCategory.id)
   );
 
   return (
@@ -492,8 +492,8 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
 
         <div className="flex flex-wrap items-center gap-2.5 pt-2">
           {cats.map((cat) => {
-            const isActive = Number(cat.id) === Number(activeCatId);
-            const count = items.filter((it) => Number(it.categoryId) === Number(cat.id)).length;
+            const isActive = String(cat.id) === String(activeCatId);
+            const count = items.filter((it) => String(it.categoryId) === String(cat.id)).length;
 
             return (
               <div

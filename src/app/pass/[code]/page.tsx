@@ -1,9 +1,13 @@
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import * as dbQueries from "@/db/queries";
+import { getPassData } from "@/db/queries";
+import { rateLimitIp } from "@/lib/auth";
 
 export const revalidate = 0;
+export const dynamic = "force-dynamic";
+
+export const metadata = { robots: { index: false, follow: false } };
 
 interface PassPageProps {
   params: Promise<{
@@ -19,16 +23,7 @@ export default async function CustomerPassPage({ params }: PassPageProps) {
     notFound();
   }
 
-  // استدعاء مرن لدالة جلب بيانات العميل من @/db/queries أياً كان اسمها في مشروعك
-  const queries = dbQueries as Record<string, any>;
-  const fetchCustomerFn =
-    queries.getCustomerByPassCode ||
-    queries.getCustomerByCode ||
-    queries.getPassByCode ||
-    queries.getCustomerPass ||
-    queries.getCustomer;
-
-  const customer: {
+  type PassCustomer = {
     id: string;
     name: string;
     phone: string;
@@ -39,7 +34,8 @@ export default async function CustomerPassPage({ params }: PassPageProps) {
     discountPercent: number;
     createdAt: string | Date;
     customerCode?: string;
-  } | null = fetchCustomerFn ? await fetchCustomerFn(code) : null;
+  };
+  const customer: PassCustomer | null = (await rateLimitIp("pass-page", 60, 10 * 60 * 1000)) ? ((await getPassData(code)) as unknown as PassCustomer | null) : null;
 
   if (!customer) {
     return (

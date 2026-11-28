@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import ClientBoot from "@/components/ClientBoot";
 import { Sparkles, Megaphone } from "lucide-react";
+import { toItemDto } from "@/lib/dto";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -31,24 +32,35 @@ export default async function HomePage() {
   });
 
   // تجميع الأقسام والأصناف لضمان ظهور المنيو فوراً
-  const catsWithItems = rawCats.map((cat: any) => ({
+  const catsWithItems = rawCats.map((cat) => ({
     ...cat,
     id: String(cat.id),
     nameAr: String(cat.nameAr || ""),
     nameEn: String(cat.nameEn || cat.nameAr || ""),
-    items: rawItems.filter((it: any) => Number(it.categoryId) === Number(cat.id)),
+    items: rawItems
+      .filter((it) => String(it.categoryId) === String(cat.id) && Boolean(it.isAvailable))
+      .map(toItemDto),
   })).filter((cat: any) => cat.items.length > 0);
 
-  const bestItems = rawItems.length > 0 ? rawItems : catsWithItems.flatMap((c: any) => c.items || []);
+  const bestItems = catsWithItems.flatMap((c: any) => c.items || []);
 
-  // قراءة مناطق التوصيل سواء من الجدول المباشر أو النسخة المتزامنة
-  let zonesList = rawZones;
-  if (!zonesList || zonesList.length === 0) {
-    try {
-      if (settingsMap.delivery_zones) {
-        zonesList = JSON.parse(settingsMap.delivery_zones);
-      }
-    } catch {}
+  // مناطق التوصيل: النسخة المتزامنة (بنصوص الوقت) أولاً، ثم الجدول المباشر
+  let zonesList: any[] = [];
+  try {
+    if (settingsMap.delivery_zones) {
+      const parsed = JSON.parse(settingsMap.delivery_zones);
+      if (Array.isArray(parsed)) zonesList = parsed;
+    }
+  } catch {}
+  if (zonesList.length === 0) {
+    zonesList = rawZones.map((z: any) => ({
+      id: z.id,
+      nameAr: z.nameAr,
+      nameEn: z.nameEn,
+      fee: z.fee,
+      deliveryFee: z.fee,
+      estimatedMinutes: `${z.estimatedMinutes} دقيقة`,
+    }));
   }
 
   // قراءة الإعلان الترويجي النشط

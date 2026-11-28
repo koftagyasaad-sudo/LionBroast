@@ -1,5 +1,15 @@
-import type { OrderLine } from "@/db/schema";
 import type { CategoryDTO, MenuItemDTO, ZoneDTO } from "@/lib/types";
+
+export interface AdminOrderItem {
+  id?: number | string;
+  nameAr: string;
+  price?: number;
+  quantity?: number;
+  qty?: number;
+  unitPrice?: number;
+  flavor?: "spicy" | "original" | null;
+  sizeLabel?: string | null;
+}
 
 export interface AdminOrder {
   id: string;
@@ -10,7 +20,7 @@ export interface AdminOrder {
   address: string;
   mapsLink: string | null;
   deliveryZone: string;
-  items: OrderLine[];
+  items: AdminOrderItem[];
   subtotal: number;
   deliveryFee: number;
   total: number;
@@ -60,5 +70,5 @@ export interface AdminBundle {
   categories: CategoryDTO[];
   items: AdminItem[];
   zones: ZoneDTO[];
-  settings: { key: string; value: string }[];
+  settings: Record<string, unknown>;
 }

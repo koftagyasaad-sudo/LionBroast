@@ -1,5 +1,8 @@
 /* Broast El-Assad — offline shell service worker (PWA) */
-const CACHE = "broast-asad-v1";
+const CACHE = "broast-asad-v2";
+
+// Never cache or serve from cache: admin area, loyalty cards, APIs.
+const PRIVATE = /^\/(admin|pass|api)(\/|$)/;
 const PRECACHE = ["/", "/menu", "/offline.html", "/manifest.webmanifest", "/img/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -15,6 +18,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || PRIVATE.test(url.pathname)) return;
 
   // Navigations: network-first, fallback to cached shell / offline page
   if (request.mode === "navigate") {

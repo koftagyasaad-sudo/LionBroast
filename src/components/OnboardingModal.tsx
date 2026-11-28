@@ -91,14 +91,9 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
       const res = await saveCustomerAction({
         name: form.name.trim(),
         primaryPhone: normalizeEgyptPhone(form.primaryPhone),
-        secondaryPhone: form.secondaryPhone ? normalizeEgyptPhone(form.secondaryPhone) : undefined,
-        street: form.street.trim(),
-        building: form.building.trim() || undefined,
-        flat: form.flat.trim() || undefined,
-        landmark: form.landmark.trim() || undefined,
-        zoneId: form.zoneId,
       });
-      if (!res.ok) throw new Error("save failed");
+      if (!res.ok || !res.code) throw new Error("save failed");
+      const memberCode: string = res.code;
       const profile: CustomerProfile = {
         name: form.name.trim(),
         primaryPhone: normalizeEgyptPhone(form.primaryPhone),
@@ -110,8 +105,8 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
         zoneId: form.zoneId,
         zoneName,
       };
-      complete(profile, res.code);
-      setDoneCode(res.code);
+      complete(profile, memberCode);
+      setDoneCode(memberCode);
       setStep("done");
     } catch {
       pushToast({

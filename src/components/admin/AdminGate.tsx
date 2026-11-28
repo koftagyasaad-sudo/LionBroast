@@ -3,69 +3,61 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { KeyRound, Loader2, Lock } from "lucide-react";
-import { verifyAdminAction } from "@/app/actions";
+import { verifyAdminAction, adminLogoutAction, adminSessionAction } from "@/app/actions";
 import AdminShell from "@/components/admin/AdminShell";
 
-const STORAGE_KEY = "ba-admin-token";
-const MASTER_PASSCODE = "Asaad123456@@";
-
 export default function AdminGate() {
-  const [token, setToken] = useState<string | null>(null);
+  const [authed, setAuthed] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [imgError, setImgError] = useState(false);
 
+  // The session lives in an httpOnly cookie set by the server; the browser never
+  // stores or sees the passcode.
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) setToken(saved);
-    setReady(true);
+    let alive = true;
+    adminSessionAction()
+      .then((r) => alive && setAuthed(Boolean(r?.ok)))
+      .catch(() => undefined)
+      .finally(() => alive && setReady(true));
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const login = async () => {
     const trimmed = code.trim();
     if (!trimmed || busy) return;
     setBusy(true);
-
+    setErrorMsg(null);
     try {
-      if (trimmed === MASTER_PASSCODE) {
-        localStorage.setItem(STORAGE_KEY, trimmed);
-        setToken(trimmed);
-        setBusy(false);
-        return;
-      }
-
       const res = await verifyAdminAction(trimmed);
-      setBusy(false);
       if (res?.ok) {
-        localStorage.setItem(STORAGE_KEY, trimmed);
-        setToken(trimmed);
+        setCode("");
+        setAuthed(true);
       } else {
+        setErrorMsg(res?.error || "Wrong passcode — access denied.");
         setDenied(true);
         setTimeout(() => setDenied(false), 900);
       }
     } catch {
+      setErrorMsg("تعذر الاتصال بالسيرفر. حاول مرة أخرى.");
+    } finally {
       setBusy(false);
-      if (trimmed === MASTER_PASSCODE) {
-        localStorage.setItem(STORAGE_KEY, trimmed);
-        setToken(trimmed);
-      } else {
-        setDenied(true);
-        setTimeout(() => setDenied(false), 900);
-      }
     }
   };
 
   if (!ready) return <div className="grid min-h-svh place-items-center bg-carbon-950" />;
 
-  if (token) {
+  if (authed) {
     return (
       <AdminShell
-        token={token}
-        onLogout={() => {
-          localStorage.removeItem(STORAGE_KEY);
-          setToken(null);
+        onLogout={async () => {
+          await adminLogoutAction().catch(() => undefined);
+          setAuthed(false);
         }}
       />
     );
@@ -122,10 +114,8 @@ export default function AdminGate() {
           Enter the Den
         </button>
 
-        {denied && (
-          <p className="mt-3 text-xs font-bold text-red-400">
-            Wrong passcode — access denied.
-          </p>
+        {(denied || errorMsg) && (
+          <p className="mt-3 text-xs font-bold text-red-400">{errorMsg || "Wrong passcode — access denied."}</p>
         )}
       </motion.div>
     </div>

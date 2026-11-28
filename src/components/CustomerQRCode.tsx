@@ -17,7 +17,7 @@ import {
   QrCode,
   Edit2,
 } from "lucide-react";
-import { upsertCustomerAction } from "@/app/admin-actions";
+import { saveCustomerAction } from "@/app/actions";
 
 interface CustomerQRCodeProps {
   open: boolean;
@@ -32,6 +32,7 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
   const [customerCode, setCustomerCode] = useState("");
   const [points, setPoints] = useState(50);
   const [copied, setCopied] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // فحص بيانات العميل المسجلة مسبقاً عند الفتح
   useEffect(() => {
@@ -39,12 +40,10 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
       if (typeof window !== "undefined") {
         const savedCode = localStorage.getItem("lion_vip_code");
         const savedName = localStorage.getItem("lion_vip_name");
-        const savedPhone = localStorage.getItem("lion_vip_phone");
 
         if (savedCode && savedName) {
           setCustomerCode(savedCode);
           setName(savedName);
-          setPhone(savedPhone || "");
           setStep("card");
         } else {
           setStep("form");
@@ -61,35 +60,26 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
     if (!name.trim() || !phone.trim()) return;
 
     setLoading(true);
+    setFormError(null);
     try {
-      const generatedCode = `LION-${Math.floor(100000 + Math.random() * 900000)}`;
-
-      await upsertCustomerAction({
-        code: generatedCode,
-        name: name.trim(),
-        phone: phone.trim(),
-        loyaltyPoints: 50,
-        discountPercent: 10,
-      });
-
-      if (typeof window !== "undefined") {
-        localStorage.setItem("lion_vip_code", generatedCode);
-        localStorage.setItem("lion_vip_name", name.trim());
-        localStorage.setItem("lion_vip_phone", phone.trim());
+      // The server creates (or finds) the member and issues the code and welcome benefits.
+      const res = await saveCustomerAction({ name: name.trim(), phone: phone.trim() });
+      if (!res.ok || !res.code) {
+        setFormError(res.error || "تعذر إنشاء البطاقة. حاول مرة أخرى.");
+        return;
       }
 
-      setCustomerCode(generatedCode);
-      setPoints(50);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("lion_vip_code", res.code);
+        localStorage.setItem("lion_vip_name", name.trim());
+      }
+
+      setCustomerCode(res.code);
+      setPoints(Number(res.loyaltyPoints ?? 50));
       setStep("card");
     } catch (err) {
       console.error(err);
-      const fallbackCode = `LION-${Math.floor(100000 + Math.random() * 900000)}`;
-      setCustomerCode(fallbackCode);
-      if (typeof window !== "undefined") {
-        localStorage.setItem("lion_vip_code", fallbackCode);
-        localStorage.setItem("lion_vip_name", name.trim());
-      }
-      setStep("card");
+      setFormError("حدث خطأ في الاتصال. حاول مرة أخرى.");
     } finally {
       setLoading(false);
     }
@@ -202,6 +192,7 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
                 </div>
 
                 <div className="pt-2 space-y-2">
+                  {formError && <p className="text-center text-[11px] font-bold text-red-400">{formError}</p>}
                   <button
                     type="submit"
                     disabled={loading}

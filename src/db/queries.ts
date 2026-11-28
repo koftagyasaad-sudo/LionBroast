@@ -9,6 +9,7 @@ import {
   orderLines,
 } from "@/db/schema";
 import { eq, asc, desc, inArray } from "drizzle-orm";
+import { randomInt, randomUUID } from "node:crypto";
 
 // =========================================================================
 // 1. استعلامات صفحة المنيو وقوائم الطعام (حل خطأ getMenuData نهائياً)
@@ -39,28 +40,56 @@ export async function getMenuItems() {
 
 export async function getMenuData() {
   try {
-    const [cats, items] = await Promise.all([
+    const [cats, items, zones] = await Promise.all([
       getCategoriesWithItems(),
       getMenuItems(),
+      getDeliveryZones(),
     ]);
 
     return {
       categories: cats,
       items,
       menuItems: items,
+      zones,
     };
   } catch (err) {
     console.error("getMenuData error:", err);
-    return { categories: [], items: [], menuItems: [] };
+    return { categories: [], items: [], menuItems: [], zones: [] };
   }
 }
 
 // =========================================================================
 // 2. استعلامات العملاء وبطاقة الولاء VIP
 // =========================================================================
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/** Cryptographically random loyalty code, e.g. LION-7K3QX9PM (≈ 40 bits). */
+export function generateCustomerCode(): string {
+  let s = "";
+  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)];
+  return `LION-${s}`;
+}
+
+/** Cryptographically random order number, e.g. LION-4H8TQ2WD. */
+export function generateOrderNumber(): string {
+  let s = "";
+  for (let i = 0; i < 8; i++) s += CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)];
+  return `LION-${s}`;
+}
+
+function maskPhone(phone: string | null | undefined): string {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length < 7) return "";
+  return `${digits.slice(0, 3)}****${digits.slice(-3)}`;
+}
+
+/**
+ * Public loyalty-card lookup. Returns ONLY non-sensitive fields:
+ * never the full phone number, address or internal ids.
+ */
 export async function getPassData(code: string) {
   try {
-    const cleanCode = String(code || "").trim();
+    const cleanCode = String(code || "").trim().toUpperCase().slice(0, 40);
     if (!cleanCode) return null;
 
     const customerRows = await db
@@ -70,18 +99,18 @@ export async function getPassData(code: string) {
       .limit(1);
 
     const customer = customerRows[0] || null;
-    if (!customer) {
-      return null;
-    }
+    if (!customer) return null;
 
     return {
-      customer,
       code: customer.code,
+      passCode: customer.code,
       name: customer.name || customer.fullName || "عميل الأسد VIP",
+      phone: maskPhone(customer.phone || customer.primaryPhone),
       loyaltyPoints: Number(customer.loyaltyPoints || 0),
       discountPercent: Number(customer.discountPercent || 0),
       totalSpent: Number(customer.totalSpent || 0),
       totalOrders: Number(customer.totalOrders || 0),
+      createdAt: customer.createdAt ? customer.createdAt.toISOString() : null,
     };
   } catch (err) {
     console.error("getPassData error:", err);
@@ -92,46 +121,45 @@ export async function getPassData(code: string) {
 export const getCustomerByCode = getPassData;
 
 export async function getCustomerByPhone(phone: string) {
-  try {
-    const cleanPhone = String(phone || "").trim();
-    if (!cleanPhone) return null;
+  const cleanPhone = String(phone || "").trim();
+  if (!cleanPhone) return null;
 
-    const rows = await db
-      .select()
-      .from(customers)
-      .where(eq(customers.phone, cleanPhone))
-      .limit(1);
+  const rows = await db
+    .select()
+    .from(customers)
+    .where(eq(customers.phone, cleanPhone))
+    .limit(1);
 
-    return rows[0] || null;
-  } catch (err) {
-    console.error("getCustomerByPhone error:", err);
-    return null;
-  }
+  return rows[0] || null;
 }
 
-export async function createCustomer(data: any) {
-  try {
-    const code = data?.code || `LION-${Math.floor(100000 + Math.random() * 900000)}`;
-    const [inserted] = await db
-      .insert(customers)
-      .values({
-        code,
-        name: String(data?.name || data?.fullName || "عميل"),
-        fullName: String(data?.name || data?.fullName || "عميل"),
-        phone: String(data?.phone || data?.primaryPhone || ""),
-        primaryPhone: String(data?.phone || data?.primaryPhone || ""),
-        loyaltyPoints: Number(data?.loyaltyPoints || 0),
-        discountPercent: Number(data?.discountPercent || 0),
-        totalSpent: Number(data?.totalSpent || 0),
-        totalOrders: Number(data?.totalOrders || 0),
-      } as any)
-      .returning();
+export async function createCustomer(data: {
+  name: string;
+  phone: string;
+  code?: string;
+  loyaltyPoints?: number;
+  discountPercent?: number;
+}) {
+  const name = String(data.name || "").trim() || "عميل";
+  const phone = String(data.phone || "").trim();
+  const code = data.code || generateCustomerCode();
 
-    return inserted || { id: Date.now(), code, ...data };
-  } catch (err) {
-    console.error("createCustomer error:", err);
-    return null;
-  }
+  const [inserted] = await db
+    .insert(customers)
+    .values({
+      code,
+      name,
+      fullName: name,
+      phone,
+      primaryPhone: phone,
+      loyaltyPoints: Number(data.loyaltyPoints ?? 0),
+      discountPercent: Number(data.discountPercent ?? 0),
+      totalSpent: 0,
+      totalOrders: 0,
+    })
+    .returning();
+
+  return inserted;
 }
 
 // =========================================================================
@@ -139,25 +167,10 @@ export async function createCustomer(data: any) {
 // =========================================================================
 export async function getDeliveryZoneById(id: string | number) {
   try {
-    if (!id) return null;
-    const idNum = Number(id);
-
-    if (!isNaN(idNum)) {
-      const resNum = await db
-        .select()
-        .from(deliveryZones)
-        .where(eq(deliveryZones.id, idNum as any))
-        .limit(1);
-      if (resNum[0]) return resNum[0];
-    }
-
-    const resStr = await db
-      .select()
-      .from(deliveryZones)
-      .where(eq(deliveryZones.id, String(id) as any))
-      .limit(1);
-
-    return resStr[0] || null;
+    const zoneId = String(id ?? "").trim();
+    if (!zoneId) return null;
+    const rows = await db.select().from(deliveryZones).where(eq(deliveryZones.id, zoneId)).limit(1);
+    return rows[0] || null;
   } catch (err) {
     console.error("getDeliveryZoneById error:", err);
     return null;
@@ -176,60 +189,95 @@ export async function getDeliveryZones() {
 // =========================================================================
 // 4. استعلامات وإنشاء الطلبات (Orders)
 // =========================================================================
-export async function createOrder(orderData: any, lines: any[] = []) {
-  try {
-    const [newOrder] = await db
-      .insert(orders)
-      .values({
-        customerId: orderData.customerId ? Number(orderData.customerId) : null,
-        customerName: String(orderData.customerName || orderData.name || "عميل"),
-        customerPhone: String(orderData.customerPhone || orderData.phone || ""),
-        address: String(orderData.address || ""),
-        deliveryZoneId: orderData.deliveryZoneId ? Number(orderData.deliveryZoneId) : null,
-        deliveryFee: Number(orderData.deliveryFee || 0),
-        subtotal: Number(orderData.subtotal || 0),
-        totalAmount: Number(orderData.totalAmount || orderData.total || 0),
-        status: String(orderData.status || "pending"),
-        notes: String(orderData.notes || ""),
-      } as any)
-      .returning();
-
-    if (newOrder && lines && lines.length > 0) {
-      for (const line of lines) {
-        await db.insert(orderLines).values({
-          orderId: newOrder.id,
-          menuItemId: line.menuItemId ? String(line.menuItemId) : null,
-          nameAr: String(line.nameAr || line.name || "وجبة"),
-          nameEn: String(line.nameEn || line.nameAr || ""),
-          price: Number(line.price || 0),
-          quantity: Number(line.quantity || 1),
-          totalPrice: Number((line.price || 0) * (line.quantity || 1)),
-        } as any);
-      }
-    }
-
-    return newOrder;
-  } catch (err) {
-    console.error("createOrder error:", err);
-    return null;
-  }
+export interface NewOrderInput {
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  address: string;
+  zoneId: string | null;
+  subtotal: number;
+  deliveryFee: number;
+  totalAmount: number;
+  notes?: string;
+  items: { itemId?: string | null; nameAr: string; price: number; quantity: number }[];
 }
 
-export async function getOrdersByNumbers(orderNumbers: any[]) {
+/** Creates the order and its lines atomically. Throws on failure. */
+export async function createOrder(input: NewOrderInput) {
+  return await db.transaction(async (tx) => {
+    const [order] = await tx
+      .insert(orders)
+      .values({
+        orderNumber: input.orderNumber,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        address: input.address,
+        zoneId: input.zoneId,
+        subtotal: input.subtotal,
+        deliveryFee: input.deliveryFee,
+        totalAmount: input.totalAmount,
+        status: "pending",
+        notes: input.notes || "",
+      })
+      .returning();
+
+    if (input.items.length > 0) {
+      await tx.insert(orderLines).values(
+        input.items.map((line) => ({
+          orderId: order.id,
+          itemId: line.itemId ?? null,
+          nameAr: line.nameAr,
+          price: line.price,
+          quantity: line.quantity,
+        }))
+      );
+    }
+    return order;
+  });
+}
+
+/** Public order tracking: by (unguessable) order number only, minimal fields. */
+export async function getOrdersByNumbers(orderNumbers: string[]) {
   try {
-    if (!orderNumbers || orderNumbers.length === 0) return [];
-    const nums = orderNumbers.map((n) => Number(n)).filter((n) => !isNaN(n));
+    const nums = (orderNumbers || [])
+      .map((n) => String(n || "").trim().toUpperCase())
+      .filter((n) => n.length > 0 && n.length <= 40)
+      .slice(0, 20);
     if (nums.length === 0) return [];
 
-    return await db
-      .select()
+    const rows = await db
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        totalAmount: orders.totalAmount,
+        createdAt: orders.createdAt,
+      })
       .from(orders)
-      .where(inArray(orders.id, nums))
+      .where(inArray(orders.orderNumber, nums))
       .orderBy(desc(orders.createdAt));
+
+    if (rows.length === 0) return [];
+    const lines = await db
+      .select({ orderId: orderLines.orderId, quantity: orderLines.quantity })
+      .from(orderLines)
+      .where(inArray(orderLines.orderId, rows.map((r) => r.id)));
+
+    return rows.map((r) => ({
+      orderNumber: r.orderNumber,
+      status: String(r.status || "pending").toUpperCase(),
+      total: r.totalAmount,
+      createdAt: r.createdAt ? r.createdAt.toISOString() : new Date().toISOString(),
+      itemsCount: lines.filter((l) => l.orderId === r.id).reduce((a, l) => a + l.quantity, 0),
+    }));
   } catch (err) {
     console.error("getOrdersByNumbers error:", err);
     return [];
   }
+}
+
+export function newId(): string {
+  return randomUUID();
 }
 
 // =========================================================================
