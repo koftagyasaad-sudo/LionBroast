@@ -8,7 +8,7 @@ import MarqueeStrip from "@/components/MarqueeStrip";
 import BestSellers from "@/components/BestSellers";
 import MenuPreview from "@/components/MenuPreview";
 import ZonesSection from "@/components/ZonesSection";
-import LocationBlock, { BranchInfo } from "@/components/LocationBlock";
+import { BranchInfo } from "@/components/LocationBlock";
 import Reveal from "@/components/motion/Reveal";
 import SandwichSection from "@/components/SandwichSection";
 import Footer from "@/components/Footer";
@@ -144,23 +144,31 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 5. سكشن مميزات وعروض VIP */}
+      {/* 5. سكشن مميزات وعروض VIP — طالع من مخلب أسد */}
       <section className="px-3 py-8 md:px-6" dir="rtl">
         <Reveal>
-          <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-8 text-white shadow-[0_30px_70px_-30px_rgba(234,88,12,0.7)] md:p-12">
-            <div className="pointer-events-none absolute -start-10 -bottom-24 size-72 rounded-full bg-white/15 blur-3xl" />
-            <div className="relative z-10 max-w-2xl space-y-4">
-              <span className="inline-flex items-center rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-bold backdrop-blur">
-                عروض ومميزات بروست الأسد VIP
-              </span>
-              <h2 className="heading text-2xl sm:text-3xl md:text-4xl">أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي!</h2>
-              <p className="text-sm font-medium leading-relaxed text-white/90 md:text-base">
-                اطلب دلوقتي من المنيو واستمتع بأقوى عروض التوفير العائلية والفردية، توصيل سريع وسخن لحد باب بيتك في دسوق وجميع القرى المجاورة.
-              </p>
-              <Link href="/menu" className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-50">
-                <UtensilsCrossed className="size-4" strokeWidth={1.9} />
-                اطلب الآن
-              </Link>
+          <div className="mx-auto max-w-6xl drop-shadow-[0_30px_40px_rgba(234,88,12,0.45)]">
+            <div
+              className="relative overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-8 text-white md:p-12 md:ps-[16%]"
+              style={{
+                clipPath:
+                  "polygon(3% 0, 100% 0, 100% 100%, 3% 100%, 0 88%, 0 84%, 22% 77%, 0 80%, 0 64%, 0 60%, 22% 53%, 0 56%, 0 40%, 0 36%, 22% 29%, 0 32%, 0 12%)",
+              }}
+            >
+              <div className="pointer-events-none absolute -end-10 -bottom-24 size-72 rounded-full bg-white/15 blur-3xl" />
+              <div className="relative z-10 max-w-2xl space-y-4">
+                <span className="inline-flex items-center rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-bold backdrop-blur">
+                  عروض ومميزات بروست الأسد VIP
+                </span>
+                <h2 className="heading text-2xl sm:text-3xl md:text-4xl">أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي!</h2>
+                <p className="text-sm font-medium leading-relaxed text-white/90 md:text-base">
+                  اطلب دلوقتي من المنيو واستمتع بأقوى عروض التوفير العائلية والفردية، توصيل سريع وسخن لحد باب بيتك في دسوق وجميع القرى المجاورة.
+                </p>
+                <Link href="/menu" className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-50">
+                  <UtensilsCrossed className="size-4" strokeWidth={1.9} />
+                  اطلب الآن
+                </Link>
+              </div>
             </div>
           </div>
         </Reveal>
@@ -197,9 +205,6 @@ export default async function HomePage() {
       <section id="zones">
         <ZonesSection zones={zonesList} deliveryZones={zonesList} settings={settingsMap} />
       </section>
-
-      {/* 9. الفرع واللوكيشن */}
-      <LocationBlock frontend={settingsMap} settings={settingsMap} />
 
       {/* 10. الفوتر */}
       <Footer frontend={settingsMap} settings={settingsMap} />

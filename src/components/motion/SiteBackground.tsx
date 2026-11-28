@@ -20,12 +20,10 @@ export default function SiteBackground() {
 
       {/* fine dot grid, fading toward the edges */}
       <div
-        className="absolute inset-0 opacity-[0.55] dark:opacity-30"
+        className="absolute inset-0 opacity-90 dark:opacity-45"
         style={{
-          backgroundImage: "radial-gradient(rgba(214,90,0,0.28) 1px, transparent 1.4px)",
-          backgroundSize: "26px 26px",
-          maskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%)",
-          WebkitMaskImage: "radial-gradient(ellipse 80% 70% at 50% 40%, #000 20%, transparent 78%)",
+          backgroundImage: "radial-gradient(rgba(214,90,0,0.42) 1.3px, transparent 1.7px)",
+          backgroundSize: "24px 24px",
         }}
       />
 
