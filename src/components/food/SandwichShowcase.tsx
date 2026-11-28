@@ -10,9 +10,11 @@ const N = SIGNATURES.length;
 
 function Card({ i, active, wide }: { i: number; active: MotionValue<number>; wide: boolean }) {
   const s = SIGNATURES[i];
-  const gap = wide ? 300 : 150;
+  const gap = wide ? 420 : 170;
   const x = useTransform(active, (a) => (i - a) * gap);
-  const rotateY = useTransform(active, (a) => Math.max(-55, Math.min(55, (a - i) * 38)));
+  const rotateY = useTransform(active, (a) => Math.max(-50, Math.min(50, (a - i) * 34)));
+  const rotateZ = useTransform(active, (a) => (i - a) * -3);
+  const y = useTransform(active, (a) => Math.abs(i - a) * 26);
   const scale = useTransform(active, (a) => 1 - Math.min(1, Math.abs(i - a)) * 0.22);
   const z = useTransform(active, (a) => -Math.min(2, Math.abs(i - a)) * 160);
   const opacity = useTransform(active, (a) => Math.max(0, 1 - Math.max(0, Math.abs(i - a) - 1.2) * 1.4));
@@ -20,19 +22,18 @@ function Card({ i, active, wide }: { i: number; active: MotionValue<number>; wid
 
   return (
     <motion.div
-      style={{ x, rotateY, scale, z, opacity, zIndex, transformStyle: "preserve-3d" }}
-      className="absolute left-1/2 top-1/2 -ml-[38vw] -mt-[30vw] w-[76vw] max-w-[22rem] sm:-ml-[11rem] sm:-mt-[14rem] sm:w-[22rem]"
+      style={{ x, y, rotateY, rotateZ, scale, z, opacity, zIndex, transformStyle: "preserve-3d" }}
+      className="absolute left-1/2 top-1/2 -ml-[43vw] -mt-[28vw] w-[86vw] max-w-[28rem] sm:-ml-[13rem] sm:-mt-[11rem] sm:w-[26rem] sm:max-w-none"
     >
-      <div className="glass-strong overflow-hidden rounded-[1.75rem] p-2 shadow-[0_40px_80px_-30px_rgba(160,50,0,0.55)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={s.image}
-          alt={`${s.nameAr} — ${s.nameEn}`}
-          draggable={false}
-          loading={i < 2 ? "eager" : "lazy"}
-          className={`w-full rounded-[1.35rem] object-cover ${s.portrait ? "aspect-[4/5]" : "aspect-square"}`}
-        />
-      </div>
+      <div className="absolute inset-x-[8%] bottom-[-6%] h-[18%] rounded-[50%] bg-[#7a2a00]/35 blur-2xl" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={s.cutout}
+        alt={`${s.nameAr} — ${s.nameEn}`}
+        draggable={false}
+        loading={i < 2 ? "eager" : "lazy"}
+        className="relative w-full select-none drop-shadow-[0_30px_30px_rgba(120,40,0,0.35)]"
+      />
     </motion.div>
   );
 }
@@ -59,7 +60,7 @@ export default function SandwichShowcase({ hotline = "0248813666" }: { hotline?:
   return (
     <div ref={ref} style={{ height: `${N * 90 + 60}vh` }} className="relative">
       <div className="sticky top-0 flex h-screen flex-col overflow-hidden pt-20">
-        <div className="pointer-events-none absolute left-1/2 top-[38%] size-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-brand-300/60 to-brand-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute left-1/2 top-[40%] size-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 opacity-90 shadow-[0_0_120px_30px_rgba(255,106,0,0.35)] sm:size-[28rem]" />
 
         {/* 3D stage */}
         <div className="perspective relative min-h-0 flex-1" style={{ perspective: "1400px" }} dir="ltr">

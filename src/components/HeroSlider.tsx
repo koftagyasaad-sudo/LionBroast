@@ -40,7 +40,8 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
       badge: "ساندوتش جديد",
       title: "سيمبا",
       subtitle: "قطعة صدر الدجاج المتبل بالخلطة السرية مع صوص شيدر وصوص الأسد ومايونيز.",
-      image: frontend?.heroImage1 || "/img/sandwiches/hero-1.webp",
+      image: frontend?.heroImage1 || "/img/sandwiches/cut-simba.webp",
+      cutout: !frontend?.heroImage1,
       cta1Text: "اطلب الآن",
       cta1Link: "/menu",
       cta2Text: "شوف المنيو",
@@ -51,7 +52,8 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
       badge: "ساندوتش جديد",
       title: "تشيكن كينج",
       subtitle: "طبقتين دجاج مقرمش مع سموك بيف وتركي ومايونيز وصوص شيدر وصوص الأسد.",
-      image: frontend?.heroImage2 || "/img/sandwiches/hero-2.webp",
+      image: frontend?.heroImage2 || "/img/sandwiches/cut-chicken-king.webp",
+      cutout: !frontend?.heroImage2,
       cta1Text: "اطلب الآن",
       cta1Link: "/menu",
       cta2Text: "شوف المنيو",
@@ -62,7 +64,8 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
       badge: "ساندوتش جديد",
       title: "هوت سكار",
       subtitle: "دجاج مقرمش بالخلطة السرية مع تايجر صوص وصوص شيدر وتركي وصوص الأسد.",
-      image: frontend?.heroImage3 || "/img/sandwiches/hero-3.webp",
+      image: frontend?.heroImage3 || "/img/sandwiches/cut-hot-scar.webp",
+      cutout: !frontend?.heroImage3,
       cta1Text: "اطلب الآن",
       cta1Link: "/menu",
       cta2Text: "المنيو كامل",
@@ -159,6 +162,29 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
               </div>
               <div className="pointer-events-none absolute inset-6 rounded-full bg-gradient-to-br from-brand-300/70 to-brand-500/20 blur-3xl" />
 
+              {slide.cutout ? (
+                <>
+                  <div className="absolute inset-[10%] rounded-full bg-gradient-to-br from-brand-400 to-brand-600 shadow-[0_0_100px_20px_rgba(255,106,0,0.3)]" />
+                  <motion.div
+                    style={reduce ? undefined : { y: imgY, scale: imgScale, rotate: imgRotate }}
+                    className="absolute inset-x-[-2%] inset-y-[8%] grid place-items-center"
+                  >
+                    <AnimatePresence mode="wait">
+                      <motion.img
+                        key={current}
+                        src={slide.image}
+                        alt={stripEmoji(slide.title)}
+                        initial={{ opacity: 0, scale: 0.7, y: 60, rotate: -8 }}
+                        animate={reduce ? { opacity: 1, scale: 1, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -12, 0], rotate: 0 }}
+                        exit={{ opacity: 0, scale: 0.85, y: -30 }}
+                        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], y: { duration: 5, repeat: Infinity, ease: "easeInOut" } }}
+                        className="w-full select-none drop-shadow-[0_35px_30px_rgba(120,40,0,0.45)]"
+                        draggable={false}
+                      />
+                    </AnimatePresence>
+                  </motion.div>
+                </>
+              ) : (
               <motion.div
                 style={reduce ? undefined : { y: imgY, scale: imgScale, rotate: imgRotate }}
                 className="glass-strong absolute inset-[9%] overflow-hidden rounded-full p-2.5"
@@ -181,6 +207,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                   </AnimatePresence>
                 </div>
               </motion.div>
+              )}
 
               {/* floating ingredients, each at its own scroll depth */}
               <Floater className="start-[2%] top-[8%] w-[17%]" depth={-140} delay={0}>
