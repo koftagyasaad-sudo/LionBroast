@@ -1,181 +1,153 @@
 "use client";
 
-import Link from "next/link";
-import {
-  MapPin,
-  Clock,
-  PhoneCall,
-  Navigation,
-  MessageCircle,
-} from "lucide-react";
+import { Clock, MapPin, MessageCircle, Navigation, PhoneCall } from "lucide-react";
+import Reveal from "@/components/motion/Reveal";
+import { stripEmoji } from "@/lib/text";
 
 interface LocationBlockProps {
   frontend?: any;
   settings?: any;
 }
 
-export default function LocationBlock({ frontend, settings }: LocationBlockProps) {
-  const current = frontend || settings || {};
+function read(current: any) {
+  return {
+    address:
+      current.addressAr ||
+      current.address_ar ||
+      "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية",
+    workingHours: current.workingHoursAr || current.working_hours_ar || "يومياً من 10 صباحا حتى 4 فجرا",
+    hotline: current.hotline || "0248813666",
+    whatsapp: current.whatsapp || "201034419424",
+    branchMapsUrl: current.branchMapsUrl || current.branch_maps_url || "https://maps.google.com/?q=دسوق+شارع+الجيش",
+    ctaTitle: current.ctaTitleAr || current.cta_title_ar || "جوعان؟ الأسد مستنيك.",
+    ctaSubtitle:
+      current.ctaSubtitleAr ||
+      current.cta_subtitle_ar ||
+      "اطلب على واتساب لسرعه التواصل والطلبات – أو كلمنا على الخط الساخن والفرن يولّع على طول.",
+  };
+}
 
-  const address =
-    current.addressAr ||
-    current.address_ar ||
-    "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية";
-
-  const workingHours =
-    current.workingHoursAr ||
-    current.working_hours_ar ||
-    "يومياً من 10 صباحا حتى 4 فجرا";
-
-  const hotline = current.hotline || "0248813666";
-  const whatsapp = current.whatsapp || "201034419424";
-  const branchMapsUrl =
-    current.branchMapsUrl ||
-    current.branch_maps_url ||
-    "https://maps.google.com/?q=دسوق+شارع+الجيش";
-
-  const ctaTitle = current.ctaTitleAr || current.cta_title_ar || "جوعان؟ الأسد مستنيك.";
-  const ctaSubtitle =
-    current.ctaSubtitleAr ||
-    current.cta_subtitle_ar ||
-    "اطلب على واتساب لسرعه التواصل والطلبات – أو كلمنا على الخط الساخن والفرن يولّع على طول.";
+/** Branch details card — shown right under the marquee at the top of the home page. */
+export function BranchInfo({ frontend, settings }: LocationBlockProps) {
+  const c = read(frontend || settings || {});
+  const cells = [
+    {
+      Icon: MapPin,
+      title: "العنوان واللوكيشن",
+      body: <p className="text-xs font-semibold leading-relaxed text-ink-2">{stripEmoji(c.address)}</p>,
+      action: (
+        <a href={c.branchMapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm mt-3">
+          <Navigation className="size-3.5" strokeWidth={1.9} />
+          الموقع على الخريطة
+        </a>
+      ),
+    },
+    {
+      Icon: Clock,
+      title: "مواعيد العمل",
+      body: <p className="text-xs font-semibold leading-relaxed text-ink-2">{stripEmoji(c.workingHours)}</p>,
+      action: (
+        <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+          <span className="size-1.5 animate-pulse-dot rounded-full bg-emerald-500" />
+          مفتوح الآن لخدمتكم
+        </span>
+      ),
+    },
+    {
+      Icon: PhoneCall,
+      title: "أرقام الدليفري والطلبات",
+      body: (
+        <>
+          <div className="text-lg font-extrabold tracking-wide text-brand-700 dark:text-brand-300" dir="ltr">
+            {c.hotline}
+          </div>
+          <p className="mt-1 text-[11px] font-semibold text-ink-2">توصيل سريع ساخن لحد باب بيتك في دسوق والقرى المجاورة.</p>
+        </>
+      ),
+      action: (
+        <a href={`tel:${c.hotline}`} className="btn btn-primary btn-sm mt-3">
+          <PhoneCall className="size-3.5" strokeWidth={1.9} />
+          اتصل الآن
+        </a>
+      ),
+    },
+  ];
 
   return (
-    <section id="location" className="py-14 bg-zinc-950 text-white" dir="rtl">
-      <div className="mx-auto max-w-7xl px-4 md:px-8 space-y-12">
-        
-        {/* 1. تفاصيل الفرع والعنوان في دسوق */}
-        <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-8 md:p-12 shadow-2xl backdrop-blur-xl">
-          <div className="max-w-2xl space-y-3 mb-8">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-black text-orange-400">
-              <MapPin className="w-3.5 h-3.5 text-orange-500" />
-              <span>مركز الاتصال والتواصل المباشر</span>
+    <section id="contact" className="px-3 pt-5 md:px-6" dir="rtl">
+      <Reveal>
+        <div className="glass-strong mx-auto max-w-6xl rounded-[2rem] p-5 md:p-8">
+          <div className="mb-6 max-w-2xl">
+            <span className="eyebrow">
+              <MapPin className="size-3.5" strokeWidth={2} />
+              مركز الاتصال والتواصل المباشر
             </span>
-            <h2 className="text-2xl sm:text-4xl font-black text-white">
-              شرفنا في فرع بروست الأسد 🦁
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-400 font-semibold leading-relaxed">
+            <h2 className="heading mt-3 text-2xl sm:text-3xl md:text-4xl">شرفنا في فرع بروست الأسد</h2>
+            <p className="mt-2 text-xs font-semibold leading-relaxed text-ink-2 sm:text-sm">
               نقدم لك أعلى جودة وأسرع خدمة تيك واي ودليفري في دسوق والمناطق المجاورة.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-5 space-y-2">
-              <div className="flex items-center gap-2 text-orange-500 font-black text-sm">
-                <MapPin className="w-4 h-4" />
-                <span>العنوان واللوكيشن</span>
+          <div className="grid gap-4 md:grid-cols-3">
+            {cells.map(({ Icon, title, body, action }) => (
+              <div key={title} className="rounded-3xl border border-line bg-surface/70 p-5">
+                <div className="mb-3 flex items-center gap-3">
+                  <span className="icon-tile">
+                    <Icon className="size-[18px]" strokeWidth={1.75} />
+                  </span>
+                  <h3 className="text-sm font-extrabold">{title}</h3>
+                </div>
+                {body}
+                {action}
               </div>
-              <p className="text-xs font-bold text-zinc-300 leading-relaxed">
-                {address}
-              </p>
-              <div className="pt-2">
-                <a
-                  href={branchMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-400 hover:text-amber-300 transition"
-                >
-                  <Navigation className="w-3.5 h-3.5" />
-                  <span>الموقع على Google Maps 📍</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-5 space-y-2">
-              <div className="flex items-center gap-2 text-orange-500 font-black text-sm">
-                <Clock className="w-4 h-4" />
-                <span>مواعيد العمل واستقبال الطلبات</span>
-              </div>
-              <p className="text-xs font-bold text-zinc-300 leading-relaxed">
-                {workingHours}
-              </p>
-              <span className="inline-block rounded-full bg-emerald-500/20 text-emerald-400 px-2.5 py-0.5 text-[10px] font-black">
-                مفتوح الآن لخدمتكم ⚡
-              </span>
-            </div>
-
-            <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-5 space-y-2">
-              <div className="flex items-center gap-2 text-orange-500 font-black text-sm">
-                <PhoneCall className="w-4 h-4" />
-                <span>أرقام الدليفري والطلبات</span>
-              </div>
-              <div className="text-base font-black text-amber-400 font-mono" dir="ltr">
-                {hotline}
-              </div>
-              <p className="text-[11px] text-zinc-400 font-bold">
-                توصيل سريع ساخن لحد باب بيتك في دسوق والقرى المجاورة.
-              </p>
-            </div>
+            ))}
           </div>
         </div>
+      </Reveal>
+    </section>
+  );
+}
 
-        {/* 2. بانر الطلب والواتساب (تم تأمين مقاس الماسكوت بحيث لا يتعدى 120px نهائياً) */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 p-8 md:p-10 shadow-2xl text-white">
-          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
-            
-            {/* النصوص وأزرار التواصل */}
-            <div className="max-w-xl space-y-3 text-center md:text-right">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-3.5 py-1 text-xs font-black text-amber-300 border border-white/10">
+/** WhatsApp / order call-to-action banner (lower on the page). */
+export default function LocationBlock({ frontend, settings }: LocationBlockProps) {
+  const c = read(frontend || settings || {});
+
+  return (
+    <section id="location" className="px-3 py-10 md:px-6" dir="rtl">
+      <Reveal>
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700 p-8 text-white shadow-[0_30px_70px_-30px_rgba(234,88,12,0.7)] md:p-12">
+          <div className="pointer-events-none absolute -end-16 -top-20 size-72 rounded-full bg-white/20 blur-3xl" />
+          <div className="relative z-10 flex flex-col items-center justify-between gap-8 md:flex-row">
+            <div className="max-w-xl space-y-3 text-center md:text-start">
+              <span className="inline-flex items-center rounded-full border border-white/30 bg-white/15 px-3.5 py-1 text-[11px] font-bold tracking-[0.2em] backdrop-blur">
                 BROAST EL-ASSAD
               </span>
-              <h3 className="text-2xl sm:text-3xl md:text-4xl font-black text-white leading-tight">
-                {ctaTitle}
-              </h3>
-              <p className="text-xs sm:text-sm font-semibold text-white/90 leading-relaxed">
-                {ctaSubtitle}
-              </p>
-              <div className="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-3">
+              <h3 className="heading text-3xl md:text-5xl">{stripEmoji(c.ctaTitle)}</h3>
+              <p className="text-sm font-medium leading-relaxed text-white/90">{stripEmoji(c.ctaSubtitle)}</p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2 md:justify-start">
                 <a
-                  href={`https://wa.me/${whatsapp}?text=${encodeURIComponent("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري 🍗")}`}
+                  href={`https://wa.me/${c.whatsapp}?text=${encodeURIComponent("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري")}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-2xl bg-white px-7 py-3.5 text-xs sm:text-sm font-black text-zinc-950 shadow-xl transition hover:bg-amber-100 active:scale-95"
+                  className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-50"
                 >
-                  <MessageCircle className="w-4 h-4 text-emerald-600" />
-                  <span>اطلب على WhatsApp فوراً</span>
+                  <MessageCircle className="size-4" strokeWidth={1.9} />
+                  اطلب على واتساب
                 </a>
-                <a
-                  href={`tel:${hotline}`}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/30 bg-black/30 hover:bg-black/50 px-6 py-3.5 text-xs sm:text-sm font-black text-white transition"
-                >
-                  <PhoneCall className="w-4 h-4" />
-                  <span>{hotline}</span>
+                <a href={`tel:${c.hotline}`} className="btn btn-glass-dark btn-lg">
+                  <PhoneCall className="size-4" strokeWidth={1.9} />
+                  <span dir="ltr">{c.hotline}</span>
                 </a>
               </div>
             </div>
 
-            {/* صورة الماسكوت محكومة بأبعاد صارمة تمنع تضخمها نهائياً */}
-            <div
-              className="shrink-0 rounded-2xl bg-black/20 border border-white/20 p-2 flex items-center justify-center shadow-xl"
-              style={{
-                width: "120px",
-                height: "120px",
-                minWidth: "120px",
-                maxWidth: "120px",
-                maxHeight: "120px",
-              }}
-            >
+            <div className="glass-dark grid size-32 shrink-0 place-items-center rounded-[1.75rem] p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/img/icon-512.png"
-                alt="بروست الأسد"
-                width={100}
-                height={100}
-                style={{
-                  width: "100px",
-                  height: "100px",
-                  maxWidth: "100px",
-                  maxHeight: "100px",
-                  objectFit: "contain",
-                  display: "block",
-                }}
-              />
+              <img src="/img/icon-512.png" alt="بروست الأسد" width={100} height={100} className="size-24 object-contain" />
             </div>
-
           </div>
         </div>
-
-      </div>
+      </Reveal>
     </section>
   );
 }

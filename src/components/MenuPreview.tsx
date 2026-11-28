@@ -16,9 +16,9 @@ export default function MenuPreview({ categories, items = [] }: { categories: Ca
   for (const it of items) counts.set(it.categoryId, (counts.get(it.categoryId) ?? 0) + 1);
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-20 md:px-8">
+    <section className="mx-auto max-w-6xl px-3 py-14 md:px-6">
       <SectionHead
-        icon={<UtensilsCrossed className="size-4" />}
+        icon={<UtensilsCrossed className="size-3.5" strokeWidth={2} />}
         kicker={t.sections.menuKicker}
         title={t.sections.menuTitle}
         sub={t.sections.menuSub}
@@ -38,13 +38,13 @@ export default function MenuPreview({ categories, items = [] }: { categories: Ca
             >
               <Link
                 href={`/menu?c=${c.id}`}
-                className="card-lift group relative flex h-full min-h-[170px] flex-col justify-end overflow-hidden rounded-3xl border border-line bg-carbon-950 p-5 text-white md:min-h-[190px]"
+                className="card-lift group relative flex h-full min-h-[170px] flex-col justify-end overflow-hidden rounded-[1.75rem] border border-white/60 bg-brand-100 p-5 text-white shadow-[0_16px_40px_-20px_rgba(160,80,10,0.45)] md:min-h-[190px] dark:border-white/10 dark:bg-surface-2"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.image || undefined} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition duration-700 group-hover:scale-110 group-hover:opacity-100" />
-                <div className="absolute inset-0 bg-gradient-to-t from-carbon-950/95 via-carbon-950/30 to-transparent" />
+                {c.image && <img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#2a1203]/85 via-[#2a1203]/20 to-transparent" />
                 <div className="relative">
-                  <span className="rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold backdrop-blur">
+                  <span className="glass-dark rounded-full px-3 py-1 text-[10px] font-bold">
                     {counts.get(c.id) ?? 0} {isAr ? "صنف" : "items"}
                   </span>
                   <h3 className={`mt-2 font-extrabold leading-tight ${big ? "text-2xl md:text-3xl" : "text-base md:text-lg"}`}>
@@ -59,12 +59,9 @@ export default function MenuPreview({ categories, items = [] }: { categories: Ca
       </div>
 
       <div className="mt-8 text-center">
-        <Link
-          href="/menu"
-          className="group inline-flex items-center gap-2 rounded-full border border-brand-500/60 px-7 py-3.5 text-sm font-extrabold text-brand-500 transition hover:bg-brand-500 hover:text-white"
-        >
+        <Link href="/menu" className="btn btn-primary btn-lg group">
           {t.misc.viewAll}
-          {isAr ? <ArrowLeft className="size-4 transition group-hover:-translate-x-1" /> : <ArrowRight className="size-4 transition group-hover:translate-x-1" />}
+          {isAr ? <ArrowLeft className="size-4 transition group-hover:-translate-x-1" strokeWidth={2} /> : <ArrowRight className="size-4 transition group-hover:translate-x-1" strokeWidth={2} />}
         </Link>
       </div>
     </section>

@@ -52,39 +52,39 @@ export default function MenuItemCard({
   return (
     <div
       className={cn(
-        "group card-lift relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface",
+        "group card-lift glass relative flex flex-col overflow-hidden rounded-[1.75rem] p-2.5",
         rail ? "w-[270px] shrink-0 snap-start" : "h-full",
       )}
     >
-      <div className="relative aspect-[4/3] overflow-hidden">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem]">
         <ItemImage
           id={item.id}
           src={item.image}
           alt={(isAr ? item.nameAr : item.nameEn) || item.nameAr}
           className="transition duration-700 group-hover:scale-110"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
         {item.isBestSeller && (
-          <span className="flame-badge absolute start-3 top-3 flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold text-white shadow-lg">
-            <Flame className="size-3.5" />
+          <span className="flame-badge absolute start-3 top-3 flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold text-white shadow-lg">
+            <Flame className="size-3.5" strokeWidth={2} />
             {t.misc.bestSeller}
           </span>
         )}
         {item.spicyOption && (
           <span
-            className="absolute end-3 top-3 grid size-8 place-items-center rounded-full bg-black/45 text-cheese-300 backdrop-blur"
+            className="absolute end-3 top-3 grid size-8 place-items-center rounded-full glass-dark text-cheese-300"
             title={t.cart.spicy}
           >
-            <Flame className="size-4" fill="currentColor" />
+            <Flame className="size-4" strokeWidth={2} />
           </span>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex flex-1 flex-col gap-2 px-3 pb-2 pt-4">
         <div className="flex items-start justify-between gap-2">
           <h3
             onClick={onSelect}
-            className={cn("text-base font-extrabold leading-snug", onSelect && "cursor-pointer hover:text-brand-500")}
+            className={cn("text-base font-extrabold leading-snug", onSelect && "cursor-pointer hover:text-brand-600")}
           >
             {isAr ? item.nameAr : item.nameEn || item.nameAr}
           </h3>
@@ -95,15 +95,15 @@ export default function MenuItemCard({
         <div className="mt-1 flex items-center justify-between">
           <div>
             {sizes.length > 1 && <span className="block text-[10px] font-semibold text-ink-2">{t.misc.from}</span>}
-            <span className="text-lg font-extrabold text-brand-500">{money(minPrice, lang)}</span>
+            <span className="text-lg font-extrabold text-brand-600">{money(minPrice, lang)}</span>
           </div>
           <button
             onClick={onAdd}
             disabled={!item.isAvailable}
-            className="grid size-10 place-items-center rounded-full bg-brand-500 text-white shadow-lg transition hover:scale-110 hover:glow-brand active:scale-95 disabled:opacity-40"
+            className="icon-btn icon-btn-primary disabled:opacity-40"
             aria-label={`add ${item.nameEn}`}
           >
-            <Plus className="size-5" />
+            <Plus className="size-[18px]" strokeWidth={2} />
           </button>
         </div>
       </div>

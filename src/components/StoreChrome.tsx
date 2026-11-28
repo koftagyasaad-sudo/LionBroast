@@ -46,7 +46,7 @@ export default function StoreChrome({
   return (
     <>
       <Header settings={storeData} frontend={storeData} promo={promo} />
-      <main className="min-h-screen bg-carbon-950 text-white">{children}</main>
+      <main className="min-h-screen bg-bg text-ink">{children}</main>
       <Footer settings={storeData} frontend={storeData} />
       <CartDrawer zones={resolvedZones} />
       <OnboardingModal zones={resolvedZones} />

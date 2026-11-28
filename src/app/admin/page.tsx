@@ -9,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminGate />;
+  return (
+    <div className="dark min-h-screen bg-bg text-ink">
+      <AdminGate />
+    </div>
+  );
 }

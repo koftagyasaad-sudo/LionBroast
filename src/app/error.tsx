@@ -16,11 +16,11 @@ export default function GlobalError({
   return (
     <div
       dir="rtl"
-      className="min-h-screen bg-neutral-950 text-white flex flex-col items-center justify-center p-6 text-center"
+      className="min-h-screen bg-neutral-950 text-ink flex flex-col items-center justify-center p-6 text-center"
     >
-      <div className="max-w-lg w-full rounded-3xl bg-neutral-900 border border-neutral-800 p-8 space-y-6 shadow-2xl">
-        <div className="text-6xl">🦁</div>
-        <h1 className="text-2xl font-extrabold text-amber-400">
+      <div className="max-w-lg w-full rounded-3xl bg-neutral-900 border border-neutral-800 p-8 space-y-6 shadow-lg">
+        <div className="text-6xl"></div>
+        <h1 className="text-2xl font-extrabold text-brand-600">
           عذراً، حدث خطأ مؤقت في تحميل الصفحة
         </h1>
         <p className="text-neutral-400 text-sm leading-relaxed">
@@ -42,7 +42,7 @@ export default function GlobalError({
           onClick={() => reset()}
           className="w-full rounded-2xl bg-amber-500 py-3.5 font-extrabold text-neutral-950 hover:bg-amber-400 transition-all cursor-pointer"
         >
-          إعادة تحميل الصفحة 🔄
+          إعادة تحميل الصفحة 
         </button>
       </div>
     </div>

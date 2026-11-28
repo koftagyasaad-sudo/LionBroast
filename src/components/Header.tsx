@@ -4,27 +4,31 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Flame,
+  BadgeCheck,
   Languages,
   Menu,
   Moon,
-  QrCode,
   ShoppingBag,
   Sun,
-  UtensilsCrossed,
   X,
-  MapPin,
-  PhoneCall,
 } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
+import { stripEmoji } from "@/lib/text";
 
 interface HeaderProps {
   settings?: any;
   frontend?: any;
   promo?: any;
 }
+
+const LINKS = [
+  { href: "/menu", label: "المنيو" },
+  { href: "/#best", label: "الأكثر طلباً" },
+  { href: "/#zones", label: "مناطق التوصيل" },
+  { href: "/#contact", label: "تواصل معنا" },
+];
 
 export default function Header({ settings, frontend }: HeaderProps) {
   const mounted = useMounted();
@@ -43,39 +47,16 @@ export default function Header({ settings, frontend }: HeaderProps) {
 
   const storeData = frontend || settings || {};
   const logoUrl = storeData.logoUrl || storeData.logo_url || "/img/icon-512.png";
-  const brandName = storeData.brandNameAr || storeData.brand_name_ar || "بروست الأسد";
+  const brandName = stripEmoji(storeData.brandNameAr || storeData.brand_name_ar || "بروست الأسد");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 15);
+    const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // تطبيق كلاس الثيم مباشرة على عنصر html
-  const handleToggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    if (typeof document !== "undefined") {
-      if (nextTheme === "dark") {
-        document.documentElement.classList.add("dark");
-        document.documentElement.classList.remove("light");
-      } else {
-        document.documentElement.classList.remove("dark");
-        document.documentElement.classList.add("light");
-      }
-      localStorage.setItem("lion_theme", nextTheme);
-    }
-  };
-
-  const count = cart.reduce((acc: number, it: any) => acc + (it.quantity || 1), 0);
-
-  const links = [
-    { href: "/menu", label: "المنيو", icon: UtensilsCrossed },
-    { href: "/#best", label: "الأكثر مبيعاً", icon: Flame },
-    { href: "/#zones", label: "مناطق التوصيل", icon: MapPin },
-    { href: "/#contact", label: "الفروع والتواصل", icon: PhoneCall },
-  ];
+  const count = cart.reduce((acc, it) => acc + (it.qty || 1), 0);
 
   const openPass = () => {
     if (customer) setPassOpen(true);
@@ -83,130 +64,112 @@ export default function Header({ settings, frontend }: HeaderProps) {
   };
 
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-300",
-        scrolled
-          ? "bg-zinc-900/95 dark:bg-carbon-950/95 backdrop-blur-xl border-b border-white/15 py-2.5 shadow-2xl"
-          : "bg-gradient-to-b from-black/90 via-black/50 to-transparent py-4 backdrop-blur-[2px]"
-      )}
-    >
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 md:px-8">
-        {/* Logo & Brand Name */}
-        <Link href="/" className="group flex items-center gap-3">
+    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6 md:pt-4">
+      <motion.div
+        animate={{ paddingTop: scrolled ? 6 : 10, paddingBottom: scrolled ? 6 : 10 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className={cn(
+          "mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full px-3 md:px-4",
+          scrolled ? "glass-strong" : "glass",
+        )}
+      >
+        <Link href="/" className="group flex items-center gap-2.5 ps-1">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={logoUrl}
             alt="Broast El-Assad"
-            className="size-11 rounded-2xl object-cover ring-2 ring-brand-500/80 shadow-lg transition group-hover:scale-105"
+            className="size-10 rounded-full bg-white object-cover ring-1 ring-brand-500/30 transition group-hover:scale-105"
           />
-          <span className="leading-tight">
-            <span className="block text-lg font-extrabold tracking-tight text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
-              {brandName}
-            </span>
-            <span className="block text-[10px] font-black uppercase tracking-[0.28em] text-brand-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
-              {lang === "ar" ? "Broast El-Assad" : "بروست الأسد"}
-            </span>
+          <span className="hidden leading-tight sm:block">
+            <span className="block text-[15px] font-extrabold tracking-tight">{brandName}</span>
+            <span className="block text-[9px] font-bold uppercase tracking-[0.3em] text-brand-600">Broast El-Assad</span>
           </span>
         </Link>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-1 lg:flex bg-black/60 border border-white/15 rounded-full px-3 py-1 shadow-xl backdrop-blur-md">
-          {links.map((l) => (
+        <nav className="hidden items-center gap-0.5 lg:flex">
+          {LINKS.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className="rounded-full px-4 py-2 text-sm font-bold text-white/90 hover:text-white hover:bg-white/15 transition drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"
+              className="rounded-full px-4 py-2 text-[13px] font-semibold text-ink-2 transition hover:bg-brand-500/10 hover:text-brand-700"
             >
               {l.label}
             </Link>
           ))}
         </nav>
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-            className="flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-3 text-xs font-bold text-white shadow-md backdrop-blur-md hover:border-brand-500 transition cursor-pointer"
+            className="icon-btn !w-auto gap-1.5 px-3 text-xs font-bold"
+            aria-label="Language"
           >
-            <Languages className="size-4 text-brand-400" />
-            <span>{lang === "ar" ? "English" : "العربية"}</span>
+            <Languages className="size-4" strokeWidth={1.75} />
+            <span className="hidden sm:inline">{lang === "ar" ? "EN" : "ع"}</span>
           </button>
 
-          {/* زر تبديل الثيم (شغال 100%) */}
           <button
-            onClick={handleToggleTheme}
-            className="grid size-10 place-items-center rounded-full border border-white/20 bg-black/70 text-white shadow-md backdrop-blur-md hover:border-brand-500 transition cursor-pointer"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            className="icon-btn"
+            aria-label="تبديل المظهر"
             title="تبديل المظهر"
           >
-            {mounted && theme === "light" ? (
-              <Sun className="size-4.5 text-amber-400" />
+            {mounted && theme === "dark" ? (
+              <Sun className="size-[18px]" strokeWidth={1.75} />
             ) : (
-              <Moon className="size-4.5 text-blue-400" />
+              <Moon className="size-[18px]" strokeWidth={1.75} />
             )}
           </button>
 
-          <button
-            onClick={openPass}
-            className="hidden h-10 items-center gap-1.5 rounded-full border border-cheese-400/60 bg-black/80 px-3.5 text-xs font-black text-cheese-300 shadow-md backdrop-blur-md hover:bg-cheese-400/20 transition sm:flex cursor-pointer"
-          >
-            <QrCode className="size-4 text-cheese-400" />
-            <span>بطاقة الأسد VIP</span>
+          <button onClick={openPass} className="icon-btn hidden !w-auto gap-1.5 px-3.5 text-xs font-bold sm:inline-flex">
+            <BadgeCheck className="size-4 text-brand-600" strokeWidth={1.75} />
+            <span>بطاقة VIP</span>
           </button>
 
-          <button
-            onClick={() => setCartOpen(true)}
-            className="relative grid size-10 place-items-center rounded-full bg-brand-500 text-white transition glow-brand hover:scale-105 shadow-xl cursor-pointer"
-          >
-            <ShoppingBag className="size-5" />
+          <button onClick={() => setCartOpen(true)} className="icon-btn icon-btn-primary relative" aria-label="السلة">
+            <ShoppingBag className="size-[18px]" strokeWidth={1.75} />
             {count > 0 && (
-              <span className="absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-cheese-400 text-[10px] font-black text-black ring-2 ring-brand-500">
+              <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-5 text-bg ring-2 ring-bg">
                 {count}
               </span>
             )}
           </button>
 
-          <button
-            onClick={() => setMenuOpen((v) => !v)}
-            className="grid size-10 place-items-center rounded-full border border-white/20 bg-black/70 text-white lg:hidden cursor-pointer"
-          >
-            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          <button onClick={() => setMenuOpen((v) => !v)} className="icon-btn lg:hidden" aria-label="القائمة">
+            {menuOpen ? <X className="size-5" strokeWidth={1.75} /> : <Menu className="size-5" strokeWidth={1.75} />}
           </button>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Mobile Menu */}
       <AnimatePresence>
         {menuOpen && (
           <motion.nav
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="bg-zinc-950/98 border-b border-white/15 backdrop-blur-2xl lg:hidden"
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.98 }}
+            transition={{ duration: 0.25 }}
+            className="glass-strong mx-auto mt-2 max-w-6xl rounded-3xl p-2 lg:hidden"
           >
-            <div className="space-y-1.5 px-4 py-4">
-              {links.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold text-white hover:bg-white/10"
-                >
-                  <l.icon className="size-4 text-brand-500" />
-                  {l.label}
-                </Link>
-              ))}
-              <button
-                onClick={() => {
-                  setMenuOpen(false);
-                  openPass();
-                }}
-                className="flex w-full items-center gap-3 rounded-xl bg-cheese-400/10 px-4 py-3 text-sm font-bold text-cheese-400"
+            {LINKS.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                onClick={() => setMenuOpen(false)}
+                className="block rounded-2xl px-4 py-3 text-sm font-semibold hover:bg-brand-500/10"
               >
-                <QrCode className="size-4" />
-                بطاقة الأسد VIP
-              </button>
-            </div>
+                {l.label}
+              </Link>
+            ))}
+            <button
+              onClick={() => {
+                setMenuOpen(false);
+                openPass();
+              }}
+              className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-brand-700 hover:bg-brand-500/10"
+            >
+              <BadgeCheck className="size-4" strokeWidth={1.75} />
+              بطاقة VIP
+            </button>
           </motion.nav>
         )}
       </AnimatePresence>

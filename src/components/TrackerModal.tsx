@@ -63,13 +63,13 @@ export default function TrackerModal() {
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[87] grid place-items-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <button aria-label="close" onClick={() => setOpen(false)} className="absolute inset-0 bg-carbon-950/70 backdrop-blur-sm" />
+          <button aria-label="close" onClick={() => setOpen(false)} className="absolute inset-0 bg-bg backdrop-blur-sm" />
           <motion.div
             initial={{ opacity: 0, y: 60, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.96 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="relative max-h-[86svh] w-full max-w-lg overflow-y-auto rounded-[32px] border border-line bg-surface p-6 shadow-2xl"
+            className="relative max-h-[86svh] w-full max-w-lg overflow-y-auto rounded-[32px] border border-line bg-surface p-6 shadow-lg"
           >
             <div className="mb-5 flex items-center justify-between">
               <div>
@@ -135,7 +135,7 @@ export default function TrackerModal() {
                               <div className="flex flex-col items-center gap-1">
                                 <div
                                   className={`grid size-9 place-items-center rounded-full border-2 transition ${
-                                    done ? "flame-badge border-transparent text-white" : "border-line bg-surface text-ink-2"
+                                    done ? "flame-badge border-transparent text-ink" : "border-line bg-surface text-ink-2"
                                   } ${active ? "ring-4 ring-brand-500/25" : ""}`}
                                 >
                                   <Icon className="size-4" />

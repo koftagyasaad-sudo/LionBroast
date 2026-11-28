@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Plus, Minus, ShoppingBag, Flame, Sparkles } from "lucide-react";
+import { X, Plus, Minus, ShoppingBag, Flame, Sparkles, Drumstick } from "lucide-react";
 import { useApp } from "@/store/app-store";
 
 interface ItemDialogProps {
@@ -73,10 +73,10 @@ export default function ItemDialog(props: ItemDialogProps) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 16 }}
           transition={{ type: "spring", damping: 25, stiffness: 260 }}
-          className="relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border border-white/15 bg-carbon-900 text-white shadow-2xl flex flex-col max-h-[90vh]"
+          className="relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border border-line bg-surface text-ink shadow-lg flex flex-col max-h-[90vh]"
         >
           {/* Header Image */}
-          <div className="relative h-48 w-full bg-carbon-950 flex items-center justify-center border-b border-white/10 overflow-hidden">
+          <div className="relative h-48 w-full bg-bg flex items-center justify-center border-b border-line overflow-hidden">
             {item.imageUrl || item.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -85,7 +85,7 @@ export default function ItemDialog(props: ItemDialogProps) {
                 className="size-full object-cover"
               />
             ) : (
-              <span className="text-6xl select-none">🍗</span>
+              <Drumstick className="size-14 text-brand-500/60" strokeWidth={1.25} />
             )}
             <button
               onClick={handleClose}
@@ -99,25 +99,25 @@ export default function ItemDialog(props: ItemDialogProps) {
           <div className="p-6 space-y-6 overflow-y-auto flex-1">
             <div>
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-xl font-black text-white">{item.nameAr || item.name}</h3>
-                <span className="text-xl font-black text-amber-400">{basePrice} ج.م</span>
+                <h3 className="text-xl font-black text-ink">{item.nameAr || item.name}</h3>
+                <span className="text-xl font-black text-brand-600">{basePrice} ج.م</span>
               </div>
               {item.descriptionAr && (
-                <p className="mt-2 text-xs text-white/60 leading-relaxed">{item.descriptionAr}</p>
+                <p className="mt-2 text-xs text-ink-2 leading-relaxed">{item.descriptionAr}</p>
               )}
             </div>
 
             {/* Flavor Selection */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-white/70 block">اختر النكهة:</label>
+              <label className="text-xs font-bold text-ink-2 block">اختر النكهة:</label>
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   onClick={() => setFlavor("original")}
                   className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-black transition cursor-pointer ${
                     flavor === "original"
-                      ? "border-brand-500 bg-brand-500/20 text-brand-400 shadow-md"
-                      : "border-white/10 bg-carbon-950 text-white/70 hover:border-white/20"
+                      ? "border-brand-500 bg-brand-500/20 text-brand-600 shadow-md"
+                      : "border-line bg-bg text-ink-2 hover:border-line"
                   }`}
                 >
                   <Sparkles className="size-4" />
@@ -129,11 +129,11 @@ export default function ItemDialog(props: ItemDialogProps) {
                   className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-black transition cursor-pointer ${
                     flavor === "spicy"
                       ? "border-red-500 bg-red-500/20 text-red-400 shadow-md"
-                      : "border-white/10 bg-carbon-950 text-white/70 hover:border-white/20"
+                      : "border-line bg-bg text-ink-2 hover:border-line"
                   }`}
                 >
                   <Flame className="size-4 text-red-500" />
-                  <span>حار (سبايسي 🌶️)</span>
+                  <span>حار (سبايسي )</span>
                 </button>
               </div>
             </div>
@@ -141,7 +141,7 @@ export default function ItemDialog(props: ItemDialogProps) {
             {/* Sizes Selection */}
             {safeSizes.length > 0 && (
               <div className="space-y-2">
-                <label className="text-xs font-bold text-white/70 block">اختر الحجم:</label>
+                <label className="text-xs font-bold text-ink-2 block">اختر الحجم:</label>
                 <div className="grid grid-cols-2 gap-3">
                   {safeSizes.map((s) => (
                     <button
@@ -150,12 +150,12 @@ export default function ItemDialog(props: ItemDialogProps) {
                       onClick={() => setSizeId(s.id)}
                       className={`flex items-center justify-between rounded-2xl border p-3 text-xs font-bold transition cursor-pointer ${
                         String(s.id) === String(sizeId)
-                          ? "border-amber-500 bg-amber-500/20 text-amber-300 shadow-md"
-                          : "border-white/10 bg-carbon-950 text-white/70 hover:border-white/20"
+                          ? "border-amber-500 bg-amber-500/20 text-brand-600 shadow-md"
+                          : "border-line bg-bg text-ink-2 hover:border-line"
                       }`}
                     >
                       <span>{s.nameAr || s.name}</span>
-                      <span className="font-black text-amber-400">{s.price} ج.م</span>
+                      <span className="font-black text-brand-600">{s.price} ج.م</span>
                     </button>
                   ))}
                 </div>
@@ -163,17 +163,17 @@ export default function ItemDialog(props: ItemDialogProps) {
             )}
 
             {/* Quantity */}
-            <div className="flex items-center justify-between pt-2 border-t border-white/10">
-              <span className="text-xs font-bold text-white/80">الكمية:</span>
+            <div className="flex items-center justify-between pt-2 border-t border-line">
+              <span className="text-xs font-bold text-ink-2">الكمية:</span>
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  className="grid size-9 place-items-center rounded-xl bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                  className="grid size-9 place-items-center rounded-xl bg-brand-500/10 hover:bg-brand-500/15 text-ink transition cursor-pointer"
                 >
                   <Minus className="size-4" />
                 </button>
-                <span className="w-8 text-center text-base font-black text-white">{qty}</span>
+                <span className="w-8 text-center text-base font-black text-ink">{qty}</span>
                 <button
                   type="button"
                   onClick={() => setQty((q) => q + 1)}
@@ -186,10 +186,10 @@ export default function ItemDialog(props: ItemDialogProps) {
           </div>
 
           {/* Footer CTA */}
-          <div className="p-6 border-t border-white/10 bg-carbon-950/50 flex items-center justify-between gap-4">
+          <div className="p-6 border-t border-line bg-bg flex items-center justify-between gap-4">
             <div>
-              <span className="text-[10px] text-white/50 block font-bold">السعر الإجمالي:</span>
-              <span className="text-2xl font-black text-amber-400">{totalPrice} <span className="text-xs">ج.م</span></span>
+              <span className="text-[10px] text-ink-2 block font-bold">السعر الإجمالي:</span>
+              <span className="text-2xl font-black text-brand-600">{totalPrice} <span className="text-xs">ج.م</span></span>
             </div>
 
             <button
