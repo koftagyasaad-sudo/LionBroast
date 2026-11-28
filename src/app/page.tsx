@@ -3,10 +3,10 @@ import { db } from "@/db";
 import { deliveryZones, menuItems, categories, settings } from "@/db/schema";
 import Header from "@/components/Header";
 import HeroSlider from "@/components/HeroSlider";
+import ClawBanner from "@/components/ClawBanner";
 import { resolveHeroSlides } from "@/lib/hero-defaults";
 import MarqueeStrip from "@/components/MarqueeStrip";
 import BestSellers from "@/components/BestSellers";
-import MenuPreview from "@/components/MenuPreview";
 import ZonesSection from "@/components/ZonesSection";
 import { BranchInfo } from "@/components/LocationBlock";
 import Reveal from "@/components/motion/Reveal";
@@ -14,7 +14,8 @@ import SandwichSection from "@/components/SandwichSection";
 import Footer from "@/components/Footer";
 import StoreOverlays from "@/components/StoreOverlays";
 import ClientBoot from "@/components/ClientBoot";
-import { Sparkles, Megaphone, ArrowLeft, UtensilsCrossed } from "lucide-react";
+import LionGate from "@/components/LionGate";
+import { Sparkles, Megaphone, ArrowLeft } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
 
@@ -101,6 +102,7 @@ export default async function HomePage() {
   return (
     <main className="min-h-screen overflow-x-clip">
       <ClientBoot />
+      <LionGate />
 
       {/* 1. الهيدر */}
       <Header frontend={settingsMap} settings={settingsMap} promo={activePromo} />
@@ -144,35 +146,8 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 5. سكشن مميزات وعروض VIP — طالع من مخلب أسد */}
-      <section className="px-3 py-8 md:px-6" dir="rtl">
-        <Reveal>
-          <div className="mx-auto max-w-6xl drop-shadow-[0_30px_40px_rgba(234,88,12,0.45)]">
-            <div
-              className="relative overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 p-8 text-white md:p-12 md:ps-[16%]"
-              style={{
-                clipPath:
-                  "polygon(3% 0, 100% 0, 100% 100%, 3% 100%, 0 88%, 0 84%, 22% 77%, 0 80%, 0 64%, 0 60%, 22% 53%, 0 56%, 0 40%, 0 36%, 22% 29%, 0 32%, 0 12%)",
-              }}
-            >
-              <div className="pointer-events-none absolute -end-10 -bottom-24 size-72 rounded-full bg-white/15 blur-3xl" />
-              <div className="relative z-10 max-w-2xl space-y-4">
-                <span className="inline-flex items-center rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-xs font-bold backdrop-blur">
-                  عروض ومميزات بروست الأسد VIP
-                </span>
-                <h2 className="heading text-2xl sm:text-3xl md:text-4xl">أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي!</h2>
-                <p className="text-sm font-medium leading-relaxed text-white/90 md:text-base">
-                  اطلب دلوقتي من المنيو واستمتع بأقوى عروض التوفير العائلية والفردية، توصيل سريع وسخن لحد باب بيتك في دسوق وجميع القرى المجاورة.
-                </p>
-                <Link href="/menu" className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-50">
-                  <UtensilsCrossed className="size-4" strokeWidth={1.9} />
-                  اطلب الآن
-                </Link>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-      </section>
+      {/* 5. عروض VIP — متخربشة بمخلب أسد، ونصوصها من الداش بورد */}
+      <ClawBanner settings={settingsMap} />
 
       {/* 6. الأكثر مبيعاً */}
       {bestItems.length > 0 && (
@@ -183,23 +158,6 @@ export default async function HomePage() {
 
       {/* 6.5 السندوتشات */}
       <SandwichSection items={sandwichItems} hotline={String(settingsMap.hotline || "0248813666")} />
-
-      {/* 7. سكشن المنيو */}
-      <section id="menu">
-        {catsWithItems.length > 0 ? (
-          <MenuPreview categories={catsWithItems} />
-        ) : (
-          <div className="mx-auto max-w-6xl px-3 py-14 text-center" dir="rtl">
-            <div className="glass-strong mx-auto max-w-xl rounded-[2rem] p-10">
-              <span className="icon-tile mx-auto !size-14">
-                <UtensilsCrossed className="size-6" strokeWidth={1.5} />
-              </span>
-              <h3 className="mt-4 text-xl font-extrabold">جاري تجهيز وتحديث قائمة الطعام</h3>
-              <p className="mt-2 text-xs text-ink-2">قريباً هتلاقي كل الأصناف هنا. تابعنا أو كلمنا على الخط الساخن.</p>
-            </div>
-          </div>
-        )}
-      </section>
 
       {/* 8. مناطق التوصيل الميدانية */}
       <section id="zones">

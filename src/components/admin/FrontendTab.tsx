@@ -118,11 +118,11 @@ export default function FrontendTab(props: any) {
       "https://maps.google.com/?q=دسوق+شارع+الجيش",
 
     // 3. المكان الثالث: بانر الطلب السريع والواتساب (جوعان؟ الأسد مستنيك)
-    ctaTitleAr: initialData.ctaTitleAr || initialData.cta_title_ar || "جوعان؟ الأسد مستنيك.",
+    ctaTitleAr: initialData.ctaTitleAr || initialData.cta_title_ar || "جوعان .. مستنينك في عرين الأسد",
     ctaSubtitleAr:
       initialData.ctaSubtitleAr ||
       initialData.cta_subtitle_ar ||
-      "اطلب على واتساب في ٣٠ ثانية – أو كلم الخط الساخن والفرن يولّع على طول.",
+      "اطلب على واتساب لسرعة التواصل والطلبات، أو كلمنا والفرن يولّع على طول.",
     hotline: initialData.hotline || "0248813666",
     whatsapp: initialData.whatsapp || "201034419424",
 

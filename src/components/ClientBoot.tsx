@@ -34,7 +34,12 @@ export default function ClientBoot() {
   useEffect(() => {
     const { onboarded, openOnboarding } = useApp.getState();
     // Checkout already asks for the same details; don't interrupt it.
-    if (!onboarded && !pathname.startsWith("/checkout")) {
+    // On the home page the lion gate shows its own sign-up card first.
+    let gatePending = false;
+    try {
+      gatePending = pathname === "/" && sessionStorage.getItem("lion-gate-v1") !== "1" && !location.search.includes("nointro");
+    } catch {}
+    if (!onboarded && !gatePending && !pathname.startsWith("/checkout")) {
       const t = setTimeout(() => openOnboarding("auto"), 1400);
       return () => clearTimeout(t);
     }
