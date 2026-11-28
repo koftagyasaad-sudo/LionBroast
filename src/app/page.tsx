@@ -169,7 +169,7 @@ export default async function HomePage() {
       )}
 
       {/* 6.5 السندوتشات */}
-      <SandwichSection items={sandwichItems} />
+      <SandwichSection items={sandwichItems} hotline={String(settingsMap.hotline || "0248813666")} />
 
       {/* 7. سكشن المنيو */}
       <section id="menu">
