@@ -166,7 +166,7 @@ export default async function HomePage() {
       <Footer frontend={settingsMap} settings={settingsMap} />
 
       {/* السلة والنوافذ المنبثقة */}
-      <StoreOverlays zones={zonesList} promo={activePromo} />
+      <StoreOverlays zones={zonesList} promo={activePromo} whatsapp={String(settingsMap.whatsapp || "")} />
     </main>
   );
 }

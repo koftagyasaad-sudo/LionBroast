@@ -12,7 +12,7 @@ export const BRAND = {
 } as const;
 
 /** WhatsApp business line. Override with NEXT_PUBLIC_WHATSAPP_NUMBER. */
-export const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "201000001555";
+export const WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "201034419424";
 
 /** Hotline shown across the UI. Override with NEXT_PUBLIC_HOTLINE. */
 export const HOTLINE = process.env.NEXT_PUBLIC_HOTLINE || "19955";

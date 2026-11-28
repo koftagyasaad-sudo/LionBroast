@@ -15,7 +15,7 @@ interface Promo {
 }
 
 /** Collapsible floating action dock: WhatsApp, tracker, Lion Pass, promo bulletin. */
-export default function FloatingDock({ promo }: { promo: Promo }) {
+export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsapp?: string }) {
   const [expanded, setExpanded] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
   const t = useDict();
@@ -35,7 +35,7 @@ export default function FloatingDock({ promo }: { promo: Promo }) {
       label: "WhatsApp",
       cls: "bg-[#25D366] text-white",
       dot: false,
-      onClick: () => window.open(waLink(WHATSAPP_NUMBER, lang === "ar" ? "أهلاً، عايز أطلب من بروست الأسد" : "Hi! I'd like to order from Broast El-Assad"), "_blank", "noopener"),
+      onClick: () => window.open(waLink(whatsapp || WHATSAPP_NUMBER, lang === "ar" ? "أهلاً، عايز أطلب من بروست الأسد" : "Hi! I'd like to order from Broast El-Assad"), "_blank", "noopener"),
     },
     {
       key: "track",

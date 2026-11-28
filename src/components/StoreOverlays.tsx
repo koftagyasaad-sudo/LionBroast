@@ -14,8 +14,10 @@ import type { ZoneDTO } from "@/lib/types";
 export default function StoreOverlays({
   zones = [],
   promo,
+  whatsapp,
 }: {
   zones?: ZoneDTO[];
+  whatsapp?: string;
   promo?: { enabled: boolean; textAr?: string; textEn?: string; title?: string; code?: string } | null;
 }) {
   const passOpen = useApp((s) => s.passOpen);
@@ -28,6 +30,7 @@ export default function StoreOverlays({
       <ItemDialog />
       <TrackerModal />
       <FloatingDock
+        whatsapp={whatsapp}
         promo={(promo ?? { enabled: false, title: "", code: "", textAr: "" }) as React.ComponentProps<typeof FloatingDock>["promo"]}
       />
     </>

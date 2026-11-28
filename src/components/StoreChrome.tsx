@@ -39,7 +39,7 @@ export default function StoreChrome({
       <Header settings={storeData} frontend={storeData} promo={promo} />
       <main className="min-h-screen bg-bg text-ink">{children}</main>
       <Footer settings={storeData} frontend={storeData} />
-      <StoreOverlays zones={resolvedZones} promo={promo} />
+      <StoreOverlays zones={resolvedZones} promo={promo} whatsapp={String(storeData.whatsapp || "")} />
     </>
   );
 }
