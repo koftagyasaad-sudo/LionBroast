@@ -121,8 +121,12 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
 
   const dismissTop = () => {
     // Non-blocking X: only mark as "onboarded" when it is the auto first-visit prompt.
-    if (reason === "auto") skipOnboarding();
-    else close();
+    if (reason === "auto") {
+      try {
+        sessionStorage.setItem("vip-card-dismissed", "1");
+      } catch {}
+      skipOnboarding();
+    } else close();
   };
 
   const finishDone = () => {

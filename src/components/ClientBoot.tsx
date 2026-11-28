@@ -32,15 +32,14 @@ export default function ClientBoot() {
   }, []);
 
   useEffect(() => {
-    const { onboarded, openOnboarding } = useApp.getState();
-    // Checkout already asks for the same details; don't interrupt it.
-    // On the home page the lion gate shows its own sign-up card first.
-    let gatePending = false;
+    const { customer, openOnboarding } = useApp.getState();
+    let dismissed = false;
     try {
-      gatePending = pathname === "/" && sessionStorage.getItem("lion-gate-v1") !== "1" && !location.search.includes("nointro");
+      dismissed = sessionStorage.getItem("vip-card-dismissed") === "1";
     } catch {}
-    if (!onboarded && !gatePending && !pathname.startsWith("/checkout")) {
-      const t = setTimeout(() => openOnboarding("auto"), 1400);
+    // Anyone who hasn't registered gets the VIP sign-up card (once per visit). Checkout already asks for the same details.
+    if (!customer && !dismissed && !pathname.startsWith("/checkout") && !pathname.startsWith("/admin")) {
+      const t = setTimeout(() => openOnboarding("auto"), 900);
       return () => clearTimeout(t);
     }
   }, [pathname]);

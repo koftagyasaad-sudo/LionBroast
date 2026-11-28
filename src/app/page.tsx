@@ -14,7 +14,6 @@ import SandwichSection from "@/components/SandwichSection";
 import Footer from "@/components/Footer";
 import StoreOverlays from "@/components/StoreOverlays";
 import ClientBoot from "@/components/ClientBoot";
-import LionGate from "@/components/LionGate";
 import { Sparkles, Megaphone, ArrowLeft } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
@@ -102,7 +101,6 @@ export default async function HomePage() {
   return (
     <main className="min-h-screen overflow-x-clip">
       <ClientBoot />
-      <LionGate />
 
       {/* 1. الهيدر */}
       <Header frontend={settingsMap} settings={settingsMap} promo={activePromo} />

@@ -435,13 +435,10 @@ body {
   .den-ember, .den-eyes { animation: none; }
 }
 
-/* Lion gate: walk cycle + auto-continue bar */
-@keyframes legA { 0%, 100% { transform: rotate(22deg); } 50% { transform: rotate(-22deg); } }
-@keyframes legB { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(22deg); } }
-@keyframes lionBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.lion-walk .leg-a, .lion-walk .leg-b { transform-box: fill-box; transform-origin: 50% 0; }
-.lion-walk .leg-a { animation: legA 0.52s ease-in-out infinite; }
-.lion-walk .leg-b { animation: legB 0.52s ease-in-out infinite; }
-.lion-walk .lion-bob { animation: lionBob 0.26s ease-in-out infinite; }
-@keyframes gateProgress { from { width: 0; } to { width: 100%; } }
-.gate-progress { animation: gateProgress 9s linear forwards; }
+/* Phones: lighter glass blur so scrolling stays smooth */
+@media (max-width: 767px) {
+  .glass, .glass-strong, .glass-dark, .btn-glass, .btn-glass-dark {
+    backdrop-filter: blur(10px) saturate(1.4);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  }
+}

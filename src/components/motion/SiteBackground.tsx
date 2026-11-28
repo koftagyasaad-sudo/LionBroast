@@ -1,22 +1,13 @@
-"use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-
-/** Fixed, layered backdrop: drifting colour aurora, fine dot grid and film grain. */
+/** Fixed, static layered backdrop (kept still so the glass panels above it scroll smoothly): colour aurora, fine dot grid and film grain. */
 export default function SiteBackground() {
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll();
-  const y1 = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -220]);
-  const y2 = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : 260]);
-  const y3 = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -120]);
-
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-bg">
       {/* aurora blobs */}
-      <motion.div style={{ y: y1 }} className="absolute -end-[12%] -top-[18%] size-[46rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,106,0,0.22),transparent)] blur-3xl animate-[drift_26s_ease-in-out_infinite] dark:bg-[radial-gradient(closest-side,rgba(255,106,0,0.32),transparent)]" />
-      <motion.div style={{ y: y2 }} className="absolute -start-[14%] top-[22%] size-[40rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,176,102,0.26),transparent)] blur-3xl animate-[drift_32s_ease-in-out_infinite_reverse] dark:bg-[radial-gradient(closest-side,rgba(255,140,40,0.22),transparent)]" />
-      <motion.div style={{ y: y3 }} className="absolute -bottom-[16%] end-[8%] size-[44rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,84,40,0.16),transparent)] blur-3xl animate-[drift_30s_ease-in-out_infinite] dark:bg-[radial-gradient(closest-side,rgba(255,84,40,0.22),transparent)]" />
-      <div className="absolute start-[28%] top-[8%] size-[26rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,214,150,0.3),transparent)] blur-3xl animate-[drift_22s_ease-in-out_infinite_reverse] dark:opacity-30" />
+      <div className="absolute -end-[12%] -top-[18%] size-[46rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,106,0,0.22),transparent)] dark:bg-[radial-gradient(closest-side,rgba(255,106,0,0.32),transparent)]" />
+      <div className="absolute -start-[14%] top-[22%] size-[40rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,176,102,0.26),transparent)] dark:bg-[radial-gradient(closest-side,rgba(255,140,40,0.22),transparent)]" />
+      <div className="absolute -bottom-[16%] end-[8%] size-[44rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,84,40,0.16),transparent)] dark:bg-[radial-gradient(closest-side,rgba(255,84,40,0.22),transparent)]" />
+      <div className="absolute start-[28%] top-[8%] size-[26rem] rounded-full bg-[radial-gradient(closest-side,rgba(255,214,150,0.3),transparent)] dark:opacity-30" />
 
       {/* fine dot grid, fading toward the edges */}
       <div
