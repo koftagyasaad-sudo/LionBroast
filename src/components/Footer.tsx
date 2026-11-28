@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Clock, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
+import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
 
 export default function Footer({ frontend, settings }: { frontend?: any; settings?: any }) {
   const data = frontend || settings || {};
@@ -28,6 +29,8 @@ export default function Footer({ frontend, settings }: { frontend?: any; setting
     { href: "/pass", label: "كارت الولاء VIP" },
     { href: "/#zones", label: "مناطق التوصيل" },
   ];
+
+  const socials = SOCIALS.map((x) => ({ ...x, url: String(data[x.key] || "").trim() })).filter((x) => /^https?:\/\//i.test(x.url));
 
   return (
     <footer className="px-3 pb-6 pt-8 md:px-6" dir="rtl">
@@ -60,6 +63,26 @@ export default function Footer({ frontend, settings }: { frontend?: any; setting
                 </li>
               ))}
             </ul>
+            {socials.length > 0 && (
+              <div className="pt-2">
+                <h4 className="mb-2.5 text-sm font-extrabold">تابعنا</h4>
+                <div className="flex flex-wrap gap-2">
+                  {socials.map((x) => (
+                    <a
+                      key={x.id}
+                      href={x.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={x.label}
+                      title={x.label}
+                      className="grid size-10 place-items-center rounded-full border border-line bg-surface text-brand-600 transition hover:-translate-y-0.5 hover:bg-brand-500 hover:text-white"
+                    >
+                      <SocialIcon id={x.id} className="size-[18px]" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">

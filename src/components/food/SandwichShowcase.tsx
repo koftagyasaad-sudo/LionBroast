@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
-import { ArrowLeft, ChevronLeft, ChevronRight, PhoneCall } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SIGNATURES } from "@/lib/sandwiches";
 import type { MenuItemDTO } from "@/lib/types";
 
@@ -11,20 +10,31 @@ const N = SIGNATURES.length;
 
 function Card({ i, active, wide }: { i: number; active: MotionValue<number>; wide: boolean }) {
   const s = SIGNATURES[i];
-  const gap = wide ? 420 : 170;
+  const [vw, setVw] = useState(1280);
+  useEffect(() => {
+    const on = () => setVw(window.innerWidth);
+    on();
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  // side sandwiches sit beside the centre one, smaller and peeking in from the edges
+  const gap = wide ? 330 : vw * 0.42;
   const x = useTransform(active, (a) => (i - a) * gap);
-  const rotateY = useTransform(active, (a) => Math.max(-50, Math.min(50, (a - i) * 34)));
+  const rotateY = useTransform(active, (a) => Math.max(-40, Math.min(40, (a - i) * 26)));
   const rotateZ = useTransform(active, (a) => (i - a) * -3);
-  const y = useTransform(active, (a) => Math.abs(i - a) * 26);
-  const scale = useTransform(active, (a) => 1 - Math.min(1, Math.abs(i - a)) * 0.22);
+  const y = useTransform(active, (a) => Math.min(1, Math.abs(i - a)) * (wide ? 30 : 18));
+  const scale = useTransform(active, (a) => 1 - Math.min(1, Math.abs(i - a)) * (wide ? 0.42 : 0.5));
   const z = useTransform(active, (a) => -Math.min(2, Math.abs(i - a)) * 160);
-  const opacity = useTransform(active, (a) => Math.max(0, 1 - Math.max(0, Math.abs(i - a) - 1.2) * 1.4));
+  const opacity = useTransform(active, (a) => {
+    const d = Math.abs(i - a);
+    return d <= 1 ? 1 - d * 0.35 : Math.max(0, 0.65 - (d - 1) * 1.2);
+  });
   const zIndex = useTransform(active, (a) => 50 - Math.round(Math.abs(i - a) * 10));
 
   return (
     <motion.div
       style={{ x, y, rotateY, rotateZ, scale, z, opacity, zIndex, transformStyle: "preserve-3d" }}
-      className="absolute left-1/2 top-1/2 -ml-[43vw] -mt-[28vw] w-[86vw] max-w-[28rem] sm:-ml-[13rem] sm:-mt-[11rem] sm:w-[26rem] sm:max-w-none"
+      className="absolute left-1/2 top-1/2 -ml-[36vw] -mt-[24vw] w-[72vw] max-w-[28rem] sm:-ml-[13rem] sm:-mt-[11rem] sm:w-[26rem] sm:max-w-none"
     >
       <div className="absolute inset-x-[8%] bottom-[-6%] h-[18%] rounded-[50%] bg-[#7a2a00]/35 blur-2xl" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -40,7 +50,7 @@ function Card({ i, active, wide }: { i: number; active: MotionValue<number>; wid
 }
 
 /** 3D coverflow of the signature sandwiches. Independent of page scroll: arrows, swipe, dots and autoplay. */
-export default function SandwichShowcase({ hotline = "0248813666", items = [] }: { hotline?: string; items?: MenuItemDTO[] }) {
+export default function SandwichShowcase({ items = [] }: { hotline?: string; items?: MenuItemDTO[] }) {
   const [idx, setIdx] = useState(0);
   const [wide, setWide] = useState(true);
   const [paused, setPaused] = useState(false);
@@ -159,17 +169,6 @@ export default function SandwichShowcase({ hotline = "0248813666", items = [] }:
             </div>
           )}
         </motion.div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-          <Link href="/menu" className="btn btn-primary btn-md">
-            اطلب الآن
-            <ArrowLeft className="size-4" strokeWidth={2} />
-          </Link>
-          <a href={`tel:${hotline}`} className="btn btn-glass btn-md">
-            <PhoneCall className="size-4" strokeWidth={1.9} />
-            <span dir="ltr">{hotline}</span>
-          </a>
-        </div>
 
         <div className="mt-4 flex items-center justify-center gap-1.5">
           {SIGNATURES.map((s, i) => (

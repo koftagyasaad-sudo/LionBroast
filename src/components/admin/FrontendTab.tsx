@@ -59,6 +59,7 @@ function compressImage(file: File, maxWidth = 900, quality = 0.65): Promise<stri
 }
 
 import { resolveHeroSlides } from "@/lib/hero-defaults";
+import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
 
 export default function FrontendTab(props: any) {
   const initialData = props?.data?.frontend || props?.data?.settings || {};
@@ -139,6 +140,11 @@ export default function FrontendTab(props: any) {
       initialData.footerSloganAr ||
       initialData.footer_slogan_ar ||
       "توصيل سريع داخل دسوق • طعم أسدي أصلي",
+    socialFacebookUrl: initialData.socialFacebookUrl || "",
+    socialInstagramUrl: initialData.socialInstagramUrl || "",
+    socialTiktokUrl: initialData.socialTiktokUrl || "",
+    socialYoutubeUrl: initialData.socialYoutubeUrl || "",
+    socialSnapchatUrl: initialData.socialSnapchatUrl || "",
   });
 
   const [saving, setSaving] = useState(false);
@@ -730,6 +736,28 @@ export default function FrontendTab(props: any) {
                 onChange={(e) => setForm({ ...form, footerSloganAr: e.target.value })}
                 className={inputClass}
               />
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-line p-4">
+            <h4 className="mb-1 text-sm font-extrabold">روابط السوشيال ميديا (بتظهر في أسفل الموقع)</h4>
+            <p className="mb-3 text-[11px] text-ink-2">الصق رابط الصفحة كامل يبدأ بـ https://، وأي منصة تسيبها فاضية مش هتظهر.</p>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {SOCIALS.map((x) => (
+                <label key={x.key} className="block">
+                  <span className="mb-1 flex items-center gap-1.5 text-xs text-ink-2">
+                    <SocialIcon id={x.id} className="size-3.5 text-brand-600" />
+                    {x.label}
+                  </span>
+                  <input
+                    dir="ltr"
+                    placeholder="https://..."
+                    value={(form as any)[x.key]}
+                    onChange={(e) => setForm({ ...form, [x.key]: e.target.value })}
+                    className={inputClass}
+                  />
+                </label>
+              ))}
             </div>
           </div>
         </div>
