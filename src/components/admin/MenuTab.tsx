@@ -258,13 +258,13 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
   // 7. تشغيل الماسح الذكي
   const handleExecuteScan = async () => {
     setScanLoading(true);
-    setScanStatus("جاري فحص وتفريغ أصناف المنيو وتوزيعها على الأقسام 🦁...");
+    setScanStatus("جاري فحص وتفريغ أصناف المنيو وتوزيعها على الأقسام...");
     try {
       const res = await scanMenuAction(scanPreview || "");
       if (res.success) {
         const rows = res.rows || res.items || [];
         setScannedRows(rows);
-        setScanStatus(`تم استخراج ${rows.length} وجبة بنجاح! راجع وعدل أي تفاصيل في الجدول أدناه ثم اضغط اعتماد 🦁`);
+        setScanStatus(`تم استخراج ${rows.length} وجبة بنجاح! راجع وعدل أي تفاصيل في الجدول أدناه ثم اضغط اعتماد`);
       } else {
         setScanStatus(res.error || "تعذر إكمال المسح، يرجى المحاولة مرة أخرى.");
       }
@@ -296,7 +296,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
       const res = await adminSaveScannedRowsAction(scannedRows);
       if (res.success) {
         setItems((prev) => [...prev, ...scannedRows]);
-        alert(`تم بنجاح اعتماد ${scannedRows.length} صنف وإضافتها للأقسام والموقع الخارجي 🦁`);
+        alert(`تم بنجاح اعتماد ${scannedRows.length} صنف وإضافتها للأقسام والموقع الخارجي`);
         setScannedRows([]);
         setScanPreview(null);
         setScanStatus(null);
@@ -320,17 +320,17 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
     <div className="space-y-8" dir="rtl">
       
       {/* 1. ماسح المنيو مع زر التفريغ الذكي الفوري */}
-      <div className="rounded-3xl border border-orange-500/30 bg-gradient-to-b from-zinc-900 to-zinc-950 p-6 md:p-8 shadow-2xl">
+      <div className="glass-strong rounded-[2rem] p-6 md:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div className="space-y-1 text-right">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-0.5 text-xs font-black text-orange-400">
               <ScanLine className="size-3.5" />
               <span>ماسح المنيو الذكي · Smart DG-Menu</span>
             </span>
-            <h2 className="text-xl md:text-2xl font-black text-white">
-              استخراج الأصناف وتعديلها فورياً 🍗
+            <h2 className="text-xl md:text-2xl font-black text-ink">
+              استخراج الأصناف وتعديلها فورياً
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-ink-2">
               ارفع صورة المنيو لاستخراج الأصناف في جدول تفاعلي، أو اضغط على زر الاعتماد الفوري لتفريغ منيو بروست الأسد مباشرة.
             </p>
           </div>
@@ -347,10 +347,10 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-2 rounded-2xl bg-zinc-800 hover:bg-zinc-700 px-5 py-3 text-xs font-bold text-white transition cursor-pointer border border-zinc-700"
+              className="flex items-center gap-2 rounded-2xl bg-surface-2 hover:bg-surface-2 px-5 py-3 text-xs font-bold text-ink transition cursor-pointer border border-line"
             >
               <Upload className="size-4 text-orange-400" />
-              <span>{scanPreview ? "تغيير الصورة المرفوعة" : "رفع صورة المنيو 📷"}</span>
+              <span>{scanPreview ? "تغيير الصورة المرفوعة" : "رفع صورة المنيو"}</span>
             </button>
 
             <button
@@ -360,7 +360,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
               className="flex items-center gap-2 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 px-6 py-3 text-xs font-black text-white shadow-xl transition cursor-pointer disabled:opacity-50"
             >
               {scanLoading ? <Loader2 className="size-4 animate-spin" /> : <Zap className="size-4" />}
-              <span>{scanLoading ? "جاري المسح والاستخراج..." : "تفريغ واستخراج أصناف المنيو الآن ⚡"}</span>
+              <span>{scanLoading ? "جاري المسح والاستخراج..." : "تفريغ واستخراج أصناف المنيو الآن"}</span>
             </button>
           </div>
         </div>
@@ -374,11 +374,11 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
 
         {/* جدول استعراض وتعديل الأصناف قبل الحفظ */}
         {scannedRows.length > 0 && (
-          <div className="mt-6 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-3">
+          <div className="mt-6 rounded-2xl border border-line bg-surface-2 p-4 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-3">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="size-5 text-emerald-400" />
-                <h3 className="text-sm font-black text-white">
+                <h3 className="text-sm font-black text-ink">
                   تم استخراج ({scannedRows.length}) وجبة وصنف (يمكنك تعديل أي خانة مباشرة الآن):
                 </h3>
               </div>
@@ -390,14 +390,14 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 className="flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-6 py-2.5 text-xs font-black text-white shadow-lg transition cursor-pointer"
               >
                 {saveRowsLoading ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-                <span>تأكيد واعتماد الأصناف ونشرها في الموقع فوراً 🦁</span>
+                <span>تأكيد واعتماد الأصناف ونشرها في الموقع فوراً</span>
               </button>
             </div>
 
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
               <table className="w-full text-right text-xs">
                 <thead>
-                  <tr className="border-b border-zinc-800 text-zinc-400 font-bold">
+                  <tr className="border-b border-line text-ink-2 font-bold">
                     <th className="py-2.5 px-3">القسم الموجه له</th>
                     <th className="py-2.5 px-3">اسم الوجبة</th>
                     <th className="py-2.5 px-3">السعر ج.م</th>
@@ -405,15 +405,15 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                     <th className="py-2.5 px-2 text-center">حذف</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-900 font-medium text-zinc-300">
+                <tbody className="divide-y divide-zinc-900 font-medium text-ink-2">
                   {scannedRows.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-zinc-900/40 transition">
+                    <tr key={idx} className="hover:bg-surface/70 transition">
                       <td className="py-2 px-3">
                         <input
                           type="text"
                           value={row.categoryName || row.categoryAr || "عام"}
                           onChange={(e) => handleUpdateScannedRow(idx, "categoryName", e.target.value)}
-                          className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-bold text-amber-400 outline-none focus:border-orange-500 w-32"
+                          className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-bold text-amber-400 outline-none focus:border-orange-500 w-32"
                         />
                       </td>
                       <td className="py-2 px-3">
@@ -421,7 +421,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                           type="text"
                           value={row.nameAr || row.name || ""}
                           onChange={(e) => handleUpdateScannedRow(idx, "nameAr", e.target.value)}
-                          className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-bold text-white outline-none focus:border-orange-500 min-w-[140px]"
+                          className="w-full rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-bold text-ink outline-none focus:border-orange-500 min-w-[140px]"
                         />
                       </td>
                       <td className="py-2 px-3">
@@ -429,7 +429,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                           type="number"
                           value={row.price || 0}
                           onChange={(e) => handleUpdateScannedRow(idx, "price", Number(e.target.value))}
-                          className="rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs font-black text-emerald-400 text-center font-mono outline-none focus:border-emerald-500 w-20"
+                          className="rounded-lg border border-line bg-surface px-2 py-1 text-xs font-black text-emerald-400 text-center font-mono outline-none focus:border-emerald-500 w-20"
                         />
                       </td>
                       <td className="py-2 px-3">
@@ -437,7 +437,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                           type="text"
                           value={row.descriptionAr || row.description || ""}
                           onChange={(e) => handleUpdateScannedRow(idx, "descriptionAr", e.target.value)}
-                          className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-300 outline-none focus:border-orange-500 min-w-[200px]"
+                          className="w-full rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink-2 outline-none focus:border-orange-500 min-w-[200px]"
                         />
                       </td>
                       <td className="py-2 px-2 text-center">
@@ -460,14 +460,14 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
       </div>
 
       {/* 2. إدارة الأقسام */}
-      <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6 md:p-8 space-y-6">
+      <div className="rounded-3xl border border-line bg-surface-2 p-6 md:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-black text-white flex items-center gap-2">
+            <h3 className="text-lg font-black text-ink flex items-center gap-2">
               <Layers className="size-5 text-orange-500" />
               <span>أقسام قائمة الطعام ({cats.length})</span>
             </h3>
-            <p className="text-xs text-zinc-400">اضغط على أي قسم لعرض وتعديل الأصناف التابعة له.</p>
+            <p className="text-xs text-ink-2">اضغط على أي قسم لعرض وتعديل الأصناف التابعة له.</p>
           </div>
 
           <form onSubmit={handleAddCategory} className="flex items-center gap-2">
@@ -477,7 +477,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
               placeholder="اسم القسم الجديد..."
-              className="rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-2 text-xs font-bold text-white placeholder:text-zinc-600 outline-none focus:border-orange-500 w-56"
+              className="rounded-2xl border border-line bg-surface px-4 py-2 text-xs font-bold text-ink placeholder:text-ink-2/70 outline-none focus:border-orange-500 w-56"
             />
             <button
               type="submit"
@@ -501,14 +501,14 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 onClick={() => setActiveCatId(cat.id)}
                 className={`group flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition cursor-pointer border ${
                   isActive
-                    ? "bg-orange-600 text-white border-orange-500 shadow-lg shadow-orange-600/20"
-                    : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700 hover:text-white"
+                    ? "bg-orange-600 text-ink border-orange-500 shadow-lg shadow-orange-600/20"
+                    : "bg-surface text-ink-2 border-line hover:border-line hover:text-ink"
                 }`}
               >
                 <span>{cat.nameAr}</span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-black ${
-                    isActive ? "bg-black/30 text-white" : "bg-zinc-800 text-zinc-400"
+                    isActive ? "bg-black/30 text-white" : "bg-surface-2 text-ink-2"
                   }`}
                 >
                   {count}
@@ -532,10 +532,10 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
       </div>
 
       {/* 3. أصناف القسم المحدد */}
-      <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-6 md:p-8 space-y-6">
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+      <div className="rounded-3xl border border-line bg-surface-2 p-6 md:p-8 space-y-6">
+        <div className="flex items-center justify-between border-b border-line pb-4">
           <div className="space-y-1">
-            <h3 className="text-lg font-black text-white flex items-center gap-2">
+            <h3 className="text-lg font-black text-ink flex items-center gap-2">
               <UtensilsCrossed className="size-5 text-orange-500" />
               <span>
                 أصناف قسم:{" "}
@@ -545,7 +545,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 ({currentCategoryItems.length})
               </span>
             </h3>
-            <p className="text-xs text-zinc-400">يمكنك تعديل أي صنف في أي وقت بالضغط على أيقونة التعديل ✎.</p>
+            <p className="text-xs text-ink-2">يمكنك تعديل أي صنف في أي وقت بالضغط على أيقونة التعديل.</p>
           </div>
 
           <button
@@ -554,7 +554,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
             className="flex items-center gap-2 rounded-2xl bg-orange-600 hover:bg-orange-500 px-5 py-2.5 text-xs font-black text-white shadow-xl transition cursor-pointer active:scale-95"
           >
             <Plus className="size-4" />
-            <span>إضافة صنف هنا 🍗</span>
+            <span>إضافة صنف هنا</span>
           </button>
         </div>
 
@@ -563,15 +563,15 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
             {currentCategoryItems.map((item) => (
               <div
                 key={item.id}
-                className="group relative rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-3 hover:border-zinc-700 transition flex flex-col justify-between"
+                className="group relative rounded-2xl border border-line bg-surface/70 p-4 space-y-3 hover:border-line transition flex flex-col justify-between"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1 flex-1">
-                    <h4 className="text-sm font-black text-white group-hover:text-orange-400 transition">
+                    <h4 className="text-sm font-black text-ink group-hover:text-orange-400 transition">
                       {item.nameAr}
                     </h4>
                     {item.descriptionAr && (
-                      <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
+                      <p className="text-[11px] text-ink-2 line-clamp-2 leading-relaxed">
                         {item.descriptionAr}
                       </p>
                     )}
@@ -581,13 +581,13 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                     <span className="text-base font-black text-emerald-400 font-mono">
                       {item.price}
                     </span>
-                    <span className="text-[10px] text-zinc-400 mr-1 font-bold">ج.م</span>
+                    <span className="text-[10px] text-ink-2 mr-1 font-bold">ج.م</span>
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
-                  <span className="text-[10px] font-bold text-zinc-500">
-                    {item.isAvailable ? "متوفر للطلب ✅" : "غير متاح ❌"}
+                <div className="pt-3 border-t border-line flex items-center justify-between text-xs">
+                  <span className="text-[10px] font-bold text-ink-2/70">
+                    {item.isAvailable ? "متوفر للطلب" : "غير متاح"}
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -614,9 +614,9 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
             ))}
           </div>
         ) : (
-          <div className="py-12 text-center rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/20">
-            <UtensilsCrossed className="size-8 mx-auto text-zinc-600 mb-2" />
-            <p className="text-xs font-bold text-zinc-400">
+          <div className="py-12 text-center rounded-2xl border border-dashed border-line bg-surface/70">
+            <UtensilsCrossed className="size-8 mx-auto text-ink-2/70 mb-2" />
+            <p className="text-xs font-bold text-ink-2">
               لا توجد وجبات مسجلة في هذا القسم حالياً.
             </p>
             <button
@@ -634,16 +634,16 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
       {/* 4. نافذة تعديل وجبة قائمة */}
       {editingItem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-950 p-6 space-y-4 text-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h3 className="text-sm font-black text-white flex items-center gap-2">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-surface-2 p-6 space-y-4 text-ink shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h3 className="text-sm font-black text-ink flex items-center gap-2">
                 <Edit3 className="size-4 text-orange-500" />
                 <span>تعديل الوجبة: {editingItem.nameAr}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingItem(null)}
-                className="text-zinc-500 hover:text-white"
+                className="text-ink-2/70 hover:text-ink"
               >
                 <X className="size-4" />
               </button>
@@ -651,35 +651,35 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
 
             <form onSubmit={handleSaveEditItem} className="space-y-3.5 text-right">
               <div>
-                <label className="block text-[11px] font-bold text-zinc-300 mb-1">اسم الوجبة:</label>
+                <label className="block text-[11px] font-bold text-ink-2 mb-1">اسم الوجبة:</label>
                 <input
                   type="text"
                   required
                   value={editingItem.nameAr}
                   onChange={(e) => setEditingItem({ ...editingItem, nameAr: e.target.value })}
-                  className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white outline-none focus:border-orange-500"
+                  className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-bold text-ink outline-none focus:border-orange-500"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-300 mb-1">السعر بالجنيه (EGP):</label>
+                <label className="block text-[11px] font-bold text-ink-2 mb-1">السعر بالجنيه (EGP):</label>
                 <input
                   type="number"
                   required
                   min="0"
                   value={editingItem.price}
                   onChange={(e) => setEditingItem({ ...editingItem, price: Number(e.target.value) })}
-                  className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-black text-white outline-none focus:border-orange-500 font-mono"
+                  className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-black text-ink outline-none focus:border-orange-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-300 mb-1">الوصف والمكونات:</label>
+                <label className="block text-[11px] font-bold text-ink-2 mb-1">الوصف والمكونات:</label>
                 <textarea
                   rows={2}
                   value={editingItem.descriptionAr || ""}
                   onChange={(e) => setEditingItem({ ...editingItem, descriptionAr: e.target.value })}
-                  className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white outline-none focus:border-orange-500 resize-none"
+                  className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink outline-none focus:border-orange-500 resize-none"
                 />
               </div>
 
@@ -687,7 +687,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="flex-1 rounded-2xl border border-zinc-800 bg-zinc-900 py-3 text-xs font-bold text-zinc-400 hover:text-white"
+                  className="flex-1 rounded-2xl border border-line bg-surface py-3 text-xs font-bold text-ink-2 hover:text-ink"
                 >
                   إلغاء
                 </button>
@@ -709,16 +709,16 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
       {/* 5. نافذة إضافة صنف يدوي */}
       {showItemModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-zinc-800 bg-zinc-950 p-6 space-y-4 text-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-              <h3 className="text-sm font-black text-white flex items-center gap-2">
+          <div className="w-full max-w-md rounded-3xl border border-line bg-surface-2 p-6 space-y-4 text-ink shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h3 className="text-sm font-black text-ink flex items-center gap-2">
                 <Plus className="size-4 text-orange-500" />
                 <span>إضافة صنف جديد</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowItemModal(false)}
-                className="text-zinc-500 hover:text-white"
+                className="text-ink-2/70 hover:text-ink"
               >
                 <X className="size-4" />
               </button>
@@ -726,19 +726,19 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
 
             <form onSubmit={handleAddItem} className="space-y-3.5 text-right">
               <div>
-                <label className="block text-[11px] font-bold text-zinc-300 mb-1">اسم الوجبة:</label>
+                <label className="block text-[11px] font-bold text-ink-2 mb-1">اسم الوجبة:</label>
                 <input
                   type="text"
                   required
                   value={itemName}
                   onChange={(e) => setItemName(e.target.value)}
                   placeholder="مثال: ساندوتش فايتر تريبل"
-                  className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-bold text-white placeholder:text-zinc-600 outline-none focus:border-orange-500"
+                  className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-bold text-ink placeholder:text-ink-2/70 outline-none focus:border-orange-500"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-300 mb-1">السعر بالجنيه (EGP):</label>
+                <label className="block text-[11px] font-bold text-ink-2 mb-1">السعر بالجنيه (EGP):</label>
                 <input
                   type="number"
                   required
@@ -746,18 +746,18 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                   value={itemPrice}
                   onChange={(e) => setItemPrice(e.target.value)}
                   placeholder="مثال: 120"
-                  className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-black text-white placeholder:text-zinc-600 outline-none focus:border-orange-500 font-mono"
+                  className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-black text-ink placeholder:text-ink-2/70 outline-none focus:border-orange-500 font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-zinc-300 mb-1">الوصف والمكونات:</label>
+                <label className="block text-[11px] font-bold text-ink-2 mb-1">الوصف والمكونات:</label>
                 <textarea
                   rows={2}
                   value={itemDesc}
                   onChange={(e) => setItemDesc(e.target.value)}
                   placeholder="مثال: دجاج مقرمش + صوص شيدر + بطاطس..."
-                  className="w-full rounded-2xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white placeholder:text-zinc-600 outline-none focus:border-orange-500 resize-none"
+                  className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2 text-xs font-medium text-ink placeholder:text-ink-2/70 outline-none focus:border-orange-500 resize-none"
                 />
               </div>
 
@@ -765,7 +765,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 <button
                   type="button"
                   onClick={() => setShowItemModal(false)}
-                  className="flex-1 rounded-2xl border border-zinc-800 bg-zinc-900 py-3 text-xs font-bold text-zinc-400 hover:text-white"
+                  className="flex-1 rounded-2xl border border-line bg-surface py-3 text-xs font-bold text-ink-2 hover:text-ink"
                 >
                   إلغاء
                 </button>

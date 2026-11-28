@@ -5,9 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowLeft, Bike, ChefHat, ChevronLeft, ChevronRight, Clock, Flame, Leaf, ShieldCheck, Star, UtensilsCrossed } from "lucide-react";
 import type { ReactNode } from "react";
-import { ChiliPiece, LeafPiece, SesameSeed, TomatoSlice } from "@/components/food/Ingredients";
+import { DrumstickPiece } from "@/components/food/Ingredients";
 import { stripEmoji } from "@/lib/text";
-import Tilt from "@/components/motion/Tilt";
 
 /** Ingredient that floats gently and drifts at its own speed while scrolling. */
 function Floater({ children, className, depth, delay }: { children: ReactNode; className: string; depth: number; delay: number }) {
@@ -86,9 +85,8 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
 
   // Scroll-linked depth: the food drifts and scales while the text lifts away.
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const imgY = useTransform(scrollYProgress, [0, 1], [0, 90]);
-  const imgScale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
-  const imgRotate = useTransform(scrollYProgress, [0, 1], [0, -5]);
+  const imgY = useTransform(scrollYProgress, [0, 1], [0, 60]);
+  const imgScale = useTransform(scrollYProgress, [0, 1], [1, 1.1]);
   const textY = useTransform(scrollYProgress, [0, 1], [0, -50]);
   const textOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.2]);
 
@@ -101,155 +99,138 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
   const next = () => setCurrent((p) => (p + 1) % currentSlides.length);
   const prev = () => setCurrent((p) => (p - 1 + currentSlides.length) % currentSlides.length);
 
+  const lionPieces = [
+    { src: "/img/lion-white.webp", cls: "end-[4%] top-[7%] w-[11%] min-w-14 max-w-28", depth: -150, delay: 0.1 },
+    { src: "/img/lion-white.webp", cls: "end-[30%] bottom-[14%] w-[8%] min-w-11 max-w-20", depth: -80, delay: 0.8 },
+    { src: "/img/lion-orange.webp", cls: "start-[46%] top-[8%] w-[7%] min-w-10 max-w-16 hidden md:block", depth: -110, delay: 0.4 },
+  ];
+
   return (
-    <section ref={ref} className="relative overflow-hidden px-3 pb-6 pt-24 md:px-6 md:pt-28" dir="rtl">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-6">
-        {/* Text */}
-        <motion.div style={reduce ? undefined : { y: textY, opacity: textOpacity }} className="order-2 lg:order-1">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={current}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              className="space-y-5"
-            >
-              {slide.badge && (
-                <span className="eyebrow">
-                  <Flame className="size-3.5" strokeWidth={2} />
-                  {stripEmoji(slide.badge)}
-                </span>
-              )}
-              <h1 className="heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl">
-                <span className="text-gradient">{stripEmoji(slide.title)}</span>
-              </h1>
-              <p className="max-w-lg text-sm leading-relaxed text-ink-2 md:text-base">{stripEmoji(slide.subtitle)}</p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link href={slide.cta1Link || "/menu"} className="btn btn-primary btn-lg">
-                  <span>{stripEmoji(slide.cta1Text) || "اطلب الآن"}</span>
-                  <ArrowLeft className="size-4" strokeWidth={2} />
-                </Link>
-                <Link href={slide.cta2Link || "/menu"} className="btn btn-glass btn-lg">
-                  <UtensilsCrossed className="size-4" strokeWidth={1.75} />
-                  <span>{stripEmoji(slide.cta2Text) || "شوف المنيو"}</span>
-                </Link>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-
-          <div className="mt-7 flex flex-wrap gap-2.5 text-xs font-semibold">
-            {[
-              { Icon: Clock, text: "يوصلك في ٣٠-٤٥ دقيقة" },
-              { Icon: Star, text: "٤.٩ من +٢٬٤٠٠ تقييم" },
-              { Icon: ShieldCheck, text: "دجاج طازج يومياً" },
-            ].map(({ Icon, text }) => (
-              <span key={text} className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-ink-2">
-                <Icon className="size-3.5 text-brand-600" strokeWidth={1.9} />
-                {text}
-              </span>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* Visual */}
-        <div className="order-1 lg:order-2">
-          <Tilt className="relative" max={5}>
-            <div className="relative mx-auto aspect-square w-full max-w-[30rem] sm:max-w-[34rem]">
-              <div className="pointer-events-none absolute inset-0 -z-0 grid place-items-center">
-                <span className="text-outline-faint select-none whitespace-nowrap text-[4.6rem] font-black leading-none tracking-tighter sm:text-[7rem]">BROAST</span>
-              </div>
-              <div className="pointer-events-none absolute inset-6 rounded-full bg-gradient-to-br from-brand-300/70 to-brand-500/20 blur-3xl" />
-
-              {slide.cutout ? (
-                <>
-                  <div className="absolute inset-[10%] rounded-full bg-gradient-to-br from-brand-400 to-brand-600 shadow-[0_0_100px_20px_rgba(255,106,0,0.3)]" />
-                  <motion.div
-                    style={reduce ? undefined : { y: imgY, scale: imgScale, rotate: imgRotate }}
-                    className="absolute inset-x-[-2%] inset-y-[8%] grid place-items-center"
-                  >
-                    <AnimatePresence mode="wait">
-                      <motion.img
-                        key={current}
-                        src={slide.image}
-                        alt={stripEmoji(slide.title)}
-                        initial={{ opacity: 0, scale: 0.7, y: 60, rotate: -8 }}
-                        animate={reduce ? { opacity: 1, scale: 1, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -12, 0], rotate: 0 }}
-                        exit={{ opacity: 0, scale: 0.85, y: -30 }}
-                        transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], y: { duration: 5, repeat: Infinity, ease: "easeInOut" } }}
-                        className="w-full select-none drop-shadow-[0_35px_30px_rgba(120,40,0,0.45)]"
-                        draggable={false}
-                      />
-                    </AnimatePresence>
-                  </motion.div>
-                </>
-              ) : (
-              <motion.div
-                style={reduce ? undefined : { y: imgY, scale: imgScale, rotate: imgRotate }}
-                className="glass-strong absolute inset-[9%] overflow-hidden rounded-full p-2.5"
-              >
-                <div className="relative size-full overflow-hidden rounded-full bg-gradient-to-br from-brand-200 via-brand-100 to-white dark:from-brand-700/40 dark:via-surface-2 dark:to-surface">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={current}
-                      initial={{ opacity: 0, scale: 1.15, rotate: -6 }}
-                      animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                      exit={{ opacity: 0, scale: 0.94 }}
-                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute inset-0"
-                    >
-                      {slide.image && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={slide.image} alt={stripEmoji(slide.title)} className="size-full object-cover" />
-                      )}
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-              </motion.div>
-              )}
-
-              {/* floating ingredients, each at its own scroll depth */}
-              <Floater className="start-[2%] top-[8%] w-[17%]" depth={-140} delay={0}>
-                <TomatoSlice className="size-full drop-shadow-[0_10px_10px_rgba(150,30,0,0.35)]" />
-              </Floater>
-              <Floater className="end-[2%] top-[4%] w-[15%]" depth={-90} delay={0.6}>
-                <LeafPiece className="size-full drop-shadow-[0_10px_10px_rgba(30,90,0,0.3)]" />
-              </Floater>
-              <Floater className="start-[4%] bottom-[10%] w-[14%]" depth={-60} delay={1.1}>
-                <ChiliPiece className="size-full drop-shadow-[0_10px_10px_rgba(120,0,0,0.3)]" />
-              </Floater>
-              <Floater className="end-[6%] bottom-[14%] w-[16%]" depth={-170} delay={0.3}>
-                <TomatoSlice className="size-full drop-shadow-[0_10px_10px_rgba(150,30,0,0.35)]" />
-              </Floater>
-              <Floater className="end-[24%] top-[0%] w-[8%]" depth={-40} delay={0.9}>
-                <SesameSeed className="size-full" />
-              </Floater>
-              <Floater className="start-[28%] bottom-[2%] w-[9%]" depth={-30} delay={0.2}>
-                <SesameSeed className="size-full" />
-              </Floater>
-
-              {/* floating glass controls */}
-              <div className="absolute bottom-0 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
-                <button onClick={prev} className="icon-btn size-9" aria-label="السابق">
-                  <ChevronRight className="size-4" strokeWidth={2} />
-                </button>
-                <div className="glass flex items-center gap-1.5 rounded-full px-3 py-2.5">
-                  {currentSlides.map((s: any, i: number) => (
-                    <button
-                      key={s.id ?? i}
-                      onClick={() => setCurrent(i)}
-                      aria-label={`شريحة ${i + 1}`}
-                      className={`h-1.5 rounded-full transition-all ${i === current ? "w-6 bg-brand-500" : "w-1.5 bg-ink/25"}`}
+    <section ref={ref} className="relative px-3 pb-6 pt-24 md:px-6 md:pt-28" dir="rtl">
+      <div className="mx-auto max-w-6xl">
+        {/* wide window: the picture spans the full width, the text sits on top of it */}
+        <div className="glass-strong relative h-[37rem] overflow-hidden rounded-[2.75rem] p-1.5 md:h-[33rem] md:rounded-[4rem]">
+          <div className="relative size-full overflow-hidden rounded-[2.35rem] bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600 md:rounded-[3.6rem]">
+            {/* picture layer */}
+            <motion.div style={reduce ? undefined : { y: imgY, scale: imgScale }} className="absolute inset-0">
+              <AnimatePresence mode="wait">
+                {slide.cutout ? (
+                  <motion.div key={`c${current}`} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+                    <span className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none whitespace-nowrap text-center text-[7rem] font-black leading-none tracking-tighter text-white/10 md:text-[13rem]">
+                      BROAST
+                    </span>
+                    <motion.img
+                      src={slide.image}
+                      alt={stripEmoji(slide.title)}
+                      initial={{ opacity: 0, scale: 0.8, y: 50, rotate: -6 }}
+                      animate={reduce ? { opacity: 1, scale: 1, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -12, 0], rotate: 0 }}
+                      transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], y: { duration: 5, repeat: Infinity, ease: "easeInOut" } }}
+                      className="absolute end-[1%] top-[3%] h-[44%] w-auto max-w-[92%] select-none object-contain drop-shadow-[0_35px_30px_rgba(90,30,0,0.5)] md:top-1/2 md:h-auto md:w-[56%] md:-translate-y-1/2"
+                      draggable={false}
                     />
-                  ))}
-                </div>
-                <button onClick={next} className="icon-btn size-9" aria-label="التالي">
-                  <ChevronLeft className="size-4" strokeWidth={2} />
-                </button>
+                  </motion.div>
+                ) : (
+                  <motion.div key={`p${current}`} className="absolute inset-0" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
+                    {slide.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={slide.image} alt={stripEmoji(slide.title)} className="size-full object-cover" />
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+
+            {/* scrim keeps the text readable over the picture */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg/95 via-bg/70 to-transparent to-60% md:bg-gradient-to-l md:from-bg/95 md:via-bg/75 md:to-transparent md:to-62%" />
+
+            {/* floating lion logo + fried chicken */}
+            {lionPieces.map((l, i) => (
+              <Floater key={i} className={l.cls} depth={l.depth} delay={l.delay}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={l.src} alt="" className="size-full object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" draggable={false} />
+              </Floater>
+            ))}
+            <Floater className="end-[24%] top-[26%] hidden w-[9%] md:block" depth={-130} delay={0.5}>
+              <DrumstickPiece className="size-full drop-shadow-[0_10px_10px_rgba(90,30,0,0.4)]" />
+            </Floater>
+            <Floater className="end-[3%] bottom-[22%] w-[13%] min-w-14 max-w-28" depth={-170} delay={0.2}>
+              <DrumstickPiece className="size-full -scale-x-100 drop-shadow-[0_10px_10px_rgba(90,30,0,0.4)]" />
+            </Floater>
+            <Floater className="start-[40%] bottom-[9%] hidden w-[7%] md:block" depth={-60} delay={1}>
+              <DrumstickPiece className="size-full drop-shadow-[0_8px_8px_rgba(90,30,0,0.35)]" />
+            </Floater>
+
+            {/* text */}
+            <motion.div
+              style={reduce ? undefined : { y: textY, opacity: textOpacity }}
+              className="relative z-10 flex h-full items-end p-6 pb-16 md:items-center md:p-14"
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={current}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -16 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  className="max-w-md space-y-4 md:max-w-lg md:space-y-5"
+                >
+                  {slide.badge && (
+                    <span className="eyebrow">
+                      <Flame className="size-3.5" strokeWidth={2} />
+                      {stripEmoji(slide.badge)}
+                    </span>
+                  )}
+                  <h1 className="heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl">
+                    <span className="text-gradient">{stripEmoji(slide.title)}</span>
+                  </h1>
+                  <p className="text-sm leading-relaxed text-ink-2 md:text-base">{stripEmoji(slide.subtitle)}</p>
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <Link href={slide.cta1Link || "/menu"} className="btn btn-primary btn-lg">
+                      <span>{stripEmoji(slide.cta1Text) || "اطلب الآن"}</span>
+                      <ArrowLeft className="size-4" strokeWidth={2} />
+                    </Link>
+                    <Link href={slide.cta2Link || "/menu"} className="btn btn-glass btn-lg">
+                      <UtensilsCrossed className="size-4" strokeWidth={1.75} />
+                      <span>{stripEmoji(slide.cta2Text) || "شوف المنيو"}</span>
+                    </Link>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
+
+            {/* controls */}
+            <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2">
+              <button onClick={prev} className="icon-btn size-9" aria-label="السابق">
+                <ChevronRight className="size-4" strokeWidth={2} />
+              </button>
+              <div className="glass flex items-center gap-1.5 rounded-full px-3 py-2.5">
+                {currentSlides.map((s: any, i: number) => (
+                  <button
+                    key={s.id ?? i}
+                    onClick={() => setCurrent(i)}
+                    aria-label={`شريحة ${i + 1}`}
+                    className={`h-1.5 rounded-full transition-all ${i === current ? "w-6 bg-brand-500" : "w-1.5 bg-ink/25"}`}
+                  />
+                ))}
               </div>
+              <button onClick={next} className="icon-btn size-9" aria-label="التالي">
+                <ChevronLeft className="size-4" strokeWidth={2} />
+              </button>
             </div>
-          </Tilt>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap justify-center gap-2.5 text-xs font-semibold">
+          {[
+            { Icon: Clock, text: "يوصلك في ٣٠-٤٥ دقيقة" },
+            { Icon: Star, text: "٤.٩ من +٢٬٤٠٠ تقييم" },
+            { Icon: ShieldCheck, text: "دجاج طازج يومياً" },
+          ].map(({ Icon, text }) => (
+            <span key={text} className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-ink-2">
+              <Icon className="size-3.5 text-brand-600" strokeWidth={1.9} />
+              {text}
+            </span>
+          ))}
         </div>
       </div>
 

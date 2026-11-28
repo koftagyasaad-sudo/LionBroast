@@ -44,3 +44,31 @@ export function SesameSeed({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** Crispy fried-chicken drumstick for the hero. */
+export function DrumstickPiece({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden>
+      <defs>
+        <radialGradient id="dsG" cx="0.38" cy="0.32" r="0.8">
+          <stop offset="0" stopColor="#ffc15a" />
+          <stop offset="0.55" stopColor="#e8872a" />
+          <stop offset="1" stopColor="#a84a10" />
+        </radialGradient>
+      </defs>
+      <path d="M62 62 L84 84" stroke="#f7ead0" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="86" cy="80" r="6" fill="#f7ead0" />
+      <circle cx="80" cy="88" r="6" fill="#f7ead0" />
+      <path
+        d="M14 52 C6 30 26 8 52 10 C78 12 92 34 80 56 C72 70 52 78 36 74 C26 72 18 64 14 52Z"
+        fill="url(#dsG)"
+      />
+      <path d="M24 28 C32 18 48 14 60 18" stroke="#ffe3a3" strokeWidth="4" strokeLinecap="round" fill="none" opacity="0.75" />
+      {[
+        [30, 40], [44, 30], [58, 38], [38, 54], [54, 52], [66, 28], [26, 56], [70, 48],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={i % 2 ? 2.2 : 3} fill="#8a3a0a" opacity="0.5" />
+      ))}
+    </svg>
+  );
+}

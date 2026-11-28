@@ -56,13 +56,13 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
     try {
       const bundle = await adminGetAllAction();
       if (!bundle || bundle.success === false) {
-        setError(("error" in bundle && bundle.error) || "Failed to load dashboard data.");
+        setError(("error" in bundle && bundle.error) || "فشل تحميل بيانات لوحة التحكم.");
       } else {
         setData(bundle as unknown as AdminBundle);
         setError(null);
       }
     } catch {
-      setError("Failed to load dashboard data.");
+      setError("تعذر الاتصال بالسيرفر. جرّب مرة أخرى.");
     } finally {
       setRefreshing(false);
     }
@@ -78,10 +78,10 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
     (data as any)?.settings?.logo_url;
 
   return (
-    <div className="min-h-svh bg-carbon-950 text-white">
+    <div className="min-h-svh text-ink">
       {/* Top bar */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-carbon-950/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-6">
+      <header className="sticky top-0 z-40 px-3 pt-3 md:px-6">
+        <div className="glass-strong mx-auto flex max-w-[1500px] items-center justify-between gap-3 rounded-full px-3 py-2 md:px-4">
           <div className="flex items-center gap-3">
             {currentLogo && !imgError ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -89,62 +89,69 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
                 src={currentLogo}
                 alt="Broast El-Assad"
                 onError={() => setImgError(true)}
-                className="size-10 rounded-xl object-cover ring-2 ring-brand-500/50 shadow-md"
+                className="size-10 rounded-full bg-white object-cover ring-1 ring-brand-500/30"
               />
             ) : (
-              <div className="grid size-10 place-items-center rounded-xl bg-brand-500/20 text-brand-500 ring-2 ring-brand-500/50 font-black text-xl select-none">
-                🦁
-              </div>
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src="/img/lion-orange.webp" alt="" className="size-10 rounded-full bg-white p-1.5 ring-1 ring-brand-500/30" />
             )}
-            <div>
-              <p className="text-sm font-extrabold">غرفة التحكم · Control Room</p>
-              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-brand-500">Broast El-Assad</p>
+            <div className="leading-tight">
+              <p className="text-sm font-extrabold">غرفة التحكم</p>
+              <p className="text-[9px] font-bold uppercase tracking-[0.3em] text-brand-600">Broast El-Assad</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={load}
-              className="grid size-9 place-items-center rounded-full border border-white/10 text-white/70 transition hover:border-brand-500 hover:text-brand-400 cursor-pointer"
-              aria-label="refresh"
-            >
-              <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
+          <div className="flex items-center gap-1.5">
+            <button onClick={load} className="icon-btn" aria-label="تحديث" title="تحديث">
+              <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} />
             </button>
             <button
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              className="grid size-9 place-items-center rounded-full border border-white/10 text-white/70 transition hover:border-brand-500 cursor-pointer"
-              aria-label="theme"
+              className="icon-btn"
+              aria-label="تبديل المظهر"
             >
-              {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              {theme === "dark" ? <Sun className="size-4" strokeWidth={1.75} /> : <Moon className="size-4" strokeWidth={1.75} />}
             </button>
-            <Link
-              href="/"
-              className="flex h-9 items-center gap-1.5 rounded-full border border-white/10 px-3.5 text-xs font-bold text-white/80 transition hover:border-brand-500 hover:text-brand-400"
-            >
+            <Link href="/" className="icon-btn !w-auto gap-1.5 px-3.5 text-xs font-bold">
               <ArrowUpRight className="size-3.5" /> الموقع
             </Link>
-            <button
-              onClick={onLogout}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-red-500/10 px-3.5 text-xs font-bold text-red-400 transition hover:bg-red-500/20 cursor-pointer"
-            >
+            <button onClick={onLogout} className="icon-btn !w-auto gap-1.5 px-3.5 text-xs font-bold text-red-600 dark:text-red-400">
               <LogOut className="size-3.5" /> خروج
             </button>
           </div>
         </div>
+
+        {/* mobile tabs */}
+        <nav className="no-scrollbar mx-auto mt-2 flex max-w-[1500px] gap-1.5 overflow-x-auto pb-1 md:hidden">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                tab === t.key ? "btn-primary" : "glass text-ink-2"
+              }`}
+            >
+              <t.icon className="size-3.5" strokeWidth={1.9} />
+              {t.labelAr}
+            </button>
+          ))}
+        </nav>
       </header>
 
-      <div className="mx-auto flex max-w-[1500px] gap-6 px-4 py-6 md:px-6">
+      <div className="mx-auto flex max-w-[1500px] gap-6 px-3 py-5 md:px-6">
         {/* Sidebar */}
-        <aside className="sticky top-24 hidden h-fit w-60 shrink-0 flex-col gap-1 md:flex">
+        <aside className="glass sticky top-24 hidden h-fit w-64 shrink-0 flex-col gap-1 rounded-[2rem] p-2.5 md:flex">
           {TABS.map((tItem) => (
             <button
               key={tItem.key}
               onClick={() => setTab(tItem.key)}
-              className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-start text-sm font-bold transition cursor-pointer ${
-                tab === tItem.key ? "bg-brand-500 text-white shadow-lg glow-brand" : "text-white/60 hover:bg-white/5 hover:text-white"
+              className={`flex items-center gap-3 rounded-full px-4 py-3 text-start text-sm font-bold transition cursor-pointer ${
+                tab === tItem.key
+                  ? "bg-gradient-to-b from-brand-400 to-brand-600 text-white shadow-[0_8px_20px_-6px_rgba(255,106,0,0.6)]"
+                  : "text-ink-2 hover:bg-brand-500/10 hover:text-brand-700"
               }`}
             >
-              <tItem.icon className="size-4.5 shrink-0" />
-              <span>
+              <tItem.icon className="size-[18px] shrink-0" strokeWidth={1.75} />
+              <span className="leading-tight">
                 {tItem.labelAr}
                 <span className="block text-[10px] font-semibold opacity-60">{tItem.labelEn}</span>
               </span>
@@ -154,13 +161,17 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
 
         {/* Content */}
         <main className="min-w-0 flex-1 pb-20 md:pb-6">
-          {error && <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-sm font-bold text-red-400">{error}</div>}
+          {error && (
+            <div className="glass mb-4 flex flex-wrap items-center justify-between gap-3 rounded-3xl border-red-500/40 p-4 text-sm font-bold text-red-600 dark:text-red-400">
+              <span className="break-words">{error}</span>
+              <button onClick={load} className="btn btn-glass btn-sm">إعادة المحاولة</button>
+            </div>
+          )}
           {!data && !error && (
             <div className="grid place-items-center gap-4 py-32">
-              <div className="grid size-20 place-items-center rounded-2xl bg-brand-500/20 text-4xl ring-2 ring-brand-500/50">
-                🦁
-              </div>
-              <p className="text-sm font-bold text-white/50">جاري تجهيز غرفة التحكم...</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/img/lion-orange.webp" alt="" className="size-20 animate-pulse object-contain" />
+              <p className="text-sm font-bold text-ink-2">جاري تجهيز غرفة التحكم...</p>
             </div>
           )}
           {data && (

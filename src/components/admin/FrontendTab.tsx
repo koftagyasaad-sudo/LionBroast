@@ -64,11 +64,11 @@ export default function FrontendTab(props: any) {
   let initialSlides = [
     {
       id: "slide-1",
-      badge: "إصدار النار 🔥",
+      badge: "إصدار النار",
       title: "الحار اللي يولّع",
       subtitle: "ستريبس النار بغمسة الهالبينو المدخنة، خصم 20% طوال الأسبوع - جرّبها لو قدها.",
       image: initialData.heroImage1 || "/img/hero-1.png",
-      cta1Text: "تحدي النار 🍗",
+      cta1Text: "تحدي النار",
       cta1Link: "/menu",
       cta2Text: "شوف المنيو",
       cta2Link: "/menu",
@@ -117,27 +117,27 @@ export default function FrontendTab(props: any) {
     marqueeTextAr:
       initialData.marqueeTextAr ||
       initialData.marquee_text_ar ||
-      "🔥 توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن واستمتع بالطعم الأسدي الأصلي 🔥",
+      " توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن واستمتع بالطعم الأسدي الأصلي",
 
     // 1. المكان الأول: بانر الـ VIP (أكبر قطعة بروست في دسوق)
     promoBadgeAr:
-      initialData.promoBadgeAr || initialData.promo_badge_ar || "عروض ومميزات بروست الأسد VIP 🍗",
+      initialData.promoBadgeAr || initialData.promo_badge_ar || "عروض ومميزات بروست الأسد VIP",
     promoTitleAr:
       initialData.promoTitleAr ||
       initialData.promo_title_ar ||
-      "أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي! 🍗",
+      "أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي!",
     promoSubtitleAr:
       initialData.promoSubtitleAr ||
       initialData.promo_subtitle_ar ||
       "اطلب دلوقتي من المنيو واستمتع بأقوى عروض التوفير العائلية والفردية، توصيل سريع وسخن لحد باب بيتك في دسوق وجميع القرى المجاورة.",
     promoBtnTextAr:
-      initialData.promoBtnTextAr || initialData.promo_btn_text_ar || "اطلب الآن 🍗",
+      initialData.promoBtnTextAr || initialData.promo_btn_text_ar || "اطلب الآن",
     promoBtnLink:
       initialData.promoBtnLink || initialData.promo_btn_link || "/menu",
 
     // 2. المكان الثاني: سكشن الفرع واللوكيشن وخرائط Google Maps
     locationTitleAr:
-      initialData.locationTitleAr || initialData.location_title_ar || "شرفنا في فرع بروست الأسد 🦁",
+      initialData.locationTitleAr || initialData.location_title_ar || "شرفنا في فرع بروست الأسد",
     locationSubtitleAr:
       initialData.locationSubtitleAr ||
       initialData.location_subtitle_ar ||
@@ -259,18 +259,18 @@ export default function FrontendTab(props: any) {
   };
 
   const inputClass =
-    "w-full rounded-xl border border-white/10 bg-carbon-950 px-3.5 py-2.5 text-xs font-semibold text-white outline-none focus:border-brand-500 transition";
+    "w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-xs font-semibold text-ink outline-none focus:border-brand-500 transition";
 
   return (
-    <div dir="rtl" className="space-y-8 text-white">
+    <div dir="rtl" className="space-y-8 text-ink">
       {/* الشريط العلوي وزر الحفظ */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-carbon-900/60 p-6 md:p-8 backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface/60 p-6 md:p-8 backdrop-blur-xl">
         <div>
           <h2 className="flex items-center gap-2 text-xl font-extrabold">
             <Sliders className="size-5 text-brand-500" />
             إدارة الواجهة والسكاشن الثلاثة الشاملة
           </h2>
-          <p className="mt-1 text-xs text-white/60">
+          <p className="mt-1 text-xs text-ink-2">
             تحكم في بانر الـ VIP، سكشن الفرع واللوكيشن المدمج، بانر الطلب والواتساب، والسلايدر.
           </p>
         </div>
@@ -287,7 +287,7 @@ export default function FrontendTab(props: any) {
           ) : (
             <Save className="size-4" />
           )}
-          <span>{saving ? "جاري الحفظ..." : saved ? "تم حفظ كل التعديلات بنجاح ✓" : "حفظ كل التعديلات الآن"}</span>
+          <span>{saving ? "جاري الحفظ..." : saved ? "تم حفظ كل التعديلات بنجاح" : "حفظ كل التعديلات الآن"}</span>
         </button>
       </div>
 
@@ -301,8 +301,8 @@ export default function FrontendTab(props: any) {
       {/* ========================================================================= */}
       {/* 1. المكان الأول: تعديل بانر العروض والمميزات VIP (أكبر قطعة بروست في دسوق) */}
       {/* ========================================================================= */}
-      <div className="rounded-3xl border border-amber-500/40 bg-carbon-900/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
-        <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+      <div className="rounded-3xl border border-amber-500/40 bg-surface/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
+        <div className="flex items-center gap-2.5 border-b border-line pb-3">
           <Sparkles className="size-5 text-amber-400" />
           <h3 className="font-extrabold text-base text-amber-400">
             المكان 1: بانر العروض والمميزات VIP (أكبر قطعة بروست في دسوق)
@@ -311,27 +311,27 @@ export default function FrontendTab(props: any) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">الشارة العلوية (Badge):</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">الشارة العلوية (Badge):</label>
             <input
               value={form.promoBadgeAr}
               onChange={(e) => setForm({ ...form, promoBadgeAr: e.target.value })}
-              placeholder="مثال: عروض ومميزات بروست الأسد VIP 🍗"
+              placeholder="مثال: عروض ومميزات بروست الأسد VIP"
               className={inputClass}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">العنوان الرئيسي للبانر:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">العنوان الرئيسي للبانر:</label>
             <input
               value={form.promoTitleAr}
               onChange={(e) => setForm({ ...form, promoTitleAr: e.target.value })}
-              placeholder="مثال: أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي! 🍗"
+              placeholder="مثال: أكبر قطعة بروست في دسوق.. قرمشة وتتبيلة ملهاش زي!"
               className={inputClass}
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-white/70 font-bold">النص الفرعي والشرح بالبانر:</label>
+          <label className="mb-1 block text-xs text-ink-2 font-bold">النص الفرعي والشرح بالبانر:</label>
           <textarea
             rows={2}
             value={form.promoSubtitleAr}
@@ -343,16 +343,16 @@ export default function FrontendTab(props: any) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">نص زر البانر:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">نص زر البانر:</label>
             <input
               value={form.promoBtnTextAr}
               onChange={(e) => setForm({ ...form, promoBtnTextAr: e.target.value })}
-              placeholder="مثال: اطلب الآن 🍗"
+              placeholder="مثال: اطلب الآن"
               className={inputClass}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">رابط الزر:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">رابط الزر:</label>
             <input
               dir="ltr"
               value={form.promoBtnLink}
@@ -367,8 +367,8 @@ export default function FrontendTab(props: any) {
       {/* ========================================================================= */}
       {/* 2. المكان الثاني: تعديل سكشن الفرع واللوكيشن وخرائط Google Maps */}
       {/* ========================================================================= */}
-      <div className="rounded-3xl border border-brand-500/40 bg-carbon-900/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
-        <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+      <div className="rounded-3xl border border-brand-500/40 bg-surface/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
+        <div className="flex items-center gap-2.5 border-b border-line pb-3">
           <MapPin className="size-5 text-brand-500" />
           <h3 className="font-extrabold text-base text-brand-400">
             المكان 2: بيانات سكشن الفرع واللوكيشن وخرائط Google Maps
@@ -377,16 +377,16 @@ export default function FrontendTab(props: any) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">عنوان السكشن الرئيسي:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">عنوان السكشن الرئيسي:</label>
             <input
               value={form.locationTitleAr}
               onChange={(e) => setForm({ ...form, locationTitleAr: e.target.value })}
-              placeholder="مثال: شرفنا في فرع بروست الأسد 🦁"
+              placeholder="مثال: شرفنا في فرع بروست الأسد"
               className={inputClass}
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">الوصف الترحيبي للفرع:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">الوصف الترحيبي للفرع:</label>
             <input
               value={form.locationSubtitleAr}
               onChange={(e) => setForm({ ...form, locationSubtitleAr: e.target.value })}
@@ -397,7 +397,7 @@ export default function FrontendTab(props: any) {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs text-white/70 font-bold">العنوان التفصيلي للفرع:</label>
+          <label className="mb-1 block text-xs text-ink-2 font-bold">العنوان التفصيلي للفرع:</label>
           <input
             value={form.addressAr}
             onChange={(e) => setForm({ ...form, addressAr: e.target.value })}
@@ -408,7 +408,7 @@ export default function FrontendTab(props: any) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">مواعيد العمل:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">مواعيد العمل:</label>
             <input
               value={form.workingHoursAr}
               onChange={(e) => setForm({ ...form, workingHoursAr: e.target.value })}
@@ -417,7 +417,7 @@ export default function FrontendTab(props: any) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">رابط الفرع على خرائط جوجل (Maps):</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">رابط الفرع على خرائط جوجل (Maps):</label>
             <div className="flex gap-2">
               <input
                 dir="ltr"
@@ -430,7 +430,7 @@ export default function FrontendTab(props: any) {
                   href={form.branchMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-bold hover:bg-white/20 transition shrink-0"
+                  className="flex items-center gap-1.5 rounded-xl bg-ink/5 px-3 py-2 text-xs font-bold hover:bg-ink/10 transition shrink-0"
                 >
                   <ExternalLink className="size-3.5" />
                   تجربة
@@ -444,8 +444,8 @@ export default function FrontendTab(props: any) {
       {/* ========================================================================= */}
       {/* 3. المكان الثالث: تعديل بانر الطلب السريع والواتساب (جوعان؟ الأسد مستنيك) */}
       {/* ========================================================================= */}
-      <div className="rounded-3xl border border-emerald-500/40 bg-carbon-900/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
-        <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+      <div className="rounded-3xl border border-emerald-500/40 bg-surface/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
+        <div className="flex items-center gap-2.5 border-b border-line pb-3">
           <PhoneCall className="size-5 text-emerald-400" />
           <h3 className="font-extrabold text-base text-emerald-400">
             المكان 3: بيانات بانر الطلب السريع والواتساب (جوعان؟ الأسد مستنيك)
@@ -454,7 +454,7 @@ export default function FrontendTab(props: any) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">العنوان التشويقي:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">العنوان التشويقي:</label>
             <input
               value={form.ctaTitleAr}
               onChange={(e) => setForm({ ...form, ctaTitleAr: e.target.value })}
@@ -463,7 +463,7 @@ export default function FrontendTab(props: any) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold">نص الحث على الطلب:</label>
+            <label className="mb-1 block text-xs text-ink-2 font-bold">نص الحث على الطلب:</label>
             <input
               value={form.ctaSubtitleAr}
               onChange={(e) => setForm({ ...form, ctaSubtitleAr: e.target.value })}
@@ -475,7 +475,7 @@ export default function FrontendTab(props: any) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold flex items-center gap-1">
+            <label className="mb-1 block text-xs text-ink-2 font-bold flex items-center gap-1">
               <Phone className="size-3.5 text-brand-400" />
               رقم الخط الساخن للطلبات:
             </label>
@@ -488,7 +488,7 @@ export default function FrontendTab(props: any) {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-white/70 font-bold flex items-center gap-1">
+            <label className="mb-1 block text-xs text-ink-2 font-bold flex items-center gap-1">
               <MessageCircle className="size-3.5 text-emerald-400" />
               رقم الواتساب السريع:
             </label>
@@ -504,14 +504,14 @@ export default function FrontendTab(props: any) {
       </div>
 
       {/* قسم السلايدر العلوي */}
-      <div className="rounded-3xl border border-white/10 bg-carbon-900/60 p-6 md:p-8 space-y-6 backdrop-blur-xl">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+      <div className="rounded-3xl border border-line bg-surface/60 p-6 md:p-8 space-y-6 backdrop-blur-xl">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
           <div>
-            <h3 className="text-base font-black flex items-center gap-2 text-white">
+            <h3 className="text-base font-black flex items-center gap-2 text-ink">
               <ImageIcon className="size-5 text-brand-500" />
               التحكم في شرائح السلايدر العلوي (Hero Slider)
             </h3>
-            <p className="text-xs text-white/60 mt-0.5">
+            <p className="text-xs text-ink-2 mt-0.5">
               إضافة وحذف شرائح، تغيير الصورة، العنوان الكبير، النص الفرعي، والزراير.
             </p>
           </div>
@@ -530,9 +530,9 @@ export default function FrontendTab(props: any) {
           {slides.map((slide, idx) => (
             <div
               key={slide.id || idx}
-              className="rounded-2xl border border-white/10 bg-carbon-950/80 p-5 space-y-4 shadow-lg"
+              className="rounded-2xl border border-line bg-bg/80 p-5 space-y-4 shadow-lg"
             >
-              <div className="flex items-center justify-between border-b border-white/5 pb-3">
+              <div className="flex items-center justify-between border-b border-line pb-3">
                 <span className="text-xs font-black text-amber-400">الشريحة رقم #{idx + 1}</span>
                 <button
                   type="button"
@@ -546,13 +546,13 @@ export default function FrontendTab(props: any) {
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                 <div className="space-y-2">
-                  <label className="block text-[11px] font-bold text-white/60">صورة العرض:</label>
-                  <div className="relative h-32 w-full rounded-xl overflow-hidden border border-white/10 bg-black/60 flex items-center justify-center">
+                  <label className="block text-[11px] font-bold text-ink-2">صورة العرض:</label>
+                  <div className="relative h-32 w-full rounded-xl overflow-hidden border border-line bg-black/60 flex items-center justify-center">
                     {slide.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={slide.image} alt={slide.title} className="size-full object-cover" />
                     ) : (
-                      <span className="text-xs text-white/40">لا توجد صورة</span>
+                      <span className="text-xs text-ink-2/70">لا توجد صورة</span>
                     )}
                   </div>
                   <div className="flex gap-2">
@@ -564,7 +564,7 @@ export default function FrontendTab(props: any) {
                       placeholder="رابط مباشر"
                       className={inputClass}
                     />
-                    <label className="flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-white/10 px-3 py-2 text-[11px] font-bold hover:bg-white/20 transition">
+                    <label className="flex shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-ink/5 px-3 py-2 text-[11px] font-bold hover:bg-ink/10 transition">
                       {uploadingIdx === idx ? (
                         <Loader2 className="size-3.5 animate-spin text-brand-500" />
                       ) : (
@@ -585,17 +585,17 @@ export default function FrontendTab(props: any) {
                 <div className="md:col-span-2 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-white/60 mb-1">شارة العرض (Badge):</label>
+                      <label className="block text-[11px] font-bold text-ink-2 mb-1">شارة العرض (Badge):</label>
                       <input
                         type="text"
                         value={slide.badge || ""}
                         onChange={(e) => handleSlideChange(idx, "badge", e.target.value)}
-                        placeholder="إصدار النار 🔥"
+                        placeholder="إصدار النار"
                         className={inputClass}
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-white/60 mb-1">العنوان الرئيسي الكبير:</label>
+                      <label className="block text-[11px] font-bold text-ink-2 mb-1">العنوان الرئيسي الكبير:</label>
                       <input
                         type="text"
                         value={slide.title || ""}
@@ -607,7 +607,7 @@ export default function FrontendTab(props: any) {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-bold text-white/60 mb-1">النص الصغير والشرح:</label>
+                    <label className="block text-[11px] font-bold text-ink-2 mb-1">النص الصغير والشرح:</label>
                     <textarea
                       rows={2}
                       value={slide.subtitle || ""}
@@ -619,17 +619,17 @@ export default function FrontendTab(props: any) {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
-                      <label className="block text-[11px] font-bold text-white/60 mb-1">نص الزر الأساسي (CTA 1):</label>
+                      <label className="block text-[11px] font-bold text-ink-2 mb-1">نص الزر الأساسي (CTA 1):</label>
                       <input
                         type="text"
                         value={slide.cta1Text || ""}
                         onChange={(e) => handleSlideChange(idx, "cta1Text", e.target.value)}
-                        placeholder="تحدي النار 🍗"
+                        placeholder="تحدي النار"
                         className={inputClass}
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-white/60 mb-1">نص الزر الثانوي (CTA 2):</label>
+                      <label className="block text-[11px] font-bold text-ink-2 mb-1">نص الزر الثانوي (CTA 2):</label>
                       <input
                         type="text"
                         value={slide.cta2Text || ""}
@@ -647,15 +647,15 @@ export default function FrontendTab(props: any) {
       </div>
 
       {/* قسم الشعار وهوية المتجر */}
-      <div className="rounded-3xl border border-white/10 bg-carbon-900/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
-        <h3 className="flex items-center gap-2 font-extrabold text-base border-b border-white/10 pb-3">
+      <div className="rounded-3xl border border-line bg-surface/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
+        <h3 className="flex items-center gap-2 font-extrabold text-base border-b border-line pb-3">
           <Building2 className="size-4 text-brand-500" />
           شعار المتجر وهوية البراند
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
           <div className="space-y-3 md:col-span-2">
-            <label className="block text-xs text-white/60">شعار المطعم (Logo) - ارفع ملف أو ضع رابط:</label>
+            <label className="block text-xs text-ink-2">شعار المطعم (Logo) - ارفع ملف أو ضع رابط:</label>
             <div className="flex gap-2">
               <input
                 dir="ltr"
@@ -663,7 +663,7 @@ export default function FrontendTab(props: any) {
                 onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
                 className={inputClass}
               />
-              <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-bold hover:bg-white/20 transition">
+              <label className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-ink/5 px-4 py-2 text-xs font-bold hover:bg-ink/10 transition">
                 <Upload className="size-4 text-brand-500" />
                 <span>رفع لوجو</span>
                 <input
@@ -682,8 +682,8 @@ export default function FrontendTab(props: any) {
             </div>
           </div>
 
-          <div className="flex flex-col items-center justify-center p-3 rounded-2xl border border-white/10 bg-carbon-950">
-            <span className="text-[10px] text-white/40 mb-2">معاينة الشعار</span>
+          <div className="flex flex-col items-center justify-center p-3 rounded-2xl border border-line bg-bg">
+            <span className="text-[10px] text-ink-2/70 mb-2">معاينة الشعار</span>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={form.logoUrl} alt="Logo" className="size-20 rounded-2xl object-cover ring-2 ring-brand-500/50" />
           </div>
@@ -691,15 +691,15 @@ export default function FrontendTab(props: any) {
       </div>
 
       {/* بيانات ونصوص الفوتر (الجزء السفلي خالص) */}
-      <div className="rounded-3xl border border-white/10 bg-carbon-900/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
-        <h3 className="flex items-center gap-2 font-extrabold text-base border-b border-white/10 pb-3">
+      <div className="rounded-3xl border border-line bg-surface/60 p-6 md:p-8 space-y-4 backdrop-blur-xl">
+        <h3 className="flex items-center gap-2 font-extrabold text-base border-b border-line pb-3">
           <FileText className="size-4 text-brand-500" />
           بيانات ونصوص الفوتر (الجزء السفلي خالص)
         </h3>
 
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs text-white/60">نبذة تعريف المطعم في الفوتر:</label>
+            <label className="mb-1 block text-xs text-ink-2">نبذة تعريف المطعم في الفوتر:</label>
             <textarea
               rows={3}
               value={form.footerAboutAr}
@@ -710,7 +710,7 @@ export default function FrontendTab(props: any) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="mb-1 block text-xs text-white/60">نص حقوق الملكية (Copyright):</label>
+              <label className="mb-1 block text-xs text-ink-2">نص حقوق الملكية (Copyright):</label>
               <input
                 value={form.footerCopyrightAr}
                 onChange={(e) => setForm({ ...form, footerCopyrightAr: e.target.value })}
@@ -718,7 +718,7 @@ export default function FrontendTab(props: any) {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-white/60">الشعار الترويجي في الأسفل:</label>
+              <label className="mb-1 block text-xs text-ink-2">الشعار الترويجي في الأسفل:</label>
               <input
                 value={form.footerSloganAr}
                 onChange={(e) => setForm({ ...form, footerSloganAr: e.target.value })}

@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   BadgeCheck,
-  Languages,
   Menu,
   Moon,
   ShoppingBag,
@@ -101,11 +100,10 @@ export default function Header({ settings, frontend }: HeaderProps) {
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-            className="icon-btn !w-auto gap-1.5 px-3 text-xs font-bold"
+            className="icon-btn !w-auto px-3.5 text-xs font-bold"
             aria-label="Language"
           >
-            <Languages className="size-4" strokeWidth={1.75} />
-            <span className="hidden sm:inline">{lang === "ar" ? "EN" : "ع"}</span>
+            {lang === "ar" ? "EN" : "عربي"}
           </button>
 
           <button

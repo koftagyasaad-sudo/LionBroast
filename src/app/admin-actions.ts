@@ -14,6 +14,7 @@ import {
   orderLines,
 } from "@/db/schema";
 import { requireAdmin, rateLimit, clientIp } from "@/lib/auth";
+import { ensureSchema } from "@/db/ensure";
 import { newId } from "@/db/queries";
 
 /**
@@ -99,6 +100,7 @@ function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
 export async function adminGetAllAction() {
   try {
     await requireAdmin();
+    await ensureSchema();
 
     const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
       db.select().from(categories).orderBy(categories.sortOrder),
@@ -240,7 +242,12 @@ export async function adminGetAllAction() {
 
     return { success: true as const, ok: true as const, data: bundle, ...bundle };
   } catch (error) {
-    return fail(error, "فشل جلب بيانات النظام");
+    const res = fail(error, "فشل جلب بيانات النظام");
+    // The caller is already authenticated here, so the real cause is safe to show.
+    if (error instanceof Error && error.name !== "UnauthorizedError" && error.name !== "ZodError") {
+      res.error = `${res.error} — ${error.message.slice(0, 200)}`;
+    }
+    return res;
   }
 }
 
