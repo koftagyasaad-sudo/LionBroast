@@ -705,6 +705,58 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
               </div>
 
               <div className="rounded-2xl border border-line p-3 space-y-2">
+                <label className="block text-[11px] font-bold text-ink-2">صورة الصنف:</label>
+                <div className="flex items-center gap-3">
+                  <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border border-line bg-surface">
+                    {editingItem.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={editingItem.image} alt="" className="size-full object-cover" />
+                    ) : (
+                      <UtensilsCrossed className="size-6 text-ink-2" />
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2">
+                    <label className="btn btn-glass btn-sm cursor-pointer justify-center">
+                      <Upload className="size-4" />
+                      {editingItem.image ? "تغيير الصورة" : "رفع صورة"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          if (!f) return;
+                          try {
+                            const url = await compressImageToDataUrl(f);
+                            setEditingItem((prev: any) => ({ ...prev, image: url }));
+                          } catch {
+                            alert("تعذر قراءة الصورة، جرّب ملف تاني.");
+                          }
+                        }}
+                      />
+                    </label>
+                    {editingItem.image && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingItem({ ...editingItem, image: "" })}
+                        className="text-[11px] font-bold text-red-500 hover:underline"
+                      >
+                        حذف الصورة
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="أو الصق رابط صورة (https://...)"
+                  value={String(editingItem.image || "").startsWith("data:") ? "" : editingItem.image || ""}
+                  onChange={(e) => setEditingItem({ ...editingItem, image: e.target.value })}
+                  className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink outline-none focus:border-orange-500"
+                />
+              </div>
+
+              <div className="rounded-2xl border border-line p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-[11px] font-bold text-ink-2">الأحجام (مثال: سنجل / دبل) - اتركها فاضية لو الصنف بسعر واحد</label>
                   <button
