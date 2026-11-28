@@ -1,5 +1,7 @@
 "use client";
 
+import { waNumber } from "@/lib/utils";
+
 import { useState } from "react";
 import { MessageCircle, Phone } from "lucide-react";
 
@@ -21,6 +23,7 @@ export default function ChefCta({ frontend, settings }: ChefCtaProps) {
   const hotline = data.hotline || "0248813666";
   const rawWhatsapp = data.whatsapp || "201034419424";
   const cleanWhatsapp = String(rawWhatsapp).replace(/\D/g, "");
+  const cleanWhatsappIntl = waNumber(cleanWhatsapp);
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 md:px-8" dir="rtl">
@@ -29,7 +32,7 @@ export default function ChefCta({ frontend, settings }: ChefCtaProps) {
           {/* Action Buttons */}
           <div className="flex w-full flex-col gap-3 sm:w-auto">
             <a
-              href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent("مرحباً بروست الأسد، حابب أطلب أوردر ")}`}
+              href={`https://wa.me/${cleanWhatsappIntl}?text=${encodeURIComponent("مرحباً بروست الأسد، حابب أطلب أوردر ")}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 px-6 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:bg-emerald-600 hover:scale-[1.02] active:scale-[0.98]"

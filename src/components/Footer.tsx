@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Clock, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
+import { waLink } from "@/lib/utils";
 import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
 
 export default function Footer({ frontend, settings }: { frontend?: any; settings?: any }) {
@@ -105,7 +106,7 @@ export default function Footer({ frontend, settings }: { frontend?: any; setting
               <div className="flex items-center gap-2">
                 <MessageCircle className="size-4 shrink-0 text-brand-600" strokeWidth={1.75} />
                 <a
-                  href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`}
+                  href={waLink(whatsapp)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-bold text-brand-700 hover:underline"

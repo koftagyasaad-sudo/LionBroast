@@ -20,6 +20,7 @@ export default function FloatingDock({ promo }: { promo: Promo }) {
   const [promoOpen, setPromoOpen] = useState(false);
   const t = useDict();
   const lang = useApp((s) => s.lang);
+  const cartOpen = useApp((s) => s.cartOpen);
   const customer = useApp((s) => s.customer);
   const setTrackerOpen = useApp((s) => s.setTrackerOpen);
   const setPassOpen = useApp((s) => s.setPassOpen);
@@ -68,7 +69,7 @@ export default function FloatingDock({ promo }: { promo: Promo }) {
 
   return (
     <>
-      <div className="fixed bottom-5 z-[70] flex flex-col items-end gap-3 end-4 md:end-6">
+      <div className={`fixed bottom-5 z-[70] flex flex-col items-end gap-3 end-4 md:end-6 ${cartOpen ? "hidden" : ""}`}>
         <AnimatePresence>
           {expanded &&
             actions.map((a, i) => (

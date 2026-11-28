@@ -49,7 +49,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
 
   const lionPieces = [
     { src: "/img/lion-white.webp", cls: "end-[2.5%] top-[4%] w-11 md:w-14", depth: -60, delay: 0.1 },
-    { src: "/img/lion-white.webp", cls: "start-[3%] top-[13rem] w-9 sm:top-[18rem] md:start-auto md:end-[2.5%] md:top-auto md:bottom-[4%] md:w-12", depth: -40, delay: 0.8 },
+    { src: "/img/lion-white.webp", cls: "hidden md:block md:end-[2.5%] md:bottom-[4%] md:w-12", depth: -40, delay: 0.8 },
     { src: "/img/lion-orange.webp", cls: "start-[46%] top-[7%] hidden w-9 md:block", depth: -80, delay: 0.4 },
   ];
 
@@ -57,10 +57,10 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
     <section className="relative px-3 pb-6 pt-24 md:px-6 md:pt-28" dir="rtl">
       <div className="mx-auto max-w-6xl">
         {/* wide window: the picture spans the full width, the text sits on top of it */}
-        <div className="glass-strong relative overflow-hidden rounded-[2.25rem] p-1.5 md:h-[33rem] md:rounded-[4rem]">
-          <div className="relative overflow-hidden rounded-[1.9rem] bg-surface md:size-full md:rounded-[3.6rem]">
+        <div className="glass-strong relative h-[27rem] overflow-hidden rounded-[2.25rem] p-1.5 sm:h-[30rem] md:h-[33rem] md:rounded-[4rem]">
+          <div className="relative size-full overflow-hidden rounded-[1.9rem] md:rounded-[3.6rem]">
             {/* picture layer */}
-            <div className="relative h-[19rem] overflow-hidden rounded-[1.9rem] bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600 sm:h-[24rem] md:absolute md:inset-0 md:h-auto md:rounded-none">
+            <div className="absolute inset-0 overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600">
               <AnimatePresence mode="wait">
                 {slide.cutout ? (
                   <motion.div key={`c${current}`} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
@@ -73,7 +73,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                       initial={{ opacity: 0, scale: 0.8, y: 50, rotate: -6 }}
                       animate={reduce ? { opacity: 1, scale: 1, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -12, 0], rotate: 0 }}
                       transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], y: { duration: 5, repeat: Infinity, ease: "easeInOut" } }}
-                      className="absolute inset-x-0 top-[7%] mx-auto h-[86%] w-auto max-w-[92%] select-none object-contain drop-shadow-[0_35px_30px_rgba(90,30,0,0.5)] md:inset-x-auto md:end-[1%] md:top-1/2 md:mx-0 md:h-auto md:w-[56%] md:-translate-y-1/2"
+                      className="absolute inset-x-0 top-[3%] mx-auto h-[46%] w-auto max-w-[92%] select-none object-contain drop-shadow-[0_35px_30px_rgba(90,30,0,0.5)] md:inset-x-auto md:end-[1%] md:top-1/2 md:mx-0 md:h-auto md:w-[56%] md:-translate-y-1/2"
                       draggable={false}
                     />
                   </motion.div>
@@ -89,6 +89,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
             </div>
 
             {/* scrim keeps the text readable over the picture */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 via-40% to-transparent to-70% md:bg-none" />
             <div className="pointer-events-none absolute inset-0 hidden md:block md:bg-gradient-to-l md:from-bg/95 md:via-bg/75 md:to-transparent md:to-62%" />
 
             {/* floating lion logo + fried chicken */}
@@ -112,7 +113,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
             </Floater>
 
             {/* text */}
-            <div className="relative z-10 flex px-5 pb-3 pt-5 md:absolute md:inset-0 md:items-center md:p-14">
+            <div className="absolute inset-x-0 bottom-0 z-10 flex px-5 pb-14 md:inset-0 md:items-center md:p-14">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={current}
@@ -120,24 +121,24 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -16 }}
                   transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-                  className="w-full max-w-md space-y-3 md:max-w-lg md:space-y-5"
+                  className="w-full max-w-md space-y-2 md:max-w-lg md:space-y-5"
                 >
                   {slide.badge && (
-                    <span className="eyebrow">
+                    <span className="eyebrow max-md:!border-white/30 max-md:!bg-white/15 max-md:!text-white">
                       <Flame className="size-3.5" strokeWidth={2} />
                       {stripEmoji(slide.badge)}
                     </span>
                   )}
-                  <h1 className="heading text-3xl sm:text-5xl md:text-6xl lg:text-7xl">
-                    <span className="text-gradient">{stripEmoji(slide.title)}</span>
+                  <h1 className="heading text-3xl text-white [text-shadow:0_3px_18px_rgba(0,0,0,0.45)] sm:text-5xl md:text-6xl md:text-ink md:[text-shadow:none] lg:text-7xl">
+                    <span className="md:text-gradient">{stripEmoji(slide.title)}</span>
                   </h1>
-                  <p className="text-sm leading-relaxed text-ink-2 md:text-base">{stripEmoji(slide.subtitle)}</p>
+                  <p className="line-clamp-2 text-xs leading-relaxed text-white/85 md:line-clamp-none md:text-base md:text-ink-2">{stripEmoji(slide.subtitle)}</p>
                   <div className="grid grid-cols-2 gap-2.5 pt-1 md:flex md:flex-wrap md:items-center md:gap-3">
                     <Link href={slide.cta1Link || "/menu"} className="btn btn-primary btn-md justify-center md:h-[3.25rem] md:px-[1.9rem] md:text-[0.95rem]">
                       <span>{stripEmoji(slide.cta1Text) || "اطلب الآن"}</span>
                       <ArrowLeft className="size-4" strokeWidth={2} />
                     </Link>
-                    <Link href={slide.cta2Link || "/menu"} className="btn btn-glass btn-md justify-center md:h-[3.25rem] md:px-[1.9rem] md:text-[0.95rem]">
+                    <Link href={slide.cta2Link || "/menu"} className="btn btn-glass btn-md justify-center max-md:!border-white/30 max-md:!bg-white/15 max-md:!text-white md:h-[3.25rem] md:px-[1.9rem] md:text-[0.95rem]">
                       <UtensilsCrossed className="size-4" strokeWidth={1.75} />
                       <span>{stripEmoji(slide.cta2Text) || "شوف المنيو"}</span>
                     </Link>
@@ -147,7 +148,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
             </div>
 
             {/* controls */}
-            <div className="relative z-10 flex items-center justify-center gap-2 pb-4 md:absolute md:bottom-4 md:left-1/2 md:-translate-x-1/2 md:pb-0">
+            <div className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 md:bottom-4">
               <button onClick={prev} className="icon-btn size-9" aria-label="السابق">
                 <ChevronRight className="size-4" strokeWidth={2} />
               </button>

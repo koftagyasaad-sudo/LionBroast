@@ -3,6 +3,7 @@
 import { Clock, MapPin, MessageCircle, Navigation, PhoneCall } from "lucide-react";
 import Reveal from "@/components/motion/Reveal";
 import { stripEmoji } from "@/lib/text";
+import { waLink } from "@/lib/utils";
 
 interface LocationBlockProps {
   frontend?: any;
@@ -105,7 +106,7 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
     c.ctaSubtitle && !OLD_CTA_SUBS.includes(c.ctaSubtitle.trim())
       ? stripEmoji(c.ctaSubtitle)
       : "اطلب على واتساب لسرعة التواصل والطلبات، أو كلمنا والفرن يولّع على طول.";
-  const wa = `https://wa.me/${c.whatsapp}?text=${encodeURIComponent("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري")}`;
+  const wa = waLink(c.whatsapp, ("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري"));
   const cell =
     "rounded-3xl border border-white/15 bg-[#140802]/55 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:border-brand-300/50 hover:bg-[#140802]/70";
   const tile = "grid size-10 place-items-center rounded-2xl bg-brand-500/25 text-brand-200 ring-1 ring-brand-300/30";
@@ -223,7 +224,7 @@ export default function LocationBlock({ frontend, settings }: LocationBlockProps
               <p className="text-sm font-medium leading-relaxed text-white/90">{stripEmoji(c.ctaSubtitle)}</p>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2 md:justify-start">
                 <a
-                  href={`https://wa.me/${c.whatsapp}?text=${encodeURIComponent("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري")}`}
+                  href={waLink(c.whatsapp, ("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري"))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-50"

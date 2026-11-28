@@ -115,6 +115,8 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
       clearCart();
       setDone({ orderNumber: res.orderNumber, total: Number(res.totalAmount ?? 0), passCode: res.passCode ?? "", waText });
       window.scrollTo({ top: 0, behavior: "smooth" });
+      // Open WhatsApp with the order right away (the success screen keeps a button in case it's blocked).
+      window.location.href = waLink(whatsapp || "201034419424", waText);
     } catch {
       setServerError("تعذر الاتصال بالسيرفر. تأكد من الإنترنت وجرّب تاني.");
       pushToast({ title: "تعذر إرسال الطلب", tone: "warn" });

@@ -50,8 +50,17 @@ export function mapsLink(address: string, zone: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address}, ${zone}`)}`;
 }
 
-export function waLink(number: string, message: string): string {
-  return `https://wa.me/${number.replace(/[^\d]/g, "")}?text=${encodeURIComponent(message)}`;
+/** WhatsApp needs the international form: 01xxxxxxxxx -> 201xxxxxxxxx. */
+export function waNumber(number: string): string {
+  let d = String(number || "").replace(/[^\d]/g, "");
+  if (d.startsWith("0020")) d = d.slice(2);
+  if (/^01\d{9}$/.test(d)) d = "2" + d;
+  return d;
+}
+
+export function waLink(number: string, message?: string): string {
+  const base = `https://wa.me/${waNumber(number)}`;
+  return message ? `${base}?text=${encodeURIComponent(message)}` : base;
 }
 
 export function timeAgo(iso: string | Date, lang: Lang): string {
