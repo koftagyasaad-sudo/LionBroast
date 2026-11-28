@@ -63,6 +63,38 @@ export const OFFICIAL_MENU: SeedCategory[] = [
     ],
   },
   {
+    id: "cat-family-meal",
+    nameAr: "وجبات عائلية كاملة",
+    nameEn: "Family Meal",
+    items: [
+      { id: "fm-8", nameAr: "وجبة 8 قطع", nameEn: "Family Meal 8 Pcs", price: 575, descriptionAr: "8 قطع + 6 كاتشب + 5 عيش + ثومية + بطاطس" },
+      { id: "fm-12", nameAr: "وجبة 12 قطعة", nameEn: "Family Meal 12 Pcs", price: 700, descriptionAr: "12 قطعة + 8 كاتشب + 6 عيش + ثومية + بطاطس" },
+      { id: "fm-20", nameAr: "وجبة 20 قطعة", nameEn: "Family Meal 20 Pcs", price: 1100, descriptionAr: "20 قطعة + 10 كاتشب + 10 عيش + ثومية + بطاطس" },
+    ],
+  },
+  {
+    id: "cat-family-dark",
+    nameAr: "وجبات ورك عائلية",
+    nameEn: "Family Dark Meat",
+    items: [
+      { id: "fd-8", nameAr: "وجبة ورك الكاملة 8 قطع", nameEn: "Family Dark Meat 8 Pcs", price: 480, descriptionAr: "8 قطعة فخذ و دبوس + 6 كاتشب + بطاطس + 4 كولا + 4 ثومية + 3 ميني ريزو + 4 عيش" },
+      { id: "fd-12", nameAr: "وجبة ورك الكاملة 12 قطعة", nameEn: "Family Dark Meat 12 Pcs", price: 600, descriptionAr: "12 قطعة فخذ و دبوس + 8 كاتشب + بطاطس + كولا + 6 ثومية + 3 ميني ريزو + 6 عيش" },
+      { id: "fd-20", nameAr: "وجبة ورك الكاملة 20 قطعة", nameEn: "Family Dark Meat 20 Pcs", price: 900, descriptionAr: "20 قطعة فخذ و دبوس + 10 كاتشب + بطاطس + كولا + 6 ثومية + 5 ميني ريزو + 10 عيش" },
+      { id: "fd-saving-8", nameAr: "وجبة ورك التوفير 8 قطع", nameEn: "Dark Meat Saver 8 Pcs", price: 400, descriptionAr: "8 ورك + 6 كاتشب + 5 عيش" },
+    ],
+  },
+  {
+    id: "cat-family-mix",
+    nameAr: "وجبات ميكس عائلية",
+    nameEn: "Family Mix Meal",
+    items: [
+      { id: "fx-8", nameAr: "وجبة ميكس 8 قطع", nameEn: "Family Mix 8 Pcs", price: 480, descriptionAr: "3 فخذ + 1 دبوس + 4 ستربس + 6 كاتشب + بطاطس + 4 ثومية + 3 ميني ريزو + كولا + 4 عيش" },
+      { id: "fx-12", nameAr: "وجبة ميكس 12 قطعة", nameEn: "Family Mix 12 Pcs", price: 600, descriptionAr: "4 فخذ + 2 دبوس + 6 ستربس + 8 كاتشب + بطاطس + 6 ثومية + 4 ميني ريزو + كولا + 6 عيش" },
+      { id: "fx-16", nameAr: "وجبة ميكس 16 قطعة", nameEn: "Family Mix 16 Pcs", price: 650, descriptionAr: "6 فخذ + 2 دبوس + 8 ستربس + 8 كاتشب + بطاطس + 6 ثومية + 4 ميني ريزو + كولا + 8 عيش" },
+      { id: "fx-20", nameAr: "وجبة ميكس 20 قطعة", nameEn: "Family Mix 20 Pcs", price: 900, descriptionAr: "6 فخذ + 4 دبوس + 10 ستربس + 10 كاتشب + بطاطس + 6 ثومية + 5 ميني ريزو + كولا + 10 عيش" },
+    ],
+  },
+  {
     id: "cat-strips-meals",
     nameAr: "وجبات الاستربس",
     nameEn: "Strips Meals",
