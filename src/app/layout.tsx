@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import ClientBoot from "@/components/ClientBoot";
 import Toaster from "@/components/Toaster";
 import ScrollProgress from "@/components/motion/ScrollProgress";
+import SiteBackground from "@/components/motion/SiteBackground";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="bg-bg font-sans text-ink antialiased">
+        <SiteBackground />
         <ClientBoot />
         <ScrollProgress />
         {children}

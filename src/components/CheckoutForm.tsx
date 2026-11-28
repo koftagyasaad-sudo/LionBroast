@@ -84,7 +84,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         address: form.address.trim(),
         deliveryZoneId: zone ? zone.id : undefined,
         notes: form.notes.trim(),
-        items: items.map((i) => ({ menuItemId: i.id, quantity: i.qty })),
+        items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", quantity: i.qty })),
       });
       if (!res.ok || !res.orderNumber) {
         setServerError(res.error || "حصلت مشكلة. جرّب تاني.");

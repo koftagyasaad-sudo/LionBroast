@@ -24,6 +24,7 @@ export const menuItems = pgTable(
     badge: text("badge"),
     sortOrder: integer("sort_order").notNull().default(0),
     isAvailable: integer("is_available").notNull().default(1),
+    sizes: text("sizes"),
   },
   (table) => ({
     catIdx: index("category_idx").on(table.categoryId),

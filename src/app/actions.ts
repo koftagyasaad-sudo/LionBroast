@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { parseSizes } from "@/lib/sizes";
 import { inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { menuItems } from "@/db/schema";
@@ -35,6 +36,7 @@ const orderSchema = z.object({
     .array(
       z.object({
         id: z.string().trim().min(1).max(80),
+        size: z.string().trim().max(40).optional().default(""),
         quantity: z.number().int().min(1).max(50),
       })
     )
@@ -50,6 +52,7 @@ const customerSchema = z.object({
 export interface OrderInputItemPayload {
   menuItemId?: string | number;
   id?: string | number;
+  size?: string | null;
   quantity?: number;
 }
 
@@ -89,6 +92,7 @@ export async function submitOrderAction(payload: OrderInputPayload) {
       items: Array.isArray(payload?.items)
         ? payload.items.map((i) => ({
             id: String(i?.menuItemId ?? i?.id ?? ""),
+            size: String(i?.size ?? ""),
             quantity: Number(i?.quantity ?? 1),
           }))
         : [],
@@ -98,28 +102,39 @@ export async function submitOrderAction(payload: OrderInputPayload) {
     }
     const data = parsed.data;
 
-    // Merge duplicate lines, then price every line from the database.
-    const qtyById = new Map<string, number>();
-    for (const it of data.items) qtyById.set(it.id, Math.min(50, (qtyById.get(it.id) || 0) + it.quantity));
+    // Merge duplicate lines (same item + same size), then price every line from the database.
+    const lineQty = new Map<string, { id: string; size: string; qty: number }>();
+    for (const it of data.items) {
+      const key = `${it.id}|${it.size}`;
+      const cur = lineQty.get(key) || { id: it.id, size: it.size, qty: 0 };
+      cur.qty = Math.min(50, cur.qty + it.quantity);
+      lineQty.set(key, cur);
+    }
+    const ids = [...new Set([...lineQty.values()].map((l) => l.id))];
 
-    const dbItems = await db
-      .select()
-      .from(menuItems)
-      .where(inArray(menuItems.id, [...qtyById.keys()]));
-
-    if (dbItems.length !== qtyById.size) {
+    const dbItems = await db.select().from(menuItems).where(inArray(menuItems.id, ids));
+    if (dbItems.length !== ids.length) {
       return { ok: false, success: false, error: "بعض الأصناف لم تعد متاحة. حدّث السلة وحاول مرة أخرى." };
     }
+    const byId = new Map(dbItems.map((r) => [r.id, r]));
 
     const lines: { itemId: string; nameAr: string; price: number; quantity: number }[] = [];
     let subtotal = 0;
-    for (const row of dbItems) {
+    for (const l of lineQty.values()) {
+      const row = byId.get(l.id)!;
       if (!row.isAvailable) {
         return { ok: false, success: false, error: `الصنف "${row.nameAr}" غير متاح حالياً.` };
       }
-      const quantity = qtyById.get(row.id) || 1;
-      lines.push({ itemId: row.id, nameAr: row.nameAr, price: row.price, quantity });
-      subtotal += row.price * quantity;
+      const sizes = parseSizes(row.sizes);
+      let price = row.price;
+      let nameAr = row.nameAr;
+      if (sizes.length > 0) {
+        const chosen = sizes.find((s) => s.name === l.size) || sizes[0];
+        price = chosen.price;
+        nameAr = `${row.nameAr} (${chosen.name})`;
+      }
+      lines.push({ itemId: row.id, nameAr, price, quantity: l.qty });
+      subtotal += price * l.qty;
     }
 
     let deliveryFee = 0;

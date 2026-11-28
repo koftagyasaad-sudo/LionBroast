@@ -23,12 +23,12 @@ export default function SandwichSection({ items, hotline }: { items: MenuItemDTO
         </div>
       </div>
 
-      <SandwichShowcase hotline={hotline} />
+      <SandwichShowcase hotline={hotline} items={items} />
 
       {items.length > 0 && (
         <div className="mx-auto max-w-6xl px-3 pb-6 md:px-6">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {items.slice(0, 4).map((it, i) => (
+            {items.map((it, i) => (
               <Reveal key={it.id} delay={i * 0.07} className="h-full">
                 <MenuItemCard item={it} />
               </Reveal>

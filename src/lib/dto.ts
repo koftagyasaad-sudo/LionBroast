@@ -1,3 +1,4 @@
+import { parseSizes } from "@/lib/sizes";
 import type { MenuItemDTO } from "@/lib/types";
 
 /** Maps a menu_items DB row to the shape the storefront components use. */
@@ -13,6 +14,7 @@ export function toItemDto(it: {
   badge: string | null;
   sortOrder: number;
   isAvailable: number;
+  sizes?: string | null;
 }): MenuItemDTO & { badge?: string | null } {
   return {
     id: String(it.id),
@@ -23,6 +25,7 @@ export function toItemDto(it: {
     descriptionEn: it.descriptionEn || undefined,
     price: it.price,
     image: it.imageUrl || undefined,
+    sizes: parseSizes(it.sizes),
     badge: it.badge,
     sortOrder: it.sortOrder,
     isAvailable: Boolean(it.isAvailable),

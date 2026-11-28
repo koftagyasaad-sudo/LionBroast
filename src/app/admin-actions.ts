@@ -15,6 +15,8 @@ import {
 } from "@/db/schema";
 import { requireAdmin, rateLimit, clientIp } from "@/lib/auth";
 import { newId } from "@/db/queries";
+import { parseSizes } from "@/lib/sizes";
+import { OFFICIAL_MENU } from "@/lib/menu-seed";
 
 /**
  * EVERY exported function in this file is a public HTTP endpoint (Next.js
@@ -85,6 +87,7 @@ const itemSchema = z.object({
   badge: z.string().trim().max(60).optional().nullable(),
   sortOrder: z.coerce.number().int().min(0).max(10_000).optional(),
   isAvailable: z.union([z.boolean(), z.number(), z.string()]).optional(),
+  sizes: z.array(z.object({ name: z.string().trim().min(1).max(40), price: z.coerce.number().min(0).max(100_000) })).max(8).optional(),
 });
 
 function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
@@ -189,6 +192,7 @@ export async function adminGetAllAction() {
       id: i.id,
       image: i.imageUrl || undefined,
       isAvailable: Boolean(i.isAvailable),
+      sizes: parseSizes(i.sizes),
       descriptionAr: i.descriptionAr || undefined,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -332,12 +336,14 @@ export async function upsertMenuItemAction(input: Record<string, unknown>) {
 
     const imageUrl = data.image ? safeUrl(data.image) || null : null;
     const categoryId = await resolveCategoryId(data.categoryId);
+    const sizes = parseSizes(data.sizes);
     const values = {
       categoryId,
       nameAr: data.nameAr,
       nameEn: data.nameEn || data.nameAr,
       descriptionAr: data.descriptionAr || null,
-      price: Math.round(data.price * 100) / 100,
+      sizes: sizes.length ? JSON.stringify(sizes) : null,
+      price: sizes.length ? Math.min(...sizes.map((x) => x.price)) : Math.round(data.price * 100) / 100,
       imageUrl,
       badge: data.badge || null,
       ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
@@ -733,5 +739,45 @@ export async function adminDeleteOrderAction(orderId: string | number) {
     return { success: true as const, ok: true as const };
   } catch (error) {
     return fail(error, "فشل حذف الطلب");
+  }
+}
+
+
+// ===========================================================================
+// 7. One-click import of the printed menu (idempotent: upserts by fixed ids)
+// ===========================================================================
+export async function importOfficialMenuAction() {
+  try {
+    await requireAdmin();
+    let sort = 0;
+    let itemCount = 0;
+    for (const cat of OFFICIAL_MENU) {
+      await db
+        .insert(categories)
+        .values({ id: cat.id, nameAr: cat.nameAr, nameEn: cat.nameEn, sortOrder: sort++ })
+        .onConflictDoUpdate({ target: categories.id, set: { nameAr: cat.nameAr, nameEn: cat.nameEn, sortOrder: sort - 1 } });
+      let order = 0;
+      for (const it of cat.items) {
+        const values = {
+          categoryId: cat.id,
+          nameAr: it.nameAr,
+          nameEn: it.nameEn,
+          descriptionAr: it.descriptionAr ?? null,
+          descriptionEn: null,
+          price: it.sizes?.length ? Math.min(...it.sizes.map((x) => x.price)) : it.price,
+          sizes: it.sizes?.length ? JSON.stringify(it.sizes) : null,
+          imageUrl: it.image ?? null,
+          badge: it.badge ?? null,
+          sortOrder: order++,
+          isAvailable: 1,
+        };
+        await db.insert(menuItems).values({ id: it.id, ...values }).onConflictDoUpdate({ target: menuItems.id, set: values });
+        itemCount++;
+      }
+    }
+    refreshSite();
+    return { success: true as const, ok: true as const, categories: OFFICIAL_MENU.length, items: itemCount };
+  } catch (error) {
+    return fail(error, "فشل رفع المنيو");
   }
 }

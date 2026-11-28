@@ -31,52 +31,10 @@ function Floater({ children, className, depth, delay }: { children: ReactNode; c
   );
 }
 
-export default function HeroSlider({ frontend, slides }: { frontend?: any; slides?: any[] }) {
-  const defaultSlides = [
-    {
-      id: "slide-1",
-      badge: "ساندوتش جديد",
-      title: "سيمبا",
-      subtitle: "قطعة صدر الدجاج المتبل بالخلطة السرية مع صوص شيدر وصوص الأسد ومايونيز.",
-      image: frontend?.heroImage1 || "/img/sandwiches/cut-simba.webp",
-      cutout: !frontend?.heroImage1,
-      cta1Text: "اطلب الآن",
-      cta1Link: "/menu",
-      cta2Text: "شوف المنيو",
-      cta2Link: "/menu",
-    },
-    {
-      id: "slide-2",
-      badge: "ساندوتش جديد",
-      title: "تشيكن كينج",
-      subtitle: "طبقتين دجاج مقرمش مع سموك بيف وتركي ومايونيز وصوص شيدر وصوص الأسد.",
-      image: frontend?.heroImage2 || "/img/sandwiches/cut-chicken-king.webp",
-      cutout: !frontend?.heroImage2,
-      cta1Text: "اطلب الآن",
-      cta1Link: "/menu",
-      cta2Text: "شوف المنيو",
-      cta2Link: "/menu",
-    },
-    {
-      id: "slide-3",
-      badge: "ساندوتش جديد",
-      title: "هوت سكار",
-      subtitle: "دجاج مقرمش بالخلطة السرية مع تايجر صوص وصوص شيدر وتركي وصوص الأسد.",
-      image: frontend?.heroImage3 || "/img/sandwiches/cut-hot-scar.webp",
-      cutout: !frontend?.heroImage3,
-      cta1Text: "اطلب الآن",
-      cta1Link: "/menu",
-      cta2Text: "المنيو كامل",
-      cta2Link: "/menu",
-    },
-  ];
+import { resolveHeroSlides } from "@/lib/hero-defaults";
 
-  const currentSlides =
-    frontend?.heroSlides && Array.isArray(frontend.heroSlides) && frontend.heroSlides.length > 0
-      ? frontend.heroSlides
-      : slides && slides.length > 0
-        ? slides
-        : defaultSlides;
+export default function HeroSlider({ frontend, slides }: { frontend?: any; slides?: any[] }) {
+  const currentSlides = resolveHeroSlides(frontend?.heroSlides ?? frontend?.hero_slides ?? (slides && slides.length ? slides : null));
 
   const [current, setCurrent] = useState(0);
   const reduce = useReducedMotion();

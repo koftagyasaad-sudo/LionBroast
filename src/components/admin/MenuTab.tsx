@@ -8,6 +8,7 @@ import {
   deleteMenuItemAction,
   scanMenuAction,
   adminSaveScannedRowsAction,
+  importOfficialMenuAction,
 } from "@/app/admin-actions";
 import {
   Plus,
@@ -103,6 +104,24 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
   const [scanPreview, setScanPreview] = useState<string | null>(null);
   const [scanLoading, setScanLoading] = useState(false);
   const [scanStatus, setScanStatus] = useState<string | null>(null);
+  const [importingMenu, setImportingMenu] = useState(false);
+  const handleImportOfficial = async () => {
+    if (!window.confirm("سيتم رفع المنيو المطبوع كاملاً (أقسام وأصناف وأسعار). الأصناف بنفس الأسماء هتتحدّث بأسعار المنيو. تكمل؟")) return;
+    setImportingMenu(true);
+    try {
+      const res: any = await importOfficialMenuAction();
+      if (res.success) {
+        alert(`تم رفع ${res.items} صنف في ${res.categories} أقسام.`);
+        onReload?.();
+      } else {
+        alert("فشل رفع المنيو: " + (res.error || "حاول مرة أخرى"));
+      }
+    } catch {
+      alert("حدث خطأ في الاتصال بالسيرفر.");
+    } finally {
+      setImportingMenu(false);
+    }
+  };
   const [scannedRows, setScannedRows] = useState<any[]>([]);
   const [saveRowsLoading, setSaveRowsLoading] = useState(false);
 
@@ -174,7 +193,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
         nameEn: itemName.trim(),
         price: Number(itemPrice),
         descriptionAr: itemDesc.trim(),
-        image: "/img/hero-1.png",
+        image: "",
         isAvailable: true,
       };
 
@@ -208,8 +227,9 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
         nameAr: editingItem.nameAr.trim(),
         nameEn: editingItem.nameEn || editingItem.nameAr.trim(),
         price: Number(editingItem.price),
+        sizes: (editingItem.sizes || []).filter((x: any) => String(x.name || "").trim()),
         descriptionAr: editingItem.descriptionAr || "",
-        image: editingItem.image || "/img/hero-1.png",
+        image: editingItem.image || "",
         badge: editingItem.badge || null,
         isAvailable: editingItem.isAvailable !== undefined ? editingItem.isAvailable : true,
       });
@@ -319,6 +339,17 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
   return (
     <div className="space-y-8" dir="rtl">
       
+      <div className="glass flex flex-wrap items-center justify-between gap-3 rounded-[2rem] p-5 md:p-6">
+        <div>
+          <h3 className="text-base font-extrabold">رفع المنيو المطبوع بضغطة واحدة</h3>
+          <p className="mt-1 text-xs text-ink-2">يرفع كل الأقسام والأصناف والأسعار والأحجام (سنجل/دبل - عادي/سوبر)، وبعدها تعدّل أي سعر من هنا.</p>
+        </div>
+        <button onClick={handleImportOfficial} disabled={importingMenu} className="btn btn-primary btn-md disabled:opacity-60">
+          {importingMenu ? <Loader2 className="size-4 animate-spin" /> : <UtensilsCrossed className="size-4" strokeWidth={1.9} />}
+          رفع المنيو الرسمي
+        </button>
+      </div>
+
       {/* 1. ماسح المنيو مع زر التفريغ الذكي الفوري */}
       <div className="glass-strong rounded-[2rem] p-6 md:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
@@ -671,6 +702,52 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                   onChange={(e) => setEditingItem({ ...editingItem, price: Number(e.target.value) })}
                   className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-black text-ink outline-none focus:border-orange-500 font-mono"
                 />
+              </div>
+
+              <div className="rounded-2xl border border-line p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold text-ink-2">الأحجام (مثال: سنجل / دبل) - اتركها فاضية لو الصنف بسعر واحد</label>
+                  <button
+                    type="button"
+                    onClick={() => setEditingItem({ ...editingItem, sizes: [...(editingItem.sizes || []), { name: "", price: Number(editingItem.price) || 0 }] })}
+                    className="text-[11px] font-black text-brand-700 hover:underline"
+                  >
+                    + حجم
+                  </button>
+                </div>
+                {(editingItem.sizes || []).map((sz: any, si: number) => (
+                  <div key={si} className="flex items-center gap-2">
+                    <input
+                      value={sz.name}
+                      placeholder="الاسم"
+                      onChange={(e) => {
+                        const next = [...editingItem.sizes];
+                        next[si] = { ...sz, name: e.target.value };
+                        setEditingItem({ ...editingItem, sizes: next });
+                      }}
+                      className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-ink outline-none focus:border-orange-500"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      value={sz.price}
+                      onChange={(e) => {
+                        const next = [...editingItem.sizes];
+                        next[si] = { ...sz, price: Number(e.target.value) };
+                        setEditingItem({ ...editingItem, sizes: next });
+                      }}
+                      className="w-24 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-black text-ink outline-none focus:border-orange-500 font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setEditingItem({ ...editingItem, sizes: editingItem.sizes.filter((_: any, k: number) => k !== si) })}
+                      className="grid size-8 shrink-0 place-items-center rounded-xl bg-red-500/10 text-red-500"
+                      aria-label="حذف الحجم"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
               </div>
 
               <div>

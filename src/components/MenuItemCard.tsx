@@ -92,6 +92,15 @@ export default function MenuItemCard({
         <p className="line-clamp-2 flex-1 text-xs leading-relaxed text-ink-2">
           {isAr ? item.descriptionAr : item.descriptionEn}
         </p>
+        {sizes.length > 1 && (
+          <div className="flex flex-wrap gap-1.5">
+            {sizes.map((sz) => (
+              <span key={sz.name} className="rounded-full border border-line bg-surface/70 px-2.5 py-1 text-[11px] font-bold text-ink-2">
+                {sz.name} <span className="text-brand-600">{money(sz.price, lang)}</span>
+              </span>
+            ))}
+          </div>
+        )}
         <div className="mt-1 flex items-center justify-between">
           <div>
             {sizes.length > 1 && <span className="block text-[10px] font-semibold text-ink-2">{t.misc.from}</span>}

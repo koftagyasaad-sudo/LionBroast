@@ -1,4 +1,5 @@
 import { db } from "@/db";
+import { parseSizes } from "@/lib/sizes";
 import {
   categories,
   menuItems,
@@ -14,6 +15,10 @@ import { randomInt, randomUUID } from "node:crypto";
 // =========================================================================
 // 1. استعلامات صفحة المنيو وقوائم الطعام (حل خطأ getMenuData نهائياً)
 // =========================================================================
+function withSizes<T extends { sizes?: unknown }>(row: T) {
+  return { ...row, sizes: parseSizes(row.sizes) };
+}
+
 export async function getCategoriesWithItems() {
   try {
     const cats = await db.select().from(categories).orderBy(asc(categories.sortOrder));
@@ -21,7 +26,7 @@ export async function getCategoriesWithItems() {
 
     return cats.map((cat) => ({
       ...cat,
-      items: items.filter((item) => String(item.categoryId) === String(cat.id)),
+      items: items.filter((item) => String(item.categoryId) === String(cat.id)).map(withSizes),
     }));
   } catch (err) {
     console.error("getCategoriesWithItems error:", err);
@@ -31,7 +36,7 @@ export async function getCategoriesWithItems() {
 
 export async function getMenuItems() {
   try {
-    return await db.select().from(menuItems).orderBy(asc(menuItems.sortOrder));
+    return (await db.select().from(menuItems).orderBy(asc(menuItems.sortOrder))).map(withSizes);
   } catch (err) {
     console.error("getMenuItems error:", err);
     return [];

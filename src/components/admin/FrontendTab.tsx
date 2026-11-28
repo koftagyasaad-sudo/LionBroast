@@ -58,54 +58,15 @@ function compressImage(file: File, maxWidth = 900, quality = 0.65): Promise<stri
   });
 }
 
+import { resolveHeroSlides } from "@/lib/hero-defaults";
+
 export default function FrontendTab(props: any) {
   const initialData = props?.data?.frontend || props?.data?.settings || {};
 
-  let initialSlides = [
-    {
-      id: "slide-1",
-      badge: "إصدار النار",
-      title: "الحار اللي يولّع",
-      subtitle: "ستريبس النار بغمسة الهالبينو المدخنة، خصم 20% طوال الأسبوع - جرّبها لو قدها.",
-      image: initialData.heroImage1 || "/img/hero-1.png",
-      cta1Text: "تحدي النار",
-      cta1Link: "/menu",
-      cta2Text: "شوف المنيو",
-      cta2Link: "/menu",
-    },
-    {
-      id: "slide-2",
-      badge: "وليمة العيلة",
-      title: "العزومة جاهزة",
-      subtitle: "١٥ قطعة بروست، بطاطس عائلية، كول سلو و٤ مشروبات. اطلبها ووصلها السكة.",
-      image: initialData.heroImage2 || "/img/hero-2.png",
-      cta1Text: "اطلب الوليمة",
-      cta1Link: "/menu",
-      cta2Text: "شوف المنيو",
-      cta2Link: "/menu",
-    },
-    {
-      id: "slide-3",
-      badge: "أقوى قرمشة",
-      title: "أكبر قطعة بروست في دسوق",
-      subtitle: "قرمشة وتتبيلة سرية ملهاش زي! اطلب دلوقتي واستمتع بأقوى عروض التوفير.",
-      image: initialData.heroImage3 || "/img/hero-3.png",
-      cta1Text: "شوف العروض",
-      cta1Link: "/menu",
-      cta2Text: "المنيو كامل",
-      cta2Link: "/menu",
-    },
-  ];
+  let initialSlides: any[] = resolveHeroSlides(null);
 
   try {
-    if (initialData.heroSlides && Array.isArray(initialData.heroSlides) && initialData.heroSlides.length > 0) {
-      initialSlides = initialData.heroSlides;
-    } else if (initialData.hero_slides) {
-      const parsed = JSON.parse(initialData.hero_slides);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        initialSlides = parsed;
-      }
-    }
+    initialSlides = resolveHeroSlides(initialData.heroSlides ?? initialData.hero_slides ?? null);
   } catch {}
 
   const [slides, setSlides] = useState<any[]>(initialSlides);
@@ -118,6 +79,9 @@ export default function FrontendTab(props: any) {
       initialData.marqueeTextAr ||
       initialData.marquee_text_ar ||
       " توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن واستمتع بالطعم الأسدي الأصلي",
+
+    marqueeEnabled: String(initialData.marqueeEnabled ?? "true") !== "false",
+    marqueeSpeed: String(initialData.marqueeSpeed || "normal"),
 
     // 1. المكان الأول: بانر الـ VIP (أكبر قطعة بروست في دسوق)
     promoBadgeAr:
@@ -237,6 +201,8 @@ export default function FrontendTab(props: any) {
     try {
       const payload = {
         ...form,
+        marquee_text_ar: form.marqueeTextAr,
+        marqueeEnabled: form.marqueeEnabled ? "true" : "false",
         heroSlides: slides,
         heroImage1: slides[0]?.image || "",
         heroImage2: slides[1]?.image || "",
@@ -297,6 +263,46 @@ export default function FrontendTab(props: any) {
           <span>{errorMsg}</span>
         </div>
       )}
+
+      {/* الشريط المتحرك أعلى الصفحة */}
+      <div className="glass space-y-4 rounded-[2rem] p-6 md:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+          <h3 className="text-base font-extrabold">الشريط المتحرك تحت السلايدر</h3>
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold">
+            <input
+              type="checkbox"
+              checked={form.marqueeEnabled}
+              onChange={(e) => setForm({ ...form, marqueeEnabled: e.target.checked })}
+              className="size-4 accent-[#ff6a00]"
+            />
+            إظهار الشريط
+          </label>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_12rem]">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink-2">النص (بيتكرر ويتحرك تلقائياً):</label>
+            <input
+              value={form.marqueeTextAr}
+              onChange={(e) => setForm({ ...form, marqueeTextAr: e.target.value })}
+              placeholder="مثال: توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink-2">السرعة:</label>
+            <select
+              value={form.marqueeSpeed}
+              onChange={(e) => setForm({ ...form, marqueeSpeed: e.target.value })}
+              className={inputClass}
+            >
+              <option value="slow">بطيء</option>
+              <option value="normal">عادي</option>
+              <option value="fast">سريع</option>
+            </select>
+          </div>
+        </div>
+        <p className="text-[11px] text-ink-2">بعد التعديل اضغط "حفظ كل التعديلات" فوق ويظهر على الموقع فوراً.</p>
+      </div>
 
       {/* ========================================================================= */}
       {/* 1. المكان الأول: تعديل بانر العروض والمميزات VIP (أكبر قطعة بروست في دسوق) */}

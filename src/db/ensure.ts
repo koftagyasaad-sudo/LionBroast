@@ -11,7 +11,7 @@ const LEGACY_CHECK = ["orders", "customers", "menu_items", "delivery_zones", "ca
 const CREATE: string[] = [
   `CREATE TABLE IF NOT EXISTS categories (id text PRIMARY KEY, name_ar text NOT NULL, name_en text NOT NULL, sort_order integer NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS delivery_zones (id text PRIMARY KEY, name_ar text NOT NULL, name_en text NOT NULL, fee real NOT NULL, estimated_minutes integer NOT NULL DEFAULT 30, sort_order integer NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS menu_items (id text PRIMARY KEY, category_id text NOT NULL REFERENCES categories(id), name_ar text NOT NULL, name_en text NOT NULL, description_ar text, description_en text, price real NOT NULL, image_url text, badge text, sort_order integer NOT NULL DEFAULT 0, is_available integer NOT NULL DEFAULT 1)`,
+  `CREATE TABLE IF NOT EXISTS menu_items (id text PRIMARY KEY, category_id text NOT NULL REFERENCES categories(id), name_ar text NOT NULL, name_en text NOT NULL, description_ar text, description_en text, price real NOT NULL, image_url text, badge text, sort_order integer NOT NULL DEFAULT 0, is_available integer NOT NULL DEFAULT 1, sizes text)`,
   `CREATE INDEX IF NOT EXISTS category_idx ON menu_items (category_id)`,
   `CREATE TABLE IF NOT EXISTS customers (id serial PRIMARY KEY, code text NOT NULL UNIQUE, full_name text, name text, primary_phone text, phone text, primary_address text, address text, notes text, total_orders integer NOT NULL DEFAULT 0, total_spent real NOT NULL DEFAULT 0, loyalty_points integer NOT NULL DEFAULT 0, discount_percent integer NOT NULL DEFAULT 0, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now())`,
   `CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, order_number text NOT NULL UNIQUE, customer_phone text NOT NULL, customer_name text NOT NULL, address text NOT NULL, zone_id text REFERENCES delivery_zones(id), subtotal real NOT NULL, delivery_fee real NOT NULL, total_amount real NOT NULL, status text NOT NULL DEFAULT 'pending', notes text, created_at timestamp DEFAULT now())`,
@@ -29,6 +29,7 @@ const ALTERS: string[] = [
   `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS badge text`,
   `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS sort_order integer NOT NULL DEFAULT 0`,
   `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS is_available integer NOT NULL DEFAULT 1`,
+  `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS sizes text`,
   `ALTER TABLE delivery_zones ADD COLUMN IF NOT EXISTS estimated_minutes integer NOT NULL DEFAULT 30`,
   `ALTER TABLE delivery_zones ADD COLUMN IF NOT EXISTS sort_order integer NOT NULL DEFAULT 0`,
   `ALTER TABLE customers ADD COLUMN IF NOT EXISTS code text`,

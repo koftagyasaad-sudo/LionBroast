@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { deliveryZones, menuItems, categories, settings } from "@/db/schema";
 import Header from "@/components/Header";
 import HeroSlider from "@/components/HeroSlider";
+import { resolveHeroSlides } from "@/lib/hero-defaults";
 import MarqueeStrip from "@/components/MarqueeStrip";
 import BestSellers from "@/components/BestSellers";
 import MenuPreview from "@/components/MenuPreview";
@@ -33,6 +34,8 @@ export default async function HomePage() {
   rawSettings.forEach((s: any) => {
     settingsMap[s.key] = s.value;
   });
+  // الشرائح بتتخزن كنص JSON؛ نحوّلها لمصفوفة عشان الهيرو يعرضها زي الداش بورد بالظبط
+  settingsMap.heroSlides = resolveHeroSlides(settingsMap.heroSlides ?? settingsMap.hero_slides ?? null);
 
   // تجميع الأقسام والأصناف لضمان ظهور المنيو فوراً
   const catsWithItems = rawCats.map((cat) => ({
@@ -48,7 +51,7 @@ export default async function HomePage() {
   const bestItems = catsWithItems.flatMap((c: any) => c.items || []);
   const SANDWICH_RE = /ساندوتش|ساندويتش|سندوتش|سندويتش|برجر|بيرجر|burger|sandwich/i;
   const sandwichCats = catsWithItems.filter((c: any) => SANDWICH_RE.test(`${c.nameAr} ${c.nameEn}`));
-  const sandwichItems = (sandwichCats.length > 0 ? sandwichCats.flatMap((c: any) => c.items) : bestItems).slice(0, 4);
+  const sandwichItems = (sandwichCats.length > 0 ? sandwichCats.flatMap((c: any) => c.items) : bestItems).slice(0, 12);
 
   // مناطق التوصيل: النسخة المتزامنة (بنصوص الوقت) أولاً، ثم الجدول المباشر
   let zonesList: any[] = [];
@@ -91,8 +94,8 @@ export default async function HomePage() {
     Boolean(activePromo.textAr || activePromo.title);
 
   const marqueeText =
-    settingsMap.marquee_text_ar ||
     settingsMap.marqueeTextAr ||
+    settingsMap.marquee_text_ar ||
     "توصيل سريع وساخن لجميع أنحاء دسوق | اطلب الآن واستمتع بالطعم الأسدي الأصلي";
 
   return (
@@ -106,7 +109,9 @@ export default async function HomePage() {
       <HeroSlider frontend={settingsMap} />
 
       {/* 3. شريط الأخبار الأفقي */}
-      <MarqueeStrip marqueeAr={marqueeText} text={marqueeText} />
+      {String(settingsMap.marqueeEnabled ?? "true") !== "false" && (
+        <MarqueeStrip marqueeAr={marqueeText} text={marqueeText} speed={String(settingsMap.marqueeSpeed || "normal")} />
+      )}
 
       {/* 3.1 تفاصيل الفرع والتواصل — تحت الشريط مباشرة */}
       <BranchInfo frontend={settingsMap} settings={settingsMap} />

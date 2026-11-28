@@ -107,17 +107,10 @@ body {
   position: relative;
 }
 
-/* Soft orange "mesh" light that sits behind everything (Apple-style depth). */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(900px 520px at 88% -6%, var(--mesh-1), transparent 62%),
-    radial-gradient(760px 560px at -8% 30%, var(--mesh-2), transparent 62%),
-    radial-gradient(900px 600px at 70% 105%, var(--mesh-3), transparent 62%);
+@keyframes drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  33% { transform: translate3d(5%, 7%, 0) scale(1.08); }
+  66% { transform: translate3d(-6%, 3%, 0) scale(0.95); }
 }
 
 ::selection {
