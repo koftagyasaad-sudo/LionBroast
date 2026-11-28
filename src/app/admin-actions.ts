@@ -14,7 +14,6 @@ import {
   orderLines,
 } from "@/db/schema";
 import { requireAdmin, rateLimit, clientIp } from "@/lib/auth";
-import { ensureSchema } from "@/db/ensure";
 import { newId } from "@/db/queries";
 
 /**
@@ -100,7 +99,6 @@ function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
 export async function adminGetAllAction() {
   try {
     await requireAdmin();
-    await ensureSchema();
 
     const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
       db.select().from(categories).orderBy(categories.sortOrder),

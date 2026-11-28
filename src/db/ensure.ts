@@ -1,20 +1,26 @@
-import "server-only";
-import { pool } from "./index";
+import type { PoolClient } from "pg";
 
 /**
- * Idempotent safety net: makes sure every table/column the app reads exists.
- * Only uses CREATE ... IF NOT EXISTS / ADD COLUMN IF NOT EXISTS, so it never
- * changes or removes existing data. Runs once per server instance.
+ * Brings the database in line with src/db/schema.ts. Safe to run on every cold start:
+ *  - tables from an older, incompatible app version (uuid ids) are RENAMED to <name>_legacy
+ *    (never dropped), then the correct tables are created;
+ *  - everything else is CREATE ... IF NOT EXISTS / ADD COLUMN IF NOT EXISTS.
  */
-const STATEMENTS: string[] = [
-  `CREATE TABLE IF NOT EXISTS categories (id text PRIMARY KEY, name_ar text NOT NULL DEFAULT '', name_en text NOT NULL DEFAULT '', sort_order integer NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS menu_items (id text PRIMARY KEY, category_id text, name_ar text NOT NULL DEFAULT '', name_en text NOT NULL DEFAULT '', price real NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS delivery_zones (id text PRIMARY KEY, name_ar text NOT NULL DEFAULT '', name_en text NOT NULL DEFAULT '', fee real NOT NULL DEFAULT 0)`,
-  `CREATE TABLE IF NOT EXISTS customers (id serial PRIMARY KEY, code text)`,
-  `CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, order_number text)`,
-  `CREATE TABLE IF NOT EXISTS order_lines (id serial PRIMARY KEY, order_id integer)`,
-  `CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text NOT NULL DEFAULT '')`,
+const LEGACY_CHECK = ["orders", "customers", "menu_items", "delivery_zones", "categories"];
 
+const CREATE: string[] = [
+  `CREATE TABLE IF NOT EXISTS categories (id text PRIMARY KEY, name_ar text NOT NULL, name_en text NOT NULL, sort_order integer NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS delivery_zones (id text PRIMARY KEY, name_ar text NOT NULL, name_en text NOT NULL, fee real NOT NULL, estimated_minutes integer NOT NULL DEFAULT 30, sort_order integer NOT NULL DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS menu_items (id text PRIMARY KEY, category_id text NOT NULL REFERENCES categories(id), name_ar text NOT NULL, name_en text NOT NULL, description_ar text, description_en text, price real NOT NULL, image_url text, badge text, sort_order integer NOT NULL DEFAULT 0, is_available integer NOT NULL DEFAULT 1)`,
+  `CREATE INDEX IF NOT EXISTS category_idx ON menu_items (category_id)`,
+  `CREATE TABLE IF NOT EXISTS customers (id serial PRIMARY KEY, code text NOT NULL UNIQUE, full_name text, name text, primary_phone text, phone text, primary_address text, address text, notes text, total_orders integer NOT NULL DEFAULT 0, total_spent real NOT NULL DEFAULT 0, loyalty_points integer NOT NULL DEFAULT 0, discount_percent integer NOT NULL DEFAULT 0, created_at timestamp DEFAULT now(), updated_at timestamp DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, order_number text NOT NULL UNIQUE, customer_phone text NOT NULL, customer_name text NOT NULL, address text NOT NULL, zone_id text REFERENCES delivery_zones(id), subtotal real NOT NULL, delivery_fee real NOT NULL, total_amount real NOT NULL, status text NOT NULL DEFAULT 'pending', notes text, created_at timestamp DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS order_lines (id serial PRIMARY KEY, order_id integer NOT NULL REFERENCES orders(id) ON DELETE CASCADE, item_id text, name_ar text NOT NULL, price real NOT NULL, quantity integer NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value text NOT NULL)`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'settings' AND column_name = 'updated_at') THEN ALTER TABLE settings ALTER COLUMN updated_at DROP NOT NULL; ALTER TABLE settings ALTER COLUMN updated_at SET DEFAULT now(); END IF; END $$`,
+];
+
+const ALTERS: string[] = [
   `ALTER TABLE categories ADD COLUMN IF NOT EXISTS sort_order integer NOT NULL DEFAULT 0`,
   `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS category_id text`,
   `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS description_ar text`,
@@ -57,19 +63,32 @@ const STATEMENTS: string[] = [
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS quantity integer NOT NULL DEFAULT 1`,
 ];
 
-let done: Promise<void> | null = null;
+export async function runEnsure(connect: () => Promise<PoolClient>): Promise<void> {
+  const client = await connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(7771001)");
 
-export function ensureSchema(): Promise<void> {
-  if (!done) {
-    done = (async () => {
-      for (const sql of STATEMENTS) {
-        try {
-          await pool.query(sql);
-        } catch (e) {
-          console.error("ensureSchema step failed:", sql, e instanceof Error ? e.message : e);
-        }
+    for (const t of LEGACY_CHECK) {
+      const r = await client.query(
+        `SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = $1 AND column_name = 'id'`,
+        [t],
+      );
+      if (r.rows[0]?.data_type === "uuid") {
+        const taken = await client.query(`SELECT to_regclass($1) AS r`, [`${t}_legacy`]);
+        const target = taken.rows[0]?.r ? `${t}_legacy_${Date.now()}` : `${t}_legacy`;
+        await client.query(`ALTER TABLE ${t} RENAME TO ${target}`);
+        console.warn(`[db] renamed incompatible table ${t} -> ${target}`);
       }
-    })();
+    }
+
+    for (const sql of CREATE) await client.query(sql);
+    for (const sql of ALTERS) await client.query(sql);
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw e;
+  } finally {
+    client.release();
   }
-  return done;
 }
