@@ -56,7 +56,11 @@ export default function TrackerModal() {
   }, [recent]);
 
   useEffect(() => {
-    if (open) refresh();
+    if (!open) return;
+    refresh();
+    // keep the status live while the tracker is open
+    const t = setInterval(refresh, 20000);
+    return () => clearInterval(t);
   }, [open, refresh]);
 
   return (

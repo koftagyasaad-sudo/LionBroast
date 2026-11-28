@@ -11,6 +11,15 @@ import { waLink } from "@/lib/utils";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
 
 const STATUSES = ["ALL", "PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "DELIVERED", "CANCELLED"] as const;
+const STATUS_AR: Record<string, string> = {
+  ALL: "الكل",
+  PENDING: "تم الاستلام",
+  CONFIRMED: "تم التأكيد",
+  PREPARING: "في الفرن",
+  ON_THE_WAY: "في السكة",
+  DELIVERED: "اتسلّم",
+  CANCELLED: "ملغي",
+};
 
 const STATUS_STYLE: Record<string, string> = {
   PENDING: "bg-sky-500/15 text-sky-400 border-sky-500/40",
@@ -79,7 +88,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                 status === s ? "bg-brand-500 text-white" : "bg-ink/5 text-ink-2/70 hover:text-ink"
               }`}
             >
-              {s === "ALL" ? "الكل" : s}
+              {STATUS_AR[s]}
             </button>
           ))}
         </div>
@@ -106,7 +115,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                     className={`cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-extrabold outline-none ${STATUS_STYLE[o.status]}`}
                   >
                     {STATUSES.filter((s) => s !== "ALL").map((s) => (
-                      <option key={s} value={s} className="bg-surface">{s}</option>
+                      <option key={s} value={s} className="bg-surface">{STATUS_AR[s]}</option>
                     ))}
                   </select>
                   <ChevronDown className={`size-4 text-ink-2/70 transition ${open ? "rotate-180" : ""}`} />
