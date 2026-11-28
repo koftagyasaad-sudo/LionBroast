@@ -13,7 +13,7 @@ import {
   orders,
   orderLines,
 } from "@/db/schema";
-import { requireAdmin, rateLimit, clientIp } from "@/lib/auth";
+import { requireAdmin, rateLimit, clientIp, getRole, staffPasscodeHash, UnauthorizedError } from "@/lib/auth";
 import { newId } from "@/db/queries";
 import { parseSizes } from "@/lib/sizes";
 import { OFFICIAL_MENU } from "@/lib/menu-seed";
@@ -96,12 +96,24 @@ function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
   return 1;
 }
 
+async function currentStaffHash(): Promise<string | null> {
+  const rows = await db.select().from(settings).where(eq(settings.key, "staff_passcode_hash"));
+  return rows[0]?.value || null;
+}
+
+/** Owner or orders-staff. Returns the role. */
+async function requireStaffOrAdmin(): Promise<"admin" | "staff"> {
+  const role = await getRole(await currentStaffHash());
+  if (!role) throw new UnauthorizedError();
+  return role;
+}
+
 // ===========================================================================
 // 1. Dashboard bundle
 // ===========================================================================
 export async function adminGetAllAction() {
   try {
-    await requireAdmin();
+    const role = await requireStaffOrAdmin();
 
     const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
       db.select().from(categories).orderBy(categories.sortOrder),
@@ -115,6 +127,7 @@ export async function adminGetAllAction() {
 
     const settingsMap: Record<string, unknown> = {};
     for (const s of allSettings) {
+      if (s.key === "staff_passcode_hash") continue;
       let val: unknown = s.value;
       if (typeof val === "string" && (val.startsWith("{") || val.startsWith("["))) {
         try {
@@ -242,7 +255,27 @@ export async function adminGetAllAction() {
       orders: ordersOut,
     };
 
-    return { success: true as const, ok: true as const, data: bundle, ...bundle };
+    if (role === "staff") {
+      // Orders staff only ever receive the orders list.
+      const staffBundle = {
+        role,
+        stats: { ...stats, revenue: 0, todayRevenue: 0, customersCount: 0, topItems: [] },
+        categories: [],
+        menuItems: [],
+        items: [],
+        zones: [],
+        deliveryZones: [],
+        settings: {},
+        frontend: {},
+        customers: [],
+        orders: ordersOut,
+        staffEnabled: true,
+      };
+      return { success: true as const, ok: true as const, data: staffBundle, ...staffBundle };
+    }
+
+    const full = { ...bundle, role, staffEnabled: Boolean(allSettings.find((x) => x.key === "staff_passcode_hash")?.value) };
+    return { success: true as const, ok: true as const, data: full, ...full };
   } catch (error) {
     const res = fail(error, "فشل جلب بيانات النظام");
     // The caller is already authenticated here, so the real cause is safe to show.
@@ -682,7 +715,7 @@ async function writeSettings(data: Record<string, unknown>) {
   const entries = Object.entries(data || {});
   if (entries.length > 120) throw new Error("عدد الإعدادات كبير جداً");
   for (const [key, value] of entries) {
-    if (!SETTING_KEY.test(key)) continue;
+    if (!SETTING_KEY.test(key) || key === "staff_passcode_hash") continue;
     const str = cleanSettingValue(key, value);
     if (str.length > 3_500_000) throw new Error("حجم البيانات كبير جداً");
     await setSetting(key, str);
@@ -716,7 +749,7 @@ export async function saveFrontendSettingsAction(data: Record<string, unknown>) 
 // ===========================================================================
 export async function adminSetOrderStatusAction(orderId: string | number, status: string) {
   try {
-    await requireAdmin();
+    await requireStaffOrAdmin();
     const id = z.coerce.number().int().positive().parse(orderId);
     const next = String(status || "").toLowerCase();
     if (!(ORDER_STATUSES as readonly string[]).includes(next)) throw new Error("حالة الطلب غير صحيحة");
@@ -780,5 +813,26 @@ export async function importOfficialMenuAction() {
     return { success: true as const, ok: true as const, categories: OFFICIAL_MENU.length, items: itemCount };
   } catch (error) {
     return fail(error, "فشل رفع المنيو");
+  }
+}
+
+
+// ===========================================================================
+// 8. Orders-only staff account (owner sets / removes its passcode)
+// ===========================================================================
+export async function setStaffPasscodeAction(passcode: string) {
+  try {
+    await requireAdmin();
+    const p = String(passcode || "").trim();
+    if (!p) {
+      await db.delete(settings).where(eq(settings.key, "staff_passcode_hash"));
+      return { success: true as const, ok: true as const, enabled: false };
+    }
+    if (p.length < 6 || p.length > 64) throw new Error("كلمة سر الموظف لازم تكون من 6 حروف/أرقام على الأقل");
+    if (p === (process.env.ADMIN_PASSCODE || "").trim()) throw new Error("لازم تكون مختلفة عن كلمة سر المالك");
+    await setSetting("staff_passcode_hash", staffPasscodeHash(p));
+    return { success: true as const, ok: true as const, enabled: true };
+  } catch (error) {
+    return fail(error, "فشل حفظ كلمة سر الموظف");
   }
 }

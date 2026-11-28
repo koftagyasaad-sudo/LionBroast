@@ -72,6 +72,12 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
     load();
   }, [load]);
 
+  const isStaff = (data as any)?.role === "staff";
+  const visibleTabs = isStaff ? TABS.filter((t) => t.key === "orders") : TABS;
+  useEffect(() => {
+    if (isStaff && tab !== "orders") setTab("orders");
+  }, [isStaff, tab]);
+
   const currentLogo =
     (data as any)?.frontend?.logoUrl ||
     (data as any)?.frontend?.logo_url ||
@@ -122,7 +128,7 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
 
         {/* mobile tabs */}
         <nav className="no-scrollbar mx-auto mt-2 flex max-w-[1500px] gap-1.5 overflow-x-auto pb-1 md:hidden">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
@@ -140,7 +146,7 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
       <div className="mx-auto flex max-w-[1500px] gap-6 px-3 py-5 md:px-6">
         {/* Sidebar */}
         <aside className="glass sticky top-24 hidden h-fit w-64 shrink-0 flex-col gap-1 rounded-[2rem] p-2.5 md:flex">
-          {TABS.map((tItem) => (
+          {visibleTabs.map((tItem) => (
             <button
               key={tItem.key}
               onClick={() => setTab(tItem.key)}

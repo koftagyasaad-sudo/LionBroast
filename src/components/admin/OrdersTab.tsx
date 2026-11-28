@@ -9,6 +9,7 @@ import { exportOrdersPdf, exportOrdersXlsx } from "@/lib/exporters";
 import { buildWhatsAppMessage } from "@/lib/whatsapp";
 import { waLink } from "@/lib/utils";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
+import StaffAccessCard from "@/components/admin/StaffAccessCard";
 
 const STATUSES = ["ALL", "PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "DELIVERED", "CANCELLED"] as const;
 const STATUS_AR: Record<string, string> = {
@@ -49,8 +50,11 @@ export default function OrdersTab({ data, refresh }: TabProps) {
     await refresh();
   };
 
+  const isOwner = (data as any)?.role !== "staff";
+
   return (
     <div className="space-y-5">
+      {isOwner && <StaffAccessCard enabled={Boolean((data as any)?.staffEnabled)} onChanged={() => refresh()} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold">الطلبات · Orders Archive</h1>
         <div className="flex gap-2">

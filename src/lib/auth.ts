@@ -79,7 +79,14 @@ export async function rateLimitIp(scope: string, max: number, windowMs: number):
 // ---------------------------------------------------------------------------
 export type LoginResult = { ok: true } | { ok: false; error: string };
 
-export async function adminLogin(input: string): Promise<LoginResult> {
+export type AdminRole = "admin" | "staff";
+
+/** Hash stored in settings for the orders-only staff passcode. */
+export function staffPasscodeHash(pass: string): string {
+  return createHash("sha256").update(`lion-staff:${pass.trim()}`).digest("hex");
+}
+
+export async function adminLogin(input: string, staffHash?: string | null): Promise<LoginResult & { role?: AdminRole }> {
   const expected = passcode();
   const key = secretKey();
   if (!expected || !key) {
@@ -95,14 +102,21 @@ export async function adminLogin(input: string): Promise<LoginResult> {
   // Compare hashes so length differences do not leak through timing.
   const a = createHash("sha256").update(given).digest("hex");
   const b = createHash("sha256").update(expected).digest("hex");
+  let role: AdminRole = "admin";
   if (!safeEqual(a, b)) {
+    if (staffHash && given.length >= 6 && safeEqual(staffPasscodeHash(given), staffHash)) {
+      role = "staff";
+    }
+  }
+  if (role === "admin" && !safeEqual(a, b)) {
     // Small random delay slows down automated guessing.
     await new Promise((r) => setTimeout(r, 300 + randomInt(0, 300)));
     return { ok: false, error: "رمز الدخول غير صحيح" };
   }
 
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  const payload = String(exp);
+  // staff sessions carry a fingerprint of the staff passcode, so changing it logs staff out
+  const payload = role === "staff" ? `${exp}~staff~${String(staffHash).slice(0, 16)}` : String(exp);
   const token = `${payload}.${sign(payload, key)}`;
 
   const jar = await cookies();
@@ -113,7 +127,7 @@ export async function adminLogin(input: string): Promise<LoginResult> {
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });
-  return { ok: true };
+  return { ok: true, role };
 }
 
 export async function adminLogout(): Promise<void> {
@@ -121,17 +135,28 @@ export async function adminLogout(): Promise<void> {
   jar.delete(COOKIE_NAME);
 }
 
-export async function isAdmin(): Promise<boolean> {
+/** Reads the signed session cookie. currentStaffHash is needed to validate staff sessions. */
+export async function getRole(currentStaffHash?: string | null): Promise<AdminRole | null> {
   const key = secretKey();
-  if (!key) return false;
+  if (!key) return null;
   const jar = await cookies();
   const raw = jar.get(COOKIE_NAME)?.value;
-  if (!raw) return false;
-  const [payload, sig] = raw.split(".");
-  if (!payload || !sig) return false;
-  if (!safeEqual(sig, sign(payload, key))) return false;
-  const exp = Number(payload);
-  return Number.isFinite(exp) && exp > Math.floor(Date.now() / 1000);
+  if (!raw) return null;
+  const dot = raw.lastIndexOf(".");
+  const payload = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+  if (!payload || !sig) return null;
+  if (!safeEqual(sig, sign(payload, key))) return null;
+  const [expStr, role, fp] = payload.split("~");
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return null;
+  if (!role) return "admin";
+  if (role === "staff" && currentStaffHash && fp === currentStaffHash.slice(0, 16)) return "staff";
+  return null;
+}
+
+export async function isAdmin(): Promise<boolean> {
+  return (await getRole()) === "admin";
 }
 
 export class UnauthorizedError extends Error {

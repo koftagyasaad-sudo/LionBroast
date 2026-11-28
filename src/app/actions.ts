@@ -2,9 +2,9 @@
 
 import { z } from "zod";
 import { parseSizes } from "@/lib/sizes";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { menuItems } from "@/db/schema";
+import { menuItems, settings } from "@/db/schema";
 import {
   createCustomer,
   getCustomerByPhone,
@@ -15,7 +15,7 @@ import {
   generateCustomerCode,
   generateOrderNumber,
 } from "@/db/queries";
-import { adminLogin, adminLogout, isAdmin, rateLimitIp } from "@/lib/auth";
+import { adminLogin, adminLogout, getRole, rateLimitIp } from "@/lib/auth";
 
 const MAX_DISCOUNT_PERCENT = 30;
 
@@ -288,9 +288,19 @@ export async function trackOrdersAction(orderNumbers: string[]) {
 // Admin session (the passcode is verified ONLY on the server, against the
 // ADMIN_PASSCODE environment variable; a signed httpOnly cookie is issued).
 // ---------------------------------------------------------------------------
+async function readStaffHash(): Promise<string | null> {
+  try {
+    const rows = await db.select().from(settings).where(eq(settings.key, "staff_passcode_hash"));
+    const v = rows[0]?.value?.trim();
+    return v && /^[a-f0-9]{64}$/.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function verifyAdminAction(passcode: string) {
-  const res = await adminLogin(String(passcode || ""));
-  if (res.ok) return { ok: true, success: true };
+  const res = await adminLogin(String(passcode || ""), await readStaffHash());
+  if (res.ok) return { ok: true, success: true, role: res.role ?? "admin" };
   return { ok: false, success: false, error: res.error };
 }
 
@@ -300,5 +310,6 @@ export async function adminLogoutAction() {
 }
 
 export async function adminSessionAction() {
-  return { ok: await isAdmin() };
+  const role = await getRole(await readStaffHash());
+  return { ok: Boolean(role), role };
 }
