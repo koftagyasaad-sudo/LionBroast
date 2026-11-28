@@ -24,9 +24,9 @@ interface HeaderProps {
 
 const LINKS = [
   { href: "/menu", label: "المنيو" },
-  { href: "/#best", label: "الأكثر طلباً" },
-  { href: "/#zones", label: "مناطق التوصيل" },
-  { href: "/#contact", label: "تواصل معنا" },
+  { href: "/best", label: "الأكثر طلباً" },
+  { href: "/zones", label: "مناطق التوصيل" },
+  { href: "/contact", label: "تواصل معنا" },
 ];
 
 export default function Header({ settings, frontend }: HeaderProps) {

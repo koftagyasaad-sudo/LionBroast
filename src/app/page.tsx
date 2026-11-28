@@ -136,7 +136,7 @@ export default async function HomePage() {
                 </div>
               </div>
               <Link href="/menu" className="btn btn-primary btn-md shrink-0">
-                اطلب العرض الآن
+                {stripEmoji(activePromo.btnTextAr || "اطلب العرض الآن")}
                 <ArrowLeft className="size-4" strokeWidth={2} />
               </Link>
             </div>

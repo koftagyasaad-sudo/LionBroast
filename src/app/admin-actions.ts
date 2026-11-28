@@ -633,7 +633,8 @@ async function writePromo(promo: Record<string, unknown>) {
   const enabled = promo.enabled !== undefined ? Boolean(promo.enabled) : true;
   const textAr = String(promo.textAr ?? promo.title ?? promo.text ?? "").trim().slice(0, 300);
   const code = String(promo.code ?? "LION").trim().slice(0, 40) || "LION";
-  const normalized = { enabled, textAr, title: textAr, code };
+  const btnTextAr = String(promo.btnTextAr ?? "اطلب العرض الآن").trim().slice(0, 60) || "اطلب العرض الآن";
+  const normalized = { enabled, textAr, title: textAr, code, btnTextAr };
 
   await setSetting("promo_enabled", enabled ? "true" : "false");
   await setSetting("promo_text_ar", textAr);

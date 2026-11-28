@@ -37,7 +37,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
   );
 
   const [promoEnabled, setPromoEnabled] = useState<boolean>(
-    initialSettings.promo_enabled === "true" || initialSettings.promo?.enabled !== false
+    initialSettings.promo_enabled !== undefined ? String(initialSettings.promo_enabled) !== "false" : true
   );
   const [promoText, setPromoText] = useState<string>(
     initialSettings.promo_text_ar || initialSettings.promo?.textAr || "عرض خاص: اطلب وجبة الأسد العائلية واحصل على لتر كولا هدية مجاناً"

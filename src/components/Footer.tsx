@@ -27,7 +27,7 @@ export default function Footer({ frontend, settings }: { frontend?: any; setting
     { href: "/", label: "الرئيسية" },
     { href: "/menu", label: "قائمة الطعام" },
     { href: "/pass", label: "كارت الولاء VIP" },
-    { href: "/#zones", label: "مناطق التوصيل" },
+    { href: "/zones", label: "مناطق التوصيل" },
   ];
 
   const socials = SOCIALS.map((x) => ({ ...x, url: String(data[x.key] || "").trim() })).filter((x) => /^https?:\/\//i.test(x.url));

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { saveFrontendSettingsAction } from "@/app/admin-actions";
+import { saveFrontendSettingsAction, savePromoAction } from "@/app/admin-actions";
 import {
   Save,
   Image as ImageIcon,
@@ -140,6 +140,16 @@ export default function FrontendTab(props: any) {
       initialData.footerSloganAr ||
       initialData.footer_slogan_ar ||
       "توصيل سريع داخل دسوق • طعم أسدي أصلي",
+    promoStripEnabled: initialData.promo_enabled !== undefined ? String(initialData.promo_enabled) !== "false" : true,
+    promoStripText: initialData.promo_text_ar || "عرض خاص: اطلب وجبة الأسد العائلية واحصل على لتر كولا هدية مجاناً",
+    promoStripBtn: (() => {
+      try {
+        const p = typeof initialData.promo === "string" ? JSON.parse(initialData.promo) : initialData.promo;
+        return p?.btnTextAr || "اطلب العرض الآن";
+      } catch {
+        return "اطلب العرض الآن";
+      }
+    })(),
     socialFacebookUrl: initialData.socialFacebookUrl || "",
     socialInstagramUrl: initialData.socialInstagramUrl || "",
     socialTiktokUrl: initialData.socialTiktokUrl || "",
@@ -205,8 +215,10 @@ export default function FrontendTab(props: any) {
     setErrorMsg(null);
 
     try {
+      const { promoStripEnabled, promoStripText, promoStripBtn, ...rest } = form;
+      await savePromoAction({ enabled: promoStripEnabled, textAr: promoStripText, btnTextAr: promoStripBtn });
       const payload = {
-        ...form,
+        ...rest,
         marquee_text_ar: form.marqueeTextAr,
         marqueeEnabled: form.marqueeEnabled ? "true" : "false",
         heroSlides: slides,
@@ -269,6 +281,41 @@ export default function FrontendTab(props: any) {
           <span>{errorMsg}</span>
         </div>
       )}
+
+      {/* كارت العرض المؤقت */}
+      <div className="glass space-y-4 rounded-[2rem] p-6 md:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+          <h3 className="text-base font-extrabold">كارت العرض المؤقت (تحت بيانات الفرع)</h3>
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-bold">
+            <input
+              type="checkbox"
+              checked={form.promoStripEnabled}
+              onChange={(e) => setForm({ ...form, promoStripEnabled: e.target.checked })}
+              className="size-4 accent-[#ff6a00]"
+            />
+            إظهار العرض
+          </label>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_14rem]">
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink-2">نص العرض:</label>
+            <input
+              value={form.promoStripText}
+              onChange={(e) => setForm({ ...form, promoStripText: e.target.value })}
+              placeholder="مثال: اطلب وجبة عائلية واحصل على لتر كولا هدية"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-bold text-ink-2">نص الزرار:</label>
+            <input
+              value={form.promoStripBtn}
+              onChange={(e) => setForm({ ...form, promoStripBtn: e.target.value })}
+              className={inputClass}
+            />
+          </div>
+        </div>
+      </div>
 
       {/* الشريط المتحرك أعلى الصفحة */}
       <div className="glass space-y-4 rounded-[2rem] p-6 md:p-8">

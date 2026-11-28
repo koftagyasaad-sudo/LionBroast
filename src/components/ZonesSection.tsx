@@ -10,9 +10,10 @@ interface ZonesSectionProps {
   zones?: any[];
   deliveryZones?: any[];
   settings?: any;
+  expanded?: boolean;
 }
 
-export default function ZonesSection({ zones, deliveryZones, settings }: ZonesSectionProps) {
+export default function ZonesSection({ zones, deliveryZones, settings, expanded = false }: ZonesSectionProps) {
   const rawList =
     (zones && zones.length > 0 ? zones : null) ||
     (deliveryZones && deliveryZones.length > 0 ? deliveryZones : null) ||
@@ -26,7 +27,7 @@ export default function ZonesSection({ zones, deliveryZones, settings }: ZonesSe
   ];
 
   const list = rawList && rawList.length > 0 ? rawList : defaultZones;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(expanded);
   // collapsed: only the first row (1 card on phones, 2 on tablets, 4 on desktop)
   const hiddenWhenClosed = (idx: number) => (open ? "" : idx === 0 ? "" : idx === 1 ? "hidden sm:block" : idx < 4 ? "hidden lg:block" : "hidden");
 
@@ -88,10 +89,7 @@ export default function ZonesSection({ zones, deliveryZones, settings }: ZonesSe
 
         <Reveal>
           <div className="glass flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-full px-6 py-4 text-center text-xs font-semibold text-ink-2">
-            <span className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-emerald-600" strokeWidth={1.9} />
-              تغليف حراري للحفاظ على قرمشة وسخونة البروست
-            </span>
+            
             <span>
               للطلب الفوري:{" "}
               <strong className="font-extrabold text-brand-700 dark:text-brand-300" dir="ltr">
