@@ -8,7 +8,7 @@ import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
 
 export default function Footer({ frontend, settings }: { frontend?: any; settings?: any }) {
   const data = frontend || settings || {};
-  const logoUrl = data.logoUrl || data.logo_url || "/img/icon-512.png";
+  const logoUrl = data.logoUrl || data.logo_url || "/img/logo-sm.webp";
   const brandName = stripEmoji(data.brandNameAr || data.brand_name_ar || "بروست الأسد");
   const address = stripEmoji(
     data.addressAr || data.address_ar || "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية",

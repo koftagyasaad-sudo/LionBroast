@@ -30,6 +30,8 @@ const orderSchema = z.object({
   customerName: z.string().trim().min(2, "الاسم مطلوب").max(80),
   customerPhone: phoneSchema,
   address: z.string().trim().min(5, "العنوان مطلوب").max(300),
+  orderType: z.enum(["delivery", "takeaway", "dinein"]).default("delivery"),
+  paymentMethod: z.enum(["cash", "wallet", "instapay"]).default("cash"),
   deliveryZoneId: z.string().trim().max(80).optional().nullable(),
   notes: z.string().trim().max(500).optional().default(""),
   items: z
@@ -65,6 +67,8 @@ export interface OrderInputPayload {
   addressDetails?: string;
   deliveryZoneId?: string | number;
   notes?: string;
+  orderType?: string;
+  paymentMethod?: string;
   items?: OrderInputItemPayload[];
 }
 
@@ -89,6 +93,8 @@ export async function submitOrderAction(payload: OrderInputPayload) {
       address: payload?.address ?? payload?.addressDetails,
       deliveryZoneId: payload?.deliveryZoneId != null ? String(payload.deliveryZoneId) : null,
       notes: payload?.notes ?? "",
+      orderType: payload?.orderType || "delivery",
+      paymentMethod: payload?.paymentMethod || "cash",
       items: Array.isArray(payload?.items)
         ? payload.items.map((i) => ({
             id: String(i?.menuItemId ?? i?.id ?? ""),
@@ -139,7 +145,7 @@ export async function submitOrderAction(payload: OrderInputPayload) {
 
     let deliveryFee = 0;
     let zoneId: string | null = null;
-    if (data.deliveryZoneId) {
+    if (data.orderType === "delivery" && data.deliveryZoneId) {
       const zone = await getDeliveryZoneById(data.deliveryZoneId);
       if (!zone) return { ok: false, success: false, error: "منطقة التوصيل غير صحيحة." };
       zoneId = zone.id;
@@ -169,6 +175,8 @@ export async function submitOrderAction(payload: OrderInputPayload) {
       deliveryFee,
       totalAmount,
       notes: data.notes,
+      orderType: data.orderType,
+      paymentMethod: data.paymentMethod,
       items: lines,
     });
 

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import IntroLoader from "@/components/IntroLoader";
 import ClientBoot from "@/components/ClientBoot";
 import Toaster from "@/components/Toaster";
 import ScrollProgress from "@/components/motion/ScrollProgress";
@@ -41,7 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var s=JSON.parse(localStorage.getItem('broast-asad-store')||'{}');if(s&&s.state&&s.state.theme==='dark'){document.documentElement.classList.add('dark')}}catch(e){}",
+              "try{if(sessionStorage.getItem('intro-seen'))document.documentElement.classList.add('no-intro')}catch(e){}try{var s=JSON.parse(localStorage.getItem('broast-asad-store')||'{}');if(s&&s.state&&s.state.theme==='dark'){document.documentElement.classList.add('dark')}}catch(e){}",
           }}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="bg-bg font-sans text-ink antialiased">
+        <IntroLoader />
         <SiteBackground />
         <ClientBoot />
         <ScrollProgress />

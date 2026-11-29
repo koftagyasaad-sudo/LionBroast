@@ -442,3 +442,22 @@ body {
     -webkit-backdrop-filter: blur(10px) saturate(1.4);
   }
 }
+
+/* ---------- Intro loader: food falls into the outlined lion, then it turns solid ---------- */
+#intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--color-bg,#FFF9F2);animation:intro-out .4s ease 2.05s forwards;pointer-events:none}
+html.dark #intro{background:#120B06}
+html.no-intro #intro{display:none}
+.intro-stage{display:flex;flex-direction:column;align-items:center;gap:14px}
+.intro-logo{position:relative;width:min(58vw,260px);aspect-ratio:305/320}
+.intro-logo img{position:absolute}
+.intro-outline,.intro-fill{inset:0;width:100%;height:100%}
+.intro-outline{opacity:.95}
+.intro-fill{opacity:0;animation:intro-fill .45s ease 1.3s forwards}
+.intro-bit{width:21%;height:auto;transform:translate(-50%,-50%) translateY(-110vh) rotate(var(--r0));opacity:0;will-change:transform;animation:intro-drop .55s cubic-bezier(.3,1.35,.5,1) var(--d,0s) forwards,intro-bit-out .3s ease 1.3s forwards}
+.intro-word{font-weight:800;font-size:1.35rem;color:#FF6B00;opacity:0;letter-spacing:.02em;animation:intro-word .4s ease 1.45s forwards}
+@keyframes intro-drop{0%{opacity:1;transform:translate(-50%,-50%) translateY(-110vh) rotate(var(--r0))}100%{opacity:1;transform:translate(-50%,-50%) translateY(0) rotate(var(--r))}}
+@keyframes intro-bit-out{to{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(var(--r))}}
+@keyframes intro-fill{0%{opacity:0;transform:scale(.94)}60%{transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+@keyframes intro-word{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes intro-out{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#intro{display:none}}

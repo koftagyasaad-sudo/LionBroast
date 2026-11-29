@@ -12,6 +12,8 @@ import { WHATSAPP_NUMBER } from "@/lib/constants";
 import StaffAccessCard from "@/components/admin/StaffAccessCard";
 
 const STATUSES = ["ALL", "PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "DELIVERED", "CANCELLED"] as const;
+const ORDER_TYPE_AR: Record<string, string> = { delivery: "دليفري", takeaway: "تيك أواي", dinein: "حجز ترابيزة في الصالة" };
+const PAY_AR: Record<string, string> = { cash: "كاش", wallet: "محفظة إلكترونية", instapay: "انستا باي" };
 const STATUS_AR: Record<string, string> = {
   ALL: "الكل",
   PENDING: "تم الاستلام",
@@ -150,6 +152,10 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                       </div>
                       <div className="rounded-2xl bg-ink/5 p-4 text-xs leading-relaxed">
                         <p className="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-ink-2/70">Delivery</p>
+                        <p className="mb-2 flex flex-wrap gap-1.5 text-[11px] font-extrabold">
+                          <span className="rounded-full bg-brand-500/20 px-2.5 py-1 text-brand-300">{ORDER_TYPE_AR[o.orderType ?? "delivery"] ?? "دليفري"}</span>
+                          <span className="rounded-full bg-ink/10 px-2.5 py-1">{PAY_AR[o.paymentMethod ?? "cash"] ?? "كاش"}</span>
+                        </p>
                         <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-3.5 shrink-0 text-brand-400" /> {o.address}</p>
                         {o.secondaryPhone && <p className="mt-1 text-ink-2/70" dir="ltr">Alt: {o.secondaryPhone}</p>}
                         {o.notes && <p className="mt-2 rounded-lg bg-cheese-400/10 px-2.5 py-1.5 text-cheese-300">ملاحظات: {o.notes}</p>}

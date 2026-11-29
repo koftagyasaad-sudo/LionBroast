@@ -204,6 +204,8 @@ export interface NewOrderInput {
   deliveryFee: number;
   totalAmount: number;
   notes?: string;
+  orderType?: string;
+  paymentMethod?: string;
   items: { itemId?: string | null; nameAr: string; price: number; quantity: number }[];
 }
 
@@ -223,6 +225,8 @@ export async function createOrder(input: NewOrderInput) {
         totalAmount: input.totalAmount,
         status: "pending",
         notes: input.notes || "",
+        orderType: input.orderType || "delivery",
+        paymentMethod: input.paymentMethod || "cash",
       })
       .returning();
 
@@ -309,7 +313,7 @@ export async function getFrontendSettings() {
     return {
       brandNameAr: map.brand_name_ar || map.brandNameAr || "بروست الأسد",
       brandNameEn: map.brand_name_en || map.brandNameEn || "Broast El-Assad",
-      logoUrl: map.logo_url || map.logoUrl || "/img/icon-512.png",
+      logoUrl: map.logo_url || map.logoUrl || "/img/logo-sm.webp",
       heroSlides: map.hero_slides || map.heroSlides || null,
       heroImage1: map.hero_image_1 || map.heroImage1 || "",
       heroImage2: map.hero_image_2 || map.heroImage2 || "",

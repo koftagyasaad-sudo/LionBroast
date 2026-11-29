@@ -45,7 +45,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
   const openOnboarding = useApp((s) => s.openOnboarding);
 
   const storeData = frontend || settings || {};
-  const logoUrl = storeData.logoUrl || storeData.logo_url || "/img/icon-512.png";
+  const logoUrl = storeData.logoUrl || storeData.logo_url || "/img/logo-sm.webp";
   const brandName = stripEmoji(storeData.brandNameAr || storeData.brand_name_ar || "بروست الأسد");
 
   useEffect(() => {

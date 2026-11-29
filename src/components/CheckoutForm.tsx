@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BadgeCheck, Bike, CheckCircle2, Drumstick, MapPin, MessageCircle, ShoppingBag } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Banknote, Bike, CheckCircle2, Drumstick, MapPin, MessageCircle, ShoppingBag, Smartphone, Store, UtensilsCrossed, Wallet } from "lucide-react";
 import { submitOrderAction } from "@/app/actions";
 import { cartCount, cartSubtotal, useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
@@ -20,6 +20,20 @@ interface Done {
 
 const input =
   "w-full rounded-2xl border border-line bg-surface/80 px-4 py-3 text-sm font-semibold outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 placeholder:text-ink-2/60";
+type OrderType = "delivery" | "takeaway" | "dinein";
+type Pay = "cash" | "wallet" | "instapay";
+const TYPES: { id: OrderType; label: string; hint: string; Icon: typeof Bike }[] = [
+  { id: "delivery", label: "دليفري", hint: "لحد باب البيت", Icon: Bike },
+  { id: "takeaway", label: "تيك أواي", hint: "تستلم من الفرع", Icon: Store },
+  { id: "dinein", label: "حجز ترابيزة", hint: "تاكل في الصالة", Icon: UtensilsCrossed },
+];
+const PAYS: { id: Pay; label: string; Icon: typeof Bike }[] = [
+  { id: "cash", label: "كاش", Icon: Banknote },
+  { id: "wallet", label: "محفظة", Icon: Wallet },
+  { id: "instapay", label: "انستا باي", Icon: Smartphone },
+];
+const TYPE_AR: Record<OrderType, string> = { delivery: "دليفري", takeaway: "تيك أواي (استلام من الفرع)", dinein: "حجز ترابيزة في الصالة" };
+const PAY_AR: Record<Pay, string> = { cash: "كاش", wallet: "محفظة إلكترونية", instapay: "انستا باي" };
 const err = "mt-1 text-[11px] font-bold text-red-500";
 
 export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; whatsapp: string }) {
@@ -32,6 +46,10 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
   const pushToast = useApp((s) => s.pushToast);
 
   const [form, setForm] = useState({ name: "", phone: "", zoneId: "", address: "", notes: "" });
+  const [orderType, setOrderType] = useState<OrderType>("delivery");
+  const [pay, setPay] = useState<Pay>("cash");
+  const [people, setPeople] = useState("2");
+  const [when, setWhen] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState("");
@@ -56,8 +74,9 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
   const items = mounted ? cart : [];
   const subtotal = cartSubtotal(items);
   const zone = useMemo(() => zones.find((z) => z.id === form.zoneId), [zones, form.zoneId]);
-  const fee = zone ? Number(zone.fee ?? zone.price ?? 0) : 0;
-  const outOfRange = form.zoneId === OUT_OF_RANGE;
+  const isDelivery = orderType === "delivery";
+  const fee = isDelivery && zone ? Number(zone.fee ?? zone.price ?? 0) : 0;
+  const outOfRange = isDelivery && form.zoneId === OUT_OF_RANGE;
 
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -66,8 +85,15 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
     const e: Record<string, string> = {};
     if (form.name.trim().length < 2) e.name = "اكتب اسمك";
     if (!isEgyptMobile(form.phone)) e.phone = "رقم موبايل مصري صحيح (مثال 01012345678)";
-    if (!form.zoneId) e.zoneId = "اختار منطقة التوصيل";
-    if (form.address.trim().length < 5) e.address = "اكتب العنوان بالتفصيل";
+    if (isDelivery) {
+      if (!form.zoneId) e.zoneId = "اختار منطقة التوصيل";
+      if (form.address.trim().length < 5) e.address = "اكتب العنوان بالتفصيل";
+    }
+    if (orderType === "dinein") {
+      const n = Number(people);
+      if (!Number.isInteger(n) || n < 1 || n > 30) e.people = "عدد الأفراد من 1 لـ 30";
+      if (when.trim().length < 2) e.when = "اكتب الميعاد (مثال: الليلة 9 مساءً)";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -77,12 +103,20 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
     if (busy || items.length === 0 || !validate()) return;
     setBusy(true);
     setServerError("");
+    const addressText =
+      orderType === "delivery"
+        ? form.address.trim()
+        : orderType === "takeaway"
+          ? "استلام من الفرع (تيك أواي)"
+          : `حجز ترابيزة في الصالة · ${Number(people)} أفراد · الميعاد: ${when.trim()}`;
     try {
       const res = await submitOrderAction({
+        orderType,
+        paymentMethod: pay,
         customerName: form.name.trim(),
         customerPhone: normalizeEgyptPhone(form.phone),
-        address: form.address.trim(),
-        deliveryZoneId: zone ? zone.id : undefined,
+        address: addressText,
+        deliveryZoneId: isDelivery && zone ? zone.id : undefined,
         notes: form.notes.trim(),
         items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", quantity: i.qty })),
       });
@@ -96,8 +130,10 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         `رقم الطلب: ${res.orderNumber}`,
         `الاسم: ${form.name.trim()}`,
         `الموبايل: ${normalizeEgyptPhone(form.phone)}`,
-        `المنطقة: ${zone ? stripEmoji(zone.nameAr) : "خارج المناطق (يُحدد بعد المراجعة)"}`,
-        `العنوان: ${form.address.trim()}`,
+        `نوع الطلب: ${TYPE_AR[orderType]}`,
+        `الدفع: ${PAY_AR[pay]}`,
+        isDelivery ? `المنطقة: ${zone ? stripEmoji(zone.nameAr) : "خارج المناطق (يُحدد بعد المراجعة)"}` : "",
+        `${isDelivery ? "العنوان" : "التفاصيل"}: ${addressText}`,
         lines,
         `الإجمالي: ${res.totalAmount} ج.م`,
         form.notes.trim() ? `ملاحظات: ${form.notes.trim()}` : "",
@@ -187,7 +223,49 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
       <div className="glass-strong space-y-5 rounded-[2rem] p-6 md:p-8">
         <div>
           <h1 className="heading text-2xl md:text-3xl">إتمام الطلب</h1>
-          <p className="mt-1 text-xs text-ink-2">املا بياناتك والدفع كاش عند الاستلام.</p>
+          <p className="mt-1 text-xs text-ink-2">اختار نوع الطلب وطريقة الدفع وكمّل بياناتك.</p>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-bold text-ink-2">نوع الطلب</label>
+          <div className="grid grid-cols-3 gap-2">
+            {TYPES.map(({ id, label, hint, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setOrderType(id)}
+                aria-pressed={orderType === id}
+                className={`rounded-2xl border p-3 text-center transition ${orderType === id ? "border-brand-500 bg-brand-500/10 ring-4 ring-brand-500/10" : "border-line bg-surface/70"}`}
+              >
+                <Icon className={`mx-auto size-5 ${orderType === id ? "text-brand-600" : "text-ink-2"}`} strokeWidth={1.8} />
+                <div className="mt-1.5 text-sm font-extrabold">{label}</div>
+                <div className="text-[10px] text-ink-2">{hint}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-bold text-ink-2">طريقة الدفع</label>
+          <div className="grid grid-cols-3 gap-2">
+            {PAYS.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPay(id)}
+                aria-pressed={pay === id}
+                className={`flex items-center justify-center gap-1.5 rounded-2xl border px-2 py-3 text-sm font-extrabold transition ${pay === id ? "border-brand-500 bg-brand-500/10 text-brand-700 ring-4 ring-brand-500/10" : "border-line bg-surface/70"}`}
+              >
+                <Icon className="size-4" strokeWidth={1.9} />
+                {label}
+              </button>
+            ))}
+          </div>
+          {pay !== "cash" && (
+            <p className="mt-2 text-[11px] font-semibold text-ink-2">
+              هنبعتلك بيانات التحويل على واتساب بعد التأكيد، وابعت لينا صورة التحويل.
+            </p>
+          )}
         </div>
 
         <div>
@@ -210,6 +288,8 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
           {errors.phone && <p className={err}>{errors.phone}</p>}
         </div>
 
+        {isDelivery && (
+          <>
         <div>
           <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink-2">
             <Bike className="size-3.5 text-brand-600" strokeWidth={1.9} />
@@ -235,6 +315,28 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
           <textarea className={`${input} min-h-24 resize-none`} value={form.address} onChange={set("address")} placeholder="الشارع، رقم العمارة، الدور، أقرب علامة" />
           {errors.address && <p className={err}>{errors.address}</p>}
         </div>
+
+          </>
+        )}
+
+        {orderType === "takeaway" && (
+          <p className="rounded-2xl bg-brand-500/10 p-3 text-xs font-bold text-brand-700">هتستلم طلبك من الفرع، ومفيش رسوم توصيل.</p>
+        )}
+
+        {orderType === "dinein" && (
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-ink-2">عدد الأفراد</label>
+              <input className={input} value={people} onChange={(e) => setPeople(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" dir="ltr" />
+              {errors.people && <p className={err}>{errors.people}</p>}
+            </div>
+            <div>
+              <label className="mb-1.5 block text-xs font-bold text-ink-2">الميعاد</label>
+              <input className={input} value={when} onChange={(e) => setWhen(e.target.value)} placeholder="الليلة 9 مساءً" maxLength={40} />
+              {errors.when && <p className={err}>{errors.when}</p>}
+            </div>
+          </div>
+        )}
 
         <div>
           <label className="mb-1.5 block text-xs font-bold text-ink-2">ملاحظات (اختياري)</label>
@@ -270,7 +372,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
           </div>
           <div className="flex justify-between text-ink-2">
             <span>التوصيل</span>
-            <span className="font-bold text-ink">{outOfRange ? "يُحدد بعد المراجعة" : zone ? `${fee} ج.م` : "—"}</span>
+            <span className="font-bold text-ink">{!isDelivery ? "بدون" : outOfRange ? "يُحدد بعد المراجعة" : zone ? `${fee} ج.م` : "—"}</span>
           </div>
           <div className="flex justify-between border-t border-line pt-3 text-base font-extrabold">
             <span>الإجمالي</span>

@@ -171,6 +171,8 @@ export async function adminGetAllAction() {
       totalAmount: o.totalAmount,
       status: String(o.status || "pending").toUpperCase(),
       notes: o.notes,
+      orderType: o.orderType || "delivery",
+      paymentMethod: o.paymentMethod || "cash",
       createdAt: (o.createdAt ?? new Date()).toISOString(),
       updatedAt: (o.createdAt ?? new Date()).toISOString(),
     }));

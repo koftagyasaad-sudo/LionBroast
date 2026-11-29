@@ -5,6 +5,7 @@ import { ArrowLeft, Drumstick, Flame, Plus } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { toCartItem } from "@/lib/cart";
 import { stripEmoji } from "@/lib/text";
+import { parseSizes } from "@/lib/sizes";
 import SectionHead from "@/components/SectionHead";
 import Reveal from "@/components/motion/Reveal";
 import Tilt from "@/components/motion/Tilt";
@@ -17,7 +18,7 @@ interface BestSellersProps {
 
 export default function BestSellers({ categories = [], items = [], data = [] }: BestSellersProps) {
   const addItem = useApp((s) => s.addItem);
-  const setCartOpen = useApp((s) => s.setCartOpen);
+  const pushToast = useApp((s) => s.pushToast);
 
   const safeCats = Array.isArray(categories) ? categories : [];
   const safeItems =
@@ -31,8 +32,15 @@ export default function BestSellers({ categories = [], items = [], data = [] }: 
   if (displayItems.length === 0) return null;
 
   const handleAdd = (item: any) => {
-    addItem(toCartItem(item), 1);
-    setCartOpen(true);
+    const sizes = parseSizes(item.sizes);
+    const first = sizes[0];
+    addItem(
+      first
+        ? toCartItem(item, { unitPrice: first.price, sizeId: first.name, sizeLabel: first.name })
+        : toCartItem(item),
+      1,
+    );
+    pushToast({ title: `تمت إضافة ${stripEmoji(item.nameAr || item.name || "الوجبة")} للسلة`, tone: "ok" });
   };
 
   return (
@@ -54,7 +62,8 @@ export default function BestSellers({ categories = [], items = [], data = [] }: 
           {displayItems.map((item, idx) => {
             const name = stripEmoji(item.nameAr || item.name || "وجبة بروست");
             const desc = stripEmoji(item.descriptionAr || item.description || "");
-            const price = Number(item.price || 0);
+            const itemSizes = parseSizes(item.sizes);
+            const price = Number(itemSizes[0]?.price ?? item.price ?? 0);
             const img = item.imageUrl || item.image || "";
 
             return (
