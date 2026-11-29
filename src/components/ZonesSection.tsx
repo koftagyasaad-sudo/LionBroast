@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Bike, ChevronDown, Clock, MapPin, ShieldCheck } from "lucide-react";
+import { Bike, ChevronDown, Clock, MapPin, MessageCircle } from "lucide-react";
 import SectionHead from "@/components/SectionHead";
 import Reveal from "@/components/motion/Reveal";
 import { stripEmoji } from "@/lib/text";
+import { pinDessouk } from "@/lib/zones-list";
+import { waLink } from "@/lib/utils";
+import { WHATSAPP_NUMBER } from "@/lib/constants";
 
 interface ZonesSectionProps {
   zones?: any[];
@@ -26,10 +29,10 @@ export default function ZonesSection({ zones, deliveryZones, settings, expanded 
     { nameAr: "طريق فوة والقرى المجاورة", deliveryFee: 25, estimatedMinutes: "35-45 دقيقة" },
   ];
 
-  const list = rawList && rawList.length > 0 ? rawList : defaultZones;
+  const list = pinDessouk(rawList && rawList.length > 0 ? rawList : defaultZones);
   const [open, setOpen] = useState(expanded);
-  // collapsed: only the first row (1 card on phones, 2 on tablets, 4 on desktop)
-  const hiddenWhenClosed = (idx: number) => (open ? "" : idx === 0 ? "" : idx === 1 ? "hidden sm:block" : idx < 4 ? "hidden lg:block" : "hidden");
+  const [other, setOther] = useState("");
+  const wa = String(settings?.whatsapp || "") || WHATSAPP_NUMBER;
 
   return (
     <section id="zones" className="px-3 py-12 md:px-6" dir="rtl">
@@ -47,55 +50,65 @@ export default function ZonesSection({ zones, deliveryZones, settings, expanded 
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="glass-strong mx-auto max-w-2xl overflow-hidden rounded-[1.75rem]">
           {list.map((z: any, idx: number) => {
             const fee = Number(z.deliveryFee || z.fee || 0);
             const name = stripEmoji(z.nameAr || z.name || "منطقة دسوق");
             const time = stripEmoji(z.estimatedMinutes || z.time || "25-35 دقيقة");
-
+            const typeof_time = typeof z.estimatedMinutes === "number" ? `${z.estimatedMinutes} دقيقة` : time;
+            if (!open && idx > 0) return null;
             return (
-              <Reveal key={z.id ?? idx} delay={Math.min(idx, 8) * 0.06} className={hiddenWhenClosed(idx)}>
-                <div className="glass card-lift group flex h-full flex-col justify-between rounded-[1.75rem] p-5">
-                  <div className="space-y-3">
-                    <span className="icon-tile transition group-hover:scale-110">
-                      <MapPin className="size-[18px]" strokeWidth={1.75} />
-                    </span>
-                    <h3 className="text-sm font-extrabold leading-snug">{name}</h3>
-                  </div>
-                  <div className="mt-5 flex items-center justify-between border-t border-line pt-4">
-                    <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-2">
-                      <Clock className="size-3.5 text-brand-600" strokeWidth={1.9} />
-                      {time}
-                    </span>
-                    <span className="flex items-baseline gap-1">
-                      <span className="text-lg font-extrabold text-brand-600">{fee}</span>
-                      <span className="text-[10px] font-semibold text-ink-2">ج.م</span>
-                    </span>
+              <div key={z.id ?? idx} className={`flex items-center gap-3 px-4 py-3.5 text-sm ${idx > 0 ? "border-t border-line" : ""} ${idx === 0 ? "bg-brand-500/8" : ""}`}>
+                <span className="icon-tile !size-9 shrink-0">
+                  <MapPin className="size-4" strokeWidth={1.8} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-extrabold">{name}</div>
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-ink-2">
+                    <Clock className="size-3 text-brand-600" strokeWidth={1.9} />
+                    {typeof_time}
                   </div>
                 </div>
-              </Reveal>
+                <span className="flex items-baseline gap-1">
+                  <span className="text-lg font-extrabold text-brand-600">{fee}</span>
+                  <span className="text-[10px] font-semibold text-ink-2">ج.م</span>
+                </span>
+              </div>
             );
           })}
-        </div>
-
-        {list.length > 1 && (
-          <div className="flex justify-center">
-            <button onClick={() => setOpen((v) => !v)} className="btn btn-glass btn-md">
-              {open ? "عرض أقل" : `عرض المزيد (${list.length} منطقة)`}
+          {list.length > 1 && (
+            <button
+              onClick={() => setOpen((v) => !v)}
+              className="flex w-full items-center justify-center gap-1.5 border-t border-line bg-surface/60 px-4 py-3 text-xs font-extrabold text-brand-700 transition hover:bg-brand-500/10"
+            >
+              {open ? "إخفاء باقي المناطق" : `باقي المناطق (${list.length - 1})`}
               <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} strokeWidth={2} />
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         <Reveal>
-          <div className="glass flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-full px-6 py-4 text-center text-xs font-semibold text-ink-2">
-            
-            <span>
-              للطلب الفوري:{" "}
-              <strong className="font-extrabold text-brand-700 dark:text-brand-300" dir="ltr">
-                {settings?.hotline || "0248813666"}
-              </strong>
-            </span>
+          <div className="glass mx-auto max-w-2xl space-y-3 rounded-[1.75rem] p-5">
+            <p className="text-sm font-extrabold">منطقتك مش موجودة؟</p>
+            <p className="text-xs text-ink-2">اكتب اسم منطقتك وابعتها لينا على واتساب، وهنرد عليك بسعر التوصيل.</p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                value={other}
+                onChange={(e) => setOther(e.target.value)}
+                maxLength={80}
+                placeholder="اسم منطقتك"
+                className="min-w-0 flex-1 rounded-2xl border border-line bg-surface/80 px-4 py-3 text-sm font-semibold outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
+              />
+              <a
+                href={waLink(wa, `مرحباً بروست الأسد، منطقتي مش في قائمة التوصيل: ${other.trim() || "(اكتب منطقتك)"}\nممكن تعرفوني سعر التوصيل؟`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary btn-md"
+              >
+                <MessageCircle className="size-4" strokeWidth={1.9} />
+                ابعت على واتساب
+              </a>
+            </div>
           </div>
         </Reveal>
       </div>

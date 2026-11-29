@@ -1,5 +1,6 @@
 /** Official delivery price list (name, fee in EGP). Source: the printed price list. */
 export const OFFICIAL_ZONES: { nameAr: string; fee: number }[] = [
+  { nameAr: "داخل دسوق", fee: 30 },
   { nameAr: "الصالحية", fee: 30 },
   { nameAr: "أرض المعلمين", fee: 30 },
   { nameAr: "الكوبري العلوي", fee: 40 },
@@ -43,4 +44,10 @@ export function etaLabel(fee: number): string {
   if (fee <= 50) return "20-30 دقيقة";
   if (fee <= 100) return "30-45 دقيقة";
   return "45-60 دقيقة";
+}
+
+/** Puts the "داخل دسوق" zone (if any) first and keeps the rest in their original order. */
+export function pinDessouk<T extends { nameAr?: string; name?: string }>(list: T[]): T[] {
+  const isIn = (z: T) => String(z.nameAr ?? z.name ?? "").includes("داخل دسوق");
+  return [...list.filter(isIn), ...list.filter((z) => !isIn(z))];
 }

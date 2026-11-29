@@ -126,12 +126,24 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
   const [q, setQ] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const listTop = useRef<HTMLDivElement>(null);
+  const pillsRef = useRef<HTMLDivElement>(null);
 
   // /menu?c=<id> opens that section directly
   useEffect(() => {
     const c = params?.get("c");
     if (c && categories.some((x: any) => String(x.id) === c)) setActiveCat(c);
   }, [params, categories]);
+
+  // Arriving on /menu lands on the category pills + items (not the page title).
+  useEffect(() => {
+    const go = () => pillsRef.current?.scrollIntoView({ block: "start" });
+    const t1 = setTimeout(go, 60);
+    const t2 = setTimeout(go, 500);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
 
   const cats = useMemo(
     () =>
@@ -182,25 +194,20 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
         )}
       </div>
 
-      {/* category tiles */}
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
-        {[{ id: "all", nameAr: "الكل", items: allItems }, ...cats].map((c: any) => {
-          const Icon = c.id === "all" ? LayoutGrid : catIcon(`${c.nameAr} ${c.nameEn || ""}`);
+      {/* category pills (titles only) */}
+      <div ref={pillsRef} className="scroll-mt-24 flex flex-wrap justify-center gap-2">
+        {[{ id: "all", nameAr: "الكل" }, ...cats].map((c: any) => {
           const on = activeCat === c.id;
           return (
             <motion.button
               key={c.id}
               whileTap={{ scale: 0.95 }}
               onClick={() => pick(c.id)}
-              className={`relative flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[1.4rem] px-2 py-3.5 text-center transition ${
-                on ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_14px_30px_-12px_rgba(234,88,12,0.8)]" : "glass text-ink hover:-translate-y-0.5"
+              className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
+                on ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-8px_rgba(234,88,12,0.8)]" : "glass text-ink hover:-translate-y-0.5"
               }`}
             >
-              <span className={`grid size-10 place-items-center rounded-2xl ${on ? "bg-white/20" : "bg-brand-500/12 text-brand-600"}`}>
-                <Icon className="size-5" strokeWidth={1.8} />
-              </span>
-              <span className="line-clamp-1 text-[11px] font-extrabold md:text-xs">{c.nameAr}</span>
-              <span className={`text-[10px] font-bold ${on ? "text-white/80" : "text-ink-2"}`}>{c.items.length} صنف</span>
+              {c.nameAr}
             </motion.button>
           );
         })}

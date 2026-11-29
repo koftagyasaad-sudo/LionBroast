@@ -9,6 +9,7 @@ import { useMounted } from "@/lib/hooks";
 import { isEgyptMobile, normalizeEgyptPhone, waLink } from "@/lib/utils";
 import { OUT_OF_RANGE } from "@/lib/constants";
 import { stripEmoji } from "@/lib/text";
+import { pinDessouk } from "@/lib/zones-list";
 import type { ZoneDTO } from "@/lib/types";
 
 interface Done {
@@ -48,6 +49,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
   const [form, setForm] = useState({ name: "", phone: "", zoneId: "", address: "", notes: "" });
   const [orderType, setOrderType] = useState<OrderType>("delivery");
   const [pay, setPay] = useState<Pay>("cash");
+  const [otherArea, setOtherArea] = useState("");
   const [people, setPeople] = useState("2");
   const [when, setWhen] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -87,6 +89,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
     if (!isEgyptMobile(form.phone)) e.phone = "رقم موبايل مصري صحيح (مثال 01012345678)";
     if (isDelivery) {
       if (!form.zoneId) e.zoneId = "اختار منطقة التوصيل";
+      if (form.zoneId === OUT_OF_RANGE && otherArea.trim().length < 2) e.otherArea = "اكتب اسم منطقتك";
       if (form.address.trim().length < 5) e.address = "اكتب العنوان بالتفصيل";
     }
     if (orderType === "dinein") {
@@ -105,7 +108,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
     setServerError("");
     const addressText =
       orderType === "delivery"
-        ? form.address.trim()
+        ? (outOfRange ? `[منطقة: ${otherArea.trim()}] ` : "") + form.address.trim()
         : orderType === "takeaway"
           ? "استلام من الفرع (تيك أواي)"
           : `حجز ترابيزة في الصالة · ${Number(people)} أفراد · الميعاد: ${when.trim()}`;
@@ -132,7 +135,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         `الموبايل: ${normalizeEgyptPhone(form.phone)}`,
         `نوع الطلب: ${TYPE_AR[orderType]}`,
         `الدفع: ${PAY_AR[pay]}`,
-        isDelivery ? `المنطقة: ${zone ? stripEmoji(zone.nameAr) : "خارج المناطق (يُحدد بعد المراجعة)"}` : "",
+        isDelivery ? `المنطقة: ${zone ? stripEmoji(zone.nameAr) : `${otherArea.trim()} (خارج القائمة - برجاء تحديد سعر التوصيل)`}` : "",
         `${isDelivery ? "العنوان" : "التفاصيل"}: ${addressText}`,
         lines,
         `الإجمالي: ${res.totalAmount} ج.م`,
@@ -297,14 +300,21 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
           </label>
           <select className={input} value={form.zoneId} onChange={set("zoneId")}>
             <option value="">اختر المنطقة</option>
-            {zones.map((z) => (
+            {pinDessouk(zones).map((z) => (
               <option key={z.id} value={z.id}>
                 {stripEmoji(z.nameAr)} — {Number(z.fee ?? z.price ?? 0)} ج.م
               </option>
             ))}
-            <option value={OUT_OF_RANGE}>منطقة أخرى (يُحدد التوصيل بعد المراجعة)</option>
+            <option value={OUT_OF_RANGE}>منطقتي مش في القائمة (هنرد عليك بالسعر)</option>
           </select>
           {errors.zoneId && <p className={err}>{errors.zoneId}</p>}
+          {outOfRange && (
+            <div className="mt-2">
+              <input className={input} value={otherArea} onChange={(e) => setOtherArea(e.target.value)} placeholder="اكتب اسم منطقتك" maxLength={60} />
+              <p className="mt-1 text-[11px] font-semibold text-ink-2">هيوصلنا طلبك على واتساب ونرد عليك بسعر التوصيل.</p>
+              {errors.otherArea && <p className={err}>{errors.otherArea}</p>}
+            </div>
+          )}
         </div>
 
         <div>
