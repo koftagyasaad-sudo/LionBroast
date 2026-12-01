@@ -3,8 +3,9 @@
 import Link from "next/link";
 import BagIcon from "@/components/BagIcon";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BadgeCheck, Menu, Moon, Sun, UtensilsCrossed, X } from "lucide-react";
+import { BadgeCheck, Menu, Moon, Sun, UtensilsCrossed, X } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,7 @@ const LINKS = [
 
 export default function Header({ settings, frontend }: HeaderProps) {
   const mounted = useMounted();
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -65,7 +67,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
         animate={{ paddingTop: scrolled ? 6 : 10, paddingBottom: scrolled ? 6 : 10 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          "relative mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full px-3 md:px-4",
+          "relative mx-auto flex max-w-6xl items-center justify-between gap-2 rounded-full px-3 md:px-4",
           scrolled ? "glass-strong" : "glass",
         )}
       >
@@ -94,16 +96,34 @@ export default function Header({ settings, frontend }: HeaderProps) {
           ))}
         </nav>
 
-        {/* main actions, always in the middle */}
-        <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1 lg:static lg:translate-x-0">
-          <Link href="/menu" className="btn btn-glass btn-sm !h-9 !gap-1 !px-3 !text-[11px] sm:!h-10 sm:!px-4 sm:!text-[13px]">
-            <UtensilsCrossed className="hidden size-3.5 sm:block" strokeWidth={2} />
-            المنيو
-          </Link>
-          <Link href={count > 0 ? "/checkout" : "/menu"} className="btn btn-primary btn-sm !h-9 !gap-1 !px-3 !text-[11px] sm:!h-10 sm:!px-4 sm:!text-[13px]">
-            اطلب الآن
-            <ArrowLeft className="hidden size-3.5 sm:block" strokeWidth={2} />
-          </Link>
+        {/* Menu / Order: one segmented control blended into the bar */}
+        <div className="flex flex-1 justify-center lg:flex-none">
+          <div className="flex items-center rounded-full bg-brand-500/[0.08] p-1 ring-1 ring-brand-500/15">
+            <Link
+              href="/menu"
+              className={cn(
+                "flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] font-extrabold transition sm:px-4 sm:text-[13px]",
+                pathname?.startsWith("/menu") ? "bg-surface text-brand-700 shadow-sm" : "text-ink hover:text-brand-700",
+              )}
+            >
+              <UtensilsCrossed className="hidden size-3.5 text-brand-600 min-[400px]:block" strokeWidth={2} />
+              المنيو
+            </Link>
+            <span className="h-4 w-px bg-brand-500/25" />
+            <Link
+              href={count > 0 ? "/checkout" : "/menu"}
+              className={cn(
+                "relative flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] font-extrabold text-brand-700 transition hover:bg-surface/70 sm:px-4 sm:text-[13px]",
+                pathname?.startsWith("/checkout") && "bg-surface shadow-sm",
+              )}
+            >
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-500 opacity-60" />
+                <span className="relative inline-flex size-2 rounded-full bg-brand-500" />
+              </span>
+              اطلب الآن
+            </Link>
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -117,7 +137,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
 
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="icon-btn hidden sm:inline-flex"
+            className="icon-btn !size-8 sm:!size-10"
             aria-label="تبديل المظهر"
             title="تبديل المظهر"
           >
@@ -164,9 +184,9 @@ export default function Header({ settings, frontend }: HeaderProps) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.98 }}
             transition={{ duration: 0.25 }}
-            className="glass-strong mx-auto mt-2 max-w-6xl rounded-3xl p-2 lg:hidden"
+            className="mx-auto mt-2 max-w-6xl rounded-3xl border border-line bg-surface p-2 shadow-2xl lg:hidden"
           >
-            {[{ href: "/menu", label: "المنيو" }, ...LINKS].map((l) => (
+            {LINKS.map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -186,15 +206,12 @@ export default function Header({ settings, frontend }: HeaderProps) {
               <BadgeCheck className="size-4" strokeWidth={1.75} />
               بطاقة VIP
             </button>
-            <div className="mt-1 grid grid-cols-2 gap-2 border-t border-line p-2 sm:hidden">
-              <button onClick={() => setLang(lang === "ar" ? "en" : "ar")} className="rounded-2xl bg-ink/5 py-2.5 text-xs font-bold">
-                {lang === "ar" ? "English" : "عربي"}
-              </button>
-              <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="flex items-center justify-center gap-1.5 rounded-2xl bg-ink/5 py-2.5 text-xs font-bold">
-                {mounted && theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-                {mounted && theme === "dark" ? "فاتح" : "داكن"}
-              </button>
-            </div>
+            <button
+              onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+              className="block w-full rounded-2xl px-4 py-3 text-start text-sm font-semibold hover:bg-brand-500/10 sm:hidden"
+            >
+              {lang === "ar" ? "English" : "عربي"}
+            </button>
           </motion.nav>
         )}
       </AnimatePresence>
