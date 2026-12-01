@@ -68,9 +68,9 @@ export default function ItemDialog() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.image} alt={stripEmoji(item.nameAr)} className="size-full object-cover" />
               ) : (
-                <div className="grid size-full place-items-center bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700">
+                <div className="relative grid size-full place-items-center overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/img/lion-white.webp" alt="" className="h-[70%] object-contain opacity-95" />
+                  <img src="/img/lion-white.webp" alt="" className="pointer-events-none h-32 w-auto max-w-[60%] object-contain opacity-95" />
                 </div>
               )}
               <button onClick={close} className="icon-btn absolute start-4 top-4" aria-label="إغلاق">
