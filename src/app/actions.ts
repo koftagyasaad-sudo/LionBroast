@@ -39,6 +39,7 @@ const orderSchema = z.object({
       z.object({
         id: z.string().trim().min(1).max(80),
         size: z.string().trim().max(40).optional().default(""),
+        flavor: z.enum(["", "original", "spicy"]).optional().default(""),
         quantity: z.number().int().min(1).max(50),
       })
     )
@@ -55,6 +56,7 @@ export interface OrderInputItemPayload {
   menuItemId?: string | number;
   id?: string | number;
   size?: string | null;
+  flavor?: string | null;
   quantity?: number;
 }
 
@@ -99,6 +101,7 @@ export async function submitOrderAction(payload: OrderInputPayload) {
         ? payload.items.map((i) => ({
             id: String(i?.menuItemId ?? i?.id ?? ""),
             size: String(i?.size ?? ""),
+            flavor: (["original", "spicy"].includes(String(i?.flavor)) ? String(i?.flavor) : "") as "" | "original" | "spicy",
             quantity: Number(i?.quantity ?? 1),
           }))
         : [],
@@ -109,10 +112,10 @@ export async function submitOrderAction(payload: OrderInputPayload) {
     const data = parsed.data;
 
     // Merge duplicate lines (same item + same size), then price every line from the database.
-    const lineQty = new Map<string, { id: string; size: string; qty: number }>();
+    const lineQty = new Map<string, { id: string; size: string; flavor: string; qty: number }>();
     for (const it of data.items) {
-      const key = `${it.id}|${it.size}`;
-      const cur = lineQty.get(key) || { id: it.id, size: it.size, qty: 0 };
+      const key = `${it.id}|${it.size}|${it.flavor}`;
+      const cur = lineQty.get(key) || { id: it.id, size: it.size, flavor: it.flavor, qty: 0 };
       cur.qty = Math.min(50, cur.qty + it.quantity);
       lineQty.set(key, cur);
     }
@@ -139,6 +142,8 @@ export async function submitOrderAction(payload: OrderInputPayload) {
         price = chosen.price;
         nameAr = `${row.nameAr} (${chosen.name})`;
       }
+      if (l.flavor === "spicy") nameAr += " - سبايسي";
+      else if (l.flavor === "original") nameAr += " - عادي";
       lines.push({ itemId: row.id, nameAr, price, quantity: l.qty });
       subtotal += price * l.qty;
     }

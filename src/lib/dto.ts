@@ -1,6 +1,9 @@
 import { parseSizes } from "@/lib/sizes";
 import type { MenuItemDTO } from "@/lib/types";
 
+/** Drinks don't get the spicy / regular choice; everything else does. */
+const NO_SPICY = /كولا|cola|عصير|juice|مياه|water|بيبسي|pepsi|سفن|7up|صودا|soda|مشروب|drink|شاي|قهوة/i;
+
 /** Maps a menu_items DB row to the shape the storefront components use. */
 export function toItemDto(it: {
   id: string;
@@ -26,6 +29,7 @@ export function toItemDto(it: {
     price: it.price,
     image: it.imageUrl || undefined,
     sizes: parseSizes(it.sizes),
+    spicyOption: !NO_SPICY.test(`${it.nameAr} ${it.nameEn}`),
     badge: it.badge,
     sortOrder: it.sortOrder,
     isAvailable: Boolean(it.isAvailable),

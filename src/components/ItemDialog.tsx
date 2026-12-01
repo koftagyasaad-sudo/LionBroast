@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Drumstick, Flame, Minus, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
+import { Flame, Minus, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { toCartItem } from "@/lib/cart";
 import { stripEmoji } from "@/lib/text";
@@ -68,8 +68,9 @@ export default function ItemDialog() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.image} alt={stripEmoji(item.nameAr)} className="size-full object-cover" />
               ) : (
-                <div className="grid size-full place-items-center">
-                  <Drumstick className="size-14 text-brand-500/60" strokeWidth={1.25} />
+                <div className="grid size-full place-items-center bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/img/lion-white.webp" alt="" className="h-[70%] object-contain opacity-95" />
                 </div>
               )}
               <button onClick={close} className="icon-btn absolute start-4 top-4" aria-label="إغلاق">
@@ -108,7 +109,7 @@ export default function ItemDialog() {
 
               {item.spicyOption && (
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold text-ink-2">اختر النكهة</label>
+                  <label className="block text-xs font-bold text-ink-2">عادي ولا سبايسي؟</label>
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -118,7 +119,7 @@ export default function ItemDialog() {
                       }`}
                     >
                       <Sparkles className="size-4" strokeWidth={1.75} />
-                      أصلي
+                      عادي
                     </button>
                     <button
                       type="button"
@@ -128,7 +129,7 @@ export default function ItemDialog() {
                       }`}
                     >
                       <Flame className="size-4" strokeWidth={1.75} />
-                      حار
+                      سبايسي
                     </button>
                   </div>
                 </div>

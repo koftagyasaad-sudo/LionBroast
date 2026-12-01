@@ -20,6 +20,7 @@ interface BestSellersProps {
 
 export default function BestSellers({ categories = [], items = [], data = [], expanded = false }: BestSellersProps) {
   const [more, setMore] = useState(expanded);
+  const [spicy, setSpicy] = useState<Record<string, boolean>>({});
   const addItem = useApp((s) => s.addItem);
 
   const safeCats = Array.isArray(categories) ? categories : [];
@@ -38,8 +39,8 @@ export default function BestSellers({ categories = [], items = [], data = [], ex
     const first = sizes[0];
     addItem(
       first
-        ? toCartItem(item, { unitPrice: first.price, sizeId: first.name, sizeLabel: first.name })
-        : toCartItem(item),
+        ? toCartItem(item, { unitPrice: first.price, sizeId: first.name, sizeLabel: first.name, flavor: item.spicyOption ? (spicy[item.id] ? "spicy" : "original") : null })
+        : toCartItem(item, { flavor: item.spicyOption ? (spicy[item.id] ? "spicy" : "original") : null }),
       1,
     );
   };
@@ -95,6 +96,22 @@ export default function BestSellers({ categories = [], items = [], data = [], ex
                       <div className="px-2 pt-4">
                         <h3 className="text-base font-extrabold leading-snug">{name}</h3>
                         {desc && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-2">{desc}</p>}
+                        {item.spicyOption && (
+                          <div className="mt-3 inline-flex rounded-full bg-ink/5 p-1 text-[11px] font-extrabold">
+                            {[
+                              { v: false, label: "عادي" },
+                              { v: true, label: "سبايسي 🌶" },
+                            ].map((o) => (
+                              <button
+                                key={o.label}
+                                onClick={() => setSpicy((m) => ({ ...m, [item.id]: o.v }))}
+                                className={`rounded-full px-3 py-1 transition ${Boolean(spicy[item.id]) === o.v ? (o.v ? "bg-red-500 text-white" : "bg-brand-500 text-white") : "text-ink-2"}`}
+                              >
+                                {o.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
 

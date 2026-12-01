@@ -87,7 +87,7 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
                       <h4 className="truncate text-sm font-extrabold">{stripEmoji(it.nameAr)}</h4>
                       {(it.sizeLabel || it.flavor) && (
                         <p className="truncate text-[11px] text-ink-2">
-                          {[it.sizeLabel, it.flavor === "spicy" ? "حار" : it.flavor === "original" ? "أصلي" : null]
+                          {[it.sizeLabel, it.flavor === "spicy" ? "سبايسي" : it.flavor === "original" ? "عادي" : null]
                             .filter(Boolean)
                             .join(" · ")}
                         </p>

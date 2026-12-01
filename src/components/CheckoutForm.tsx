@@ -121,13 +121,15 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         address: addressText,
         deliveryZoneId: isDelivery && zone ? zone.id : undefined,
         notes: form.notes.trim(),
-        items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", quantity: i.qty })),
+        items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", flavor: i.flavor ?? "", quantity: i.qty })),
       });
       if (!res.ok || !res.orderNumber) {
         setServerError(res.error || "حصلت مشكلة. جرّب تاني.");
         return;
       }
-      const lines = items.map((i, n) => `${n + 1}. ${stripEmoji(i.nameAr)} × ${i.qty}`).join("\n");
+      const lines = items
+        .map((i, n) => `${n + 1}. ${stripEmoji(i.nameAr)}${i.sizeLabel ? ` (${i.sizeLabel})` : ""}${i.flavor === "spicy" ? " - سبايسي" : i.flavor === "original" ? " - عادي" : ""} × ${i.qty}`)
+        .join("\n");
       const waText = [
         `*طلب جديد - بروست الأسد*`,
         `رقم الطلب: ${res.orderNumber}`,
@@ -368,7 +370,9 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
                 )}
               </div>
               <span className="min-w-0 flex-1 truncate font-semibold">
-                {stripEmoji(i.nameAr)} <span className="text-ink-2">× {i.qty}</span>
+                {stripEmoji(i.nameAr)}
+                {i.flavor === "spicy" && <span className="ms-1 text-[10px] font-bold text-red-600">سبايسي</span>}
+                {i.flavor === "original" && <span className="ms-1 text-[10px] font-bold text-ink-2">عادي</span>} <span className="text-ink-2">× {i.qty}</span>
               </span>
               <span className="font-extrabold">{Math.round(i.unitPrice * i.qty * 100) / 100}</span>
             </div>
