@@ -182,10 +182,22 @@ export default function FrontendTab(props: any) {
     setErrorMsg(null);
     try {
       const isPoster = Boolean(slides[index]?.poster);
-      const base64 = isPoster ? await compressImage(file, 1600, 0.8) : await compressImage(file);
+      const base64 = isPoster ? await compressImage(file, 2000, 0.82) : await compressImage(file);
       handleSlideChange(index, "image", base64);
     } catch {
       setErrorMsg("فشل معالجة وضغط الصورة، يرجى اختيار ملف صالح.");
+    } finally {
+      setUploadingIdx(null);
+    }
+  };
+
+  const handleMobileUpload = async (index: number, file?: File | null) => {
+    if (!file) return;
+    setUploadingIdx(index);
+    try {
+      handleSlideChange(index, "mobileImage", await compressImage(file, 1100, 0.82));
+    } catch {
+      setErrorMsg("فشل معالجة صورة الموبايل.");
     } finally {
       setUploadingIdx(null);
     }
@@ -665,7 +677,12 @@ export default function FrontendTab(props: any) {
               </label>
               {slide.poster && (
                 <div className="rounded-xl bg-brand-500/10 p-3 text-[11px] font-bold leading-6 text-ink-2">
-                  المقاس المناسب: 1600×1000 بكسل. حط الحاجات المهمة في المنتصف لأن الأطراف بتتقص على الموبايل.
+                  صورة الكمبيوتر: 1980×900 بكسل (عرضية). صورة الموبايل: 1080×1285 بكسل (طولية تقريباً 4:5). ارفع الاتنين عشان كل جهاز يشوف تصميم مظبوط.
+                  <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-xl bg-ink/5 px-3 py-2 text-[11px] font-bold hover:bg-ink/10">
+                    <Upload className="size-3.5 text-brand-500" />
+                    <span>{slide.mobileImage ? "تغيير صورة الموبايل ✓" : "رفع صورة الموبايل"}</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => handleMobileUpload(idx, e.target.files?.[0])} />
+                  </label>
                   <input
                     type="text"
                     dir="ltr"

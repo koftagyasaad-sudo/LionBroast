@@ -57,8 +57,8 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
     <section className="relative pb-6 pt-20 md:px-6 md:pt-28" dir="rtl">
       <div className="mx-auto max-w-6xl">
         {/* wide window: the picture spans the full width, the text sits on top of it */}
-        <div className="relative h-[29rem] overflow-hidden sm:h-[32rem] md:glass-strong md:h-[33rem] md:rounded-[4rem] md:p-1.5">
-          <div className="relative size-full overflow-hidden md:rounded-[3.6rem]">
+        <div className={`relative h-[29rem] overflow-hidden sm:h-[32rem] md:glass-strong md:h-[33rem] md:rounded-[4rem] md:p-1.5 ${slide.poster && slide.mobileImage ? "max-md:!h-auto" : ""}`}>
+          <div className={`relative size-full overflow-hidden md:rounded-[3.6rem] ${slide.poster && slide.mobileImage ? "max-md:!h-auto max-md:aspect-[1080/1285]" : ""}`}>
             {/* picture layer */}
             <div className="absolute inset-0 overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600">
               <AnimatePresence mode="wait">
@@ -80,8 +80,11 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                 ) : (
                   <motion.div key={`p${current}`} className="absolute inset-0" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
                     {slide.image && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={slide.image} alt={stripEmoji(slide.title)} className="size-full object-cover" />
+                      <picture>
+                        {slide.poster && slide.mobileImage && <source media="(max-width: 767px)" srcSet={slide.mobileImage} />}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={slide.image} alt={stripEmoji(slide.title)} className="size-full object-cover" />
+                      </picture>
                     )}
                   </motion.div>
                 )}
