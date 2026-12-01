@@ -164,6 +164,7 @@ export default function FrontendTab(props: any) {
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -238,13 +239,18 @@ export default function FrontendTab(props: any) {
       const res = await saveFrontendSettingsAction(payload);
       if (res && res.success) {
         setSaved(true);
+        setDirty(false);
         if (props?.refresh) await props.refresh();
         setTimeout(() => setSaved(false), 3000);
       } else {
         setErrorMsg(res?.error || "فشل حفظ التعديلات في قاعدة البيانات.");
       }
     } catch (err: any) {
-      setErrorMsg(err?.message || "فشل الاتصال بالسيرفر أثناء الحفظ.");
+      setErrorMsg(
+        /Server Action/i.test(String(err?.message))
+          ? "الموقع اتحدّث بنسخة جديدة. اعمل تحديث للصفحة (Refresh) وبعدين عدّل واحفظ تاني."
+          : err?.message || "فشل الاتصال بالسيرفر أثناء الحفظ.",
+      );
     } finally {
       setSaving(false);
     }
@@ -254,7 +260,16 @@ export default function FrontendTab(props: any) {
     "w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-xs font-semibold text-ink outline-none focus:border-brand-500 transition";
 
   return (
-    <div dir="rtl" className="space-y-8 text-ink">
+    <div
+      dir="rtl"
+      className="space-y-8 pb-24 text-ink"
+      onChangeCapture={() => setDirty(true)}
+      onInputCapture={() => setDirty(true)}
+      onClickCapture={(e) => {
+        const b = (e.target as HTMLElement).closest("button");
+        if (b && !b.hasAttribute("data-nosave")) setDirty(true);
+      }}
+    >
       {/* الشريط العلوي وزر الحفظ */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface/60 p-6 md:p-8 backdrop-blur-xl">
         <div>
@@ -269,6 +284,7 @@ export default function FrontendTab(props: any) {
 
         <button
           onClick={handleSave}
+          data-nosave
           disabled={saving || uploadingIdx !== null}
           className="glow-brand flex items-center gap-2 rounded-2xl bg-brand-500 px-7 py-3 text-sm font-black text-white transition hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer shadow-xl"
         >
@@ -287,6 +303,25 @@ export default function FrontendTab(props: any) {
         <div className="flex items-center gap-2 rounded-2xl border border-red-500/40 bg-red-500/10 p-4 text-xs font-bold text-red-400">
           <AlertCircle className="size-4 shrink-0" />
           <span>{errorMsg}</span>
+          {/Refresh/.test(errorMsg) && (
+            <button data-nosave onClick={() => window.location.reload()} className="ms-auto rounded-full bg-red-500 px-3 py-1 text-white">
+              تحديث الآن
+            </button>
+          )}
+        </div>
+      )}
+
+      {(dirty || saving || saved) && (
+        <div className="fixed inset-x-0 bottom-4 z-[80] flex justify-center px-4">
+          <button
+            data-nosave
+            onClick={handleSave}
+            disabled={saving || uploadingIdx !== null}
+            className="glow-brand flex items-center gap-2 rounded-full bg-brand-500 px-6 py-3 text-sm font-black text-white shadow-2xl transition active:scale-95 disabled:opacity-60"
+          >
+            {saving ? <Loader2 className="size-4 animate-spin" /> : saved ? <Check className="size-4" /> : <Save className="size-4" />}
+            <span>{saving ? "جاري الحفظ..." : saved ? "تم الحفظ" : "حفظ التعديلات"}</span>
+          </button>
         </div>
       )}
 
