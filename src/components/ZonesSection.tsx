@@ -58,7 +58,11 @@ export default function ZonesSection({ zones, deliveryZones, settings, expanded 
             const typeof_time = typeof z.estimatedMinutes === "number" ? `${z.estimatedMinutes} دقيقة` : time;
             if (!open && idx > 0) return null;
             return (
-              <div key={z.id ?? idx} className={`flex items-center gap-3 px-4 py-3.5 text-sm ${idx > 0 ? "border-t border-line" : ""} ${idx === 0 ? "bg-brand-500/8" : ""}`}>
+              <div
+                key={z.id ?? idx}
+                onClick={idx === 0 && list.length > 1 ? () => setOpen((v) => !v) : undefined}
+                className={`flex items-center gap-3 px-4 py-3.5 text-sm ${idx > 0 ? "border-t border-line" : ""} ${idx === 0 ? "bg-brand-500/8" : ""} ${idx === 0 && list.length > 1 ? "cursor-pointer select-none" : ""}`}
+              >
                 <span className="icon-tile !size-9 shrink-0">
                   <MapPin className="size-4" strokeWidth={1.8} />
                 </span>

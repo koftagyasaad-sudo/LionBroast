@@ -271,7 +271,10 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               >
-                <div className="mb-3 flex items-center gap-2.5">
+                <div
+                  className={`mb-3 flex items-center gap-2.5 ${!single && more > 0 ? "cursor-pointer select-none" : ""}`}
+                  onClick={!single && more > 0 ? () => setExpanded((e) => ({ ...e, [c.id]: !e[c.id] })) : undefined}
+                >
                   <span className="grid size-9 place-items-center rounded-xl bg-brand-500/12 text-brand-600">
                     <Icon className="size-[18px]" strokeWidth={1.9} />
                   </span>
@@ -280,7 +283,6 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
                   <span className="h-px flex-1 bg-gradient-to-l from-transparent via-line to-line" />
                   {!single && more > 0 && (
                     <button
-                      onClick={() => setExpanded((e) => ({ ...e, [c.id]: !e[c.id] }))}
                       className="flex shrink-0 items-center gap-1 text-xs font-extrabold text-brand-600"
                     >
                       {open ? "أقل" : "الكل"}
