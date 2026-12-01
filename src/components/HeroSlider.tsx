@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import type { ReactNode } from "react";
 import { stripEmoji } from "@/lib/text";
+import Link from "next/link";
 
 /** Ingredient that floats gently and drifts at its own speed while scrolling. */
 function Floater({ children, className, depth, delay }: { children: ReactNode; className: string; depth: number; delay: number }) {
@@ -87,17 +88,23 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
               </AnimatePresence>
             </div>
 
+            {slide.poster && (
+              <Link href={slide.cta1Link || "/menu"} aria-label={stripEmoji(slide.title || "عرض")} className="absolute inset-0 z-[6]" />
+            )}
+
             {/* scrim keeps the text readable over the picture */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg from-8% via-bg/80 via-35% to-transparent to-65% md:bg-none" />
-            <div className="pointer-events-none absolute inset-0 hidden md:block md:bg-gradient-to-l md:from-bg/95 md:via-bg/75 md:to-transparent md:to-62%" />
+            <div className={`${slide.poster ? "hidden" : ""} pointer-events-none absolute inset-0 bg-gradient-to-t from-bg from-8% via-bg/80 via-35% to-transparent to-65% md:bg-none`} />
+            <div className={`${slide.poster ? "!hidden" : ""} pointer-events-none absolute inset-0 hidden md:block md:bg-gradient-to-l md:from-bg/95 md:via-bg/75 md:to-transparent md:to-62%`} />
 
             {/* floating lion logo + fried chicken */}
-            {lionPieces.map((l, i) => (
+            {!slide.poster && lionPieces.map((l, i) => (
               <Floater key={i} className={l.cls} depth={l.depth} delay={l.delay}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={l.src} alt="" className="size-full object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" draggable={false} />
               </Floater>
             ))}
+            {!slide.poster && (
+              <>
             <Floater className="end-[19%] top-[30%] hidden w-[15%] max-w-44 md:block" depth={-130} delay={0.5}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/img/chicken-pieces.webp" alt="" className="size-full -rotate-12 object-contain drop-shadow-[0_18px_16px_rgba(60,20,0,0.5)]" draggable={false} />
@@ -111,8 +118,11 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
               <img src="/img/chicken-pieces.webp" alt="" className="size-full rotate-[25deg] object-contain drop-shadow-[0_10px_10px_rgba(60,20,0,0.45)]" draggable={false} />
             </Floater>
 
+              </>
+            )}
+
             {/* text */}
-            <div className="absolute inset-x-0 bottom-0 z-10 flex px-5 pb-16 md:inset-0 md:items-center md:p-14">
+            <div className={`${slide.poster ? "hidden" : ""} absolute inset-x-0 bottom-0 z-10 flex px-5 pb-16 md:inset-0 md:items-center md:p-14`}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={current}

@@ -181,13 +181,18 @@ export default function FrontendTab(props: any) {
     setUploadingIdx(index);
     setErrorMsg(null);
     try {
-      const base64 = await compressImage(file);
+      const isPoster = Boolean(slides[index]?.poster);
+      const base64 = isPoster ? await compressImage(file, 1600, 0.8) : await compressImage(file);
       handleSlideChange(index, "image", base64);
     } catch {
       setErrorMsg("فشل معالجة وضغط الصورة، يرجى اختيار ملف صالح.");
     } finally {
       setUploadingIdx(null);
     }
+  };
+
+  const handleAddPoster = () => {
+    setSlides((prev) => [...prev, { id: `poster-${Date.now()}`, poster: true, image: "", title: "بوستر", cta1Link: "/menu" }]);
   };
 
   const handleAddSlide = () => {
@@ -626,6 +631,14 @@ export default function FrontendTab(props: any) {
             <Plus className="size-4" />
             <span>إضافة شريحة جديدة</span>
           </button>
+          <button
+            type="button"
+            onClick={handleAddPoster}
+            className="flex items-center gap-1.5 rounded-xl bg-ink px-4 py-2.5 text-xs font-black text-bg shadow-lg transition cursor-pointer"
+          >
+            <Plus className="size-4" />
+            <span>إضافة بوستر كامل</span>
+          </button>
         </div>
 
         <div className="space-y-6">
@@ -646,6 +659,23 @@ export default function FrontendTab(props: any) {
                 </button>
               </div>
 
+              <label className="flex items-center gap-2 text-[11px] font-extrabold">
+                <input type="checkbox" checked={Boolean(slide.poster)} onChange={(e) => handleSlideChange(idx, "poster", e.target.checked)} className="size-4 accent-orange-500" />
+                بوستر كامل (الصورة بس، من غير نص أو أزرار فوقها)
+              </label>
+              {slide.poster && (
+                <div className="rounded-xl bg-brand-500/10 p-3 text-[11px] font-bold leading-6 text-ink-2">
+                  المقاس المناسب: 1600×1000 بكسل. حط الحاجات المهمة في المنتصف لأن الأطراف بتتقص على الموبايل.
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={slide.cta1Link || ""}
+                    onChange={(e) => handleSlideChange(idx, "cta1Link", e.target.value)}
+                    placeholder="رابط عند الضغط على البوستر (مثلاً /menu أو /best)"
+                    className={`${inputClass} mt-2`}
+                  />
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                 <div className="space-y-2">
                   <label className="block text-[11px] font-bold text-ink-2">صورة العرض:</label>
@@ -684,7 +714,7 @@ export default function FrontendTab(props: any) {
                   </div>
                 </div>
 
-                <div className="md:col-span-2 space-y-3">
+                <div className={`md:col-span-2 space-y-3 ${slide.poster ? "hidden" : ""}`}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-bold text-ink-2 mb-1">شارة العرض (Badge):</label>
