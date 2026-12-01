@@ -86,7 +86,12 @@ export function staffPasscodeHash(pass: string): string {
   return createHash("sha256").update(`lion-staff:${pass.trim()}`).digest("hex");
 }
 
-export async function adminLogin(input: string, staffHash?: string | null): Promise<LoginResult & { role?: AdminRole }> {
+export type StaffAccount = { id: string; name: string; hash: string };
+
+export async function adminLogin(
+  input: string,
+  staff: StaffAccount[] = [],
+): Promise<LoginResult & { role?: AdminRole; staffName?: string }> {
   const expected = passcode();
   const key = secretKey();
   if (!expected || !key) {
@@ -103,20 +108,23 @@ export async function adminLogin(input: string, staffHash?: string | null): Prom
   const a = createHash("sha256").update(given).digest("hex");
   const b = createHash("sha256").update(expected).digest("hex");
   let role: AdminRole = "admin";
+  let account: StaffAccount | null = null;
   if (!safeEqual(a, b)) {
-    if (staffHash && given.length >= 6 && safeEqual(staffPasscodeHash(given), staffHash)) {
-      role = "staff";
+    if (given.length >= 6) {
+      const h = staffPasscodeHash(given);
+      account = staff.find((s) => safeEqual(h, s.hash)) ?? null;
     }
-  }
-  if (role === "admin" && !safeEqual(a, b)) {
-    // Small random delay slows down automated guessing.
-    await new Promise((r) => setTimeout(r, 300 + randomInt(0, 300)));
-    return { ok: false, error: "رمز الدخول غير صحيح" };
+    if (!account) {
+      // Small random delay slows down automated guessing.
+      await new Promise((r) => setTimeout(r, 300 + randomInt(0, 300)));
+      return { ok: false, error: "رمز الدخول غير صحيح" };
+    }
+    role = "staff";
   }
 
   const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
-  // staff sessions carry a fingerprint of the staff passcode, so changing it logs staff out
-  const payload = role === "staff" ? `${exp}~staff~${String(staffHash).slice(0, 16)}` : String(exp);
+  // staff sessions carry the account id + a fingerprint of its passcode, so changing/removing it logs that staff out
+  const payload = account ? `${exp}~staff~${account.hash.slice(0, 16)}~${account.id}` : String(exp);
   const token = `${payload}.${sign(payload, key)}`;
 
   const jar = await cookies();
@@ -127,7 +135,7 @@ export async function adminLogin(input: string, staffHash?: string | null): Prom
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });
-  return { ok: true, role };
+  return { ok: true, role, staffName: account?.name };
 }
 
 export async function adminLogout(): Promise<void> {
@@ -135,8 +143,8 @@ export async function adminLogout(): Promise<void> {
   jar.delete(COOKIE_NAME);
 }
 
-/** Reads the signed session cookie. currentStaffHash is needed to validate staff sessions. */
-export async function getRole(currentStaffHash?: string | null): Promise<AdminRole | null> {
+/** Reads the signed session cookie. `staff` is needed to validate staff sessions. */
+export async function getSession(staff: StaffAccount[] = []): Promise<{ role: AdminRole; staff?: StaffAccount } | null> {
   const key = secretKey();
   if (!key) return null;
   const jar = await cookies();
@@ -147,12 +155,19 @@ export async function getRole(currentStaffHash?: string | null): Promise<AdminRo
   const sig = raw.slice(dot + 1);
   if (!payload || !sig) return null;
   if (!safeEqual(sig, sign(payload, key))) return null;
-  const [expStr, role, fp] = payload.split("~");
+  const [expStr, role, fp, id] = payload.split("~");
   const exp = Number(expStr);
   if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return null;
-  if (!role) return "admin";
-  if (role === "staff" && currentStaffHash && fp === currentStaffHash.slice(0, 16)) return "staff";
+  if (!role) return { role: "admin" };
+  if (role === "staff") {
+    const acc = staff.find((s) => s.id === id && s.hash.slice(0, 16) === fp);
+    if (acc) return { role: "staff", staff: acc };
+  }
   return null;
+}
+
+export async function getRole(staff: StaffAccount[] = []): Promise<AdminRole | null> {
+  return (await getSession(staff))?.role ?? null;
 }
 
 export async function isAdmin(): Promise<boolean> {

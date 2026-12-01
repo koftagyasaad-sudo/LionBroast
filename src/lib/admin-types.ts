@@ -28,6 +28,7 @@ export interface AdminOrder {
   notes: string | null;
   orderType?: string;
   paymentMethod?: string;
+  handledBy?: string | null;
   createdAt: string;
   updatedAt: string;
 }

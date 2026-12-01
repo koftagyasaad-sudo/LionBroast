@@ -59,6 +59,7 @@ const ALTERS: string[] = [
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS created_at timestamp DEFAULT now()`,
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_type text NOT NULL DEFAULT 'delivery'`,
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method text NOT NULL DEFAULT 'cash'`,
+  `ALTER TABLE orders ADD COLUMN IF NOT EXISTS handled_by text`,
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS order_id integer`,
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS item_id text`,
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS name_ar text NOT NULL DEFAULT ''`,

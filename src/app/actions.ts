@@ -15,6 +15,7 @@ import {
   generateCustomerCode,
   generateOrderNumber,
 } from "@/db/queries";
+import { readStaffAccounts } from "@/lib/staff";
 import { adminLogin, adminLogout, getRole, rateLimitIp } from "@/lib/auth";
 
 const MAX_DISCOUNT_PERCENT = 30;
@@ -301,18 +302,8 @@ export async function trackOrdersAction(orderNumbers: string[]) {
 // Admin session (the passcode is verified ONLY on the server, against the
 // ADMIN_PASSCODE environment variable; a signed httpOnly cookie is issued).
 // ---------------------------------------------------------------------------
-async function readStaffHash(): Promise<string | null> {
-  try {
-    const rows = await db.select().from(settings).where(eq(settings.key, "staff_passcode_hash"));
-    const v = rows[0]?.value?.trim();
-    return v && /^[a-f0-9]{64}$/.test(v) ? v : null;
-  } catch {
-    return null;
-  }
-}
-
 export async function verifyAdminAction(passcode: string) {
-  const res = await adminLogin(String(passcode || ""), await readStaffHash());
+  const res = await adminLogin(String(passcode || ""), await readStaffAccounts());
   if (res.ok) return { ok: true, success: true, role: res.role ?? "admin" };
   return { ok: false, success: false, error: res.error };
 }
@@ -323,6 +314,6 @@ export async function adminLogoutAction() {
 }
 
 export async function adminSessionAction() {
-  const role = await getRole(await readStaffHash());
+  const role = await getRole(await readStaffAccounts());
   return { ok: Boolean(role), role };
 }

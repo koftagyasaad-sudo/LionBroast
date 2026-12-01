@@ -74,6 +74,7 @@ export const orders = pgTable("orders", {
   notes: text("notes"),
   orderType: text("order_type").notNull().default("delivery"),
   paymentMethod: text("payment_method").notNull().default("cash"),
+  handledBy: text("handled_by"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

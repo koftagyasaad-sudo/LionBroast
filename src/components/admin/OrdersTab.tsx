@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronDown, FileSpreadsheet, FileText, MapPin, Search, Send } from "lucide-react";
+import { CalendarDays, ChevronDown, UserRound, FileSpreadsheet, FileText, MapPin, Search, Send } from "lucide-react";
 import type { TabProps } from "@/components/admin/AdminShell";
 import { adminSetOrderStatusAction } from "@/app/admin-actions";
 import { exportOrdersPdf, exportOrdersXlsx } from "@/lib/exporters";
@@ -38,14 +38,34 @@ export default function OrdersTab({ data, refresh }: TabProps) {
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("ALL");
   const [openId, setOpenId] = useState<string | null>(null);
 
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const preset = (days: number | null) => {
+    if (days === null) {
+      setFrom("");
+      setTo("");
+      return;
+    }
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - days);
+    setFrom(iso(start));
+    setTo(iso(end));
+  };
+
   const rows = useMemo(() => {
     const query = q.trim().toLowerCase();
     return data.orders.filter((o) => {
       if (status !== "ALL" && o.status !== status) return false;
+      // order day in Cairo-local terms
+      const day = iso(new Date(o.createdAt));
+      if (from && day < from) return false;
+      if (to && day > to) return false;
       if (!query) return true;
       return [o.orderNumber, o.customerName, o.primaryPhone, o.deliveryZone].some((s) => s.toLowerCase().includes(query));
     });
-  }, [data.orders, q, status]);
+  }, [data.orders, q, status, from, to]);
 
   const changeStatus = async (id: string, next: string) => {
     await adminSetOrderStatusAction(id, next);
@@ -53,10 +73,15 @@ export default function OrdersTab({ data, refresh }: TabProps) {
   };
 
   const isOwner = (data as any)?.role !== "staff";
+  const staffCounts = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const o of data.orders) if (o.handledBy) m[o.handledBy] = (m[o.handledBy] ?? 0) + 1;
+    return m;
+  }, [data.orders]);
 
   return (
     <div className="space-y-5">
-      {isOwner && <StaffAccessCard enabled={Boolean((data as any)?.staffEnabled)} onChanged={() => refresh()} />}
+      {isOwner && <StaffAccessCard accounts={(data as any)?.staffAccounts ?? []} counts={staffCounts} onChanged={() => refresh()} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold">الطلبات · Orders Archive</h1>
         <div className="flex gap-2">
@@ -100,6 +125,32 @@ export default function OrdersTab({ data, refresh }: TabProps) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3">
+        <CalendarDays className="size-4 text-brand-500" />
+        <span className="text-xs font-extrabold">من</span>
+        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-xl border border-line bg-bg px-3 py-1.5 text-xs font-bold outline-none focus:border-brand-500" />
+        <span className="text-xs font-extrabold">إلى</span>
+        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="rounded-xl border border-line bg-bg px-3 py-1.5 text-xs font-bold outline-none focus:border-brand-500" />
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { l: "اليوم", d: 0 },
+            { l: "أمس", d: 1 },
+            { l: "7 أيام", d: 7 },
+            { l: "30 يوم", d: 30 },
+            { l: "الكل", d: null },
+          ].map((x) => (
+            <button
+              key={x.l}
+              onClick={() => (x.l === "أمس" ? (setFrom(iso(new Date(Date.now() - 86400000))), setTo(iso(new Date(Date.now() - 86400000)))) : preset(x.d))}
+              className="rounded-full bg-ink/5 px-3 py-1.5 text-[11px] font-extrabold hover:bg-brand-500/15"
+            >
+              {x.l}
+            </button>
+          ))}
+        </div>
+        {(from || to) && <p className="w-full text-[11px] font-bold text-ink-2">الـ Excel و الـ PDF بيطلعوا للطلبات المعروضة بعد الفلتر.</p>}
+      </div>
+
       <div className="overflow-hidden rounded-3xl border border-line bg-surface">
         <div className="divide-y divide-white/5">
           {rows.map((o) => {
@@ -112,6 +163,11 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                     <span className="block truncate text-sm font-bold">{o.customerName}</span>
                     <span className="block text-[10px] text-ink-2/70" dir="ltr">{o.primaryPhone}</span>
                   </span>
+                  {isOwner && o.handledBy && (
+                    <span className="flex items-center gap-1 rounded-full bg-sky-500/15 px-2.5 py-1 text-[10px] font-extrabold text-sky-600">
+                      <UserRound className="size-3" /> {o.handledBy}
+                    </span>
+                  )}
                   <span className="hidden text-xs font-semibold text-ink-2/70 sm:block">{o.deliveryZone}</span>
                   <span className="text-sm font-extrabold text-brand-400" dir="ltr">{o.total} EGP</span>
                   <select

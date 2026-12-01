@@ -13,7 +13,8 @@ import {
   orders,
   orderLines,
 } from "@/db/schema";
-import { requireAdmin, rateLimit, clientIp, getRole, staffPasscodeHash, UnauthorizedError } from "@/lib/auth";
+import { requireAdmin, rateLimit, clientIp, getSession, staffPasscodeHash, UnauthorizedError } from "@/lib/auth";
+import { readStaffAccounts, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
 import { newId } from "@/db/queries";
 import { parseSizes } from "@/lib/sizes";
 import { OFFICIAL_MENU } from "@/lib/menu-seed";
@@ -96,16 +97,11 @@ function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
   return 1;
 }
 
-async function currentStaffHash(): Promise<string | null> {
-  const rows = await db.select().from(settings).where(eq(settings.key, "staff_passcode_hash"));
-  return rows[0]?.value || null;
-}
-
-/** Owner or orders-staff. Returns the role. */
-async function requireStaffOrAdmin(): Promise<"admin" | "staff"> {
-  const role = await getRole(await currentStaffHash());
-  if (!role) throw new UnauthorizedError();
-  return role;
+/** Owner or orders-staff. Returns the role (and the staff account for staff). */
+async function requireStaffOrAdmin(): Promise<{ role: "admin" | "staff"; staff?: { id: string; name: string } }> {
+  const sess = await getSession(await readStaffAccounts());
+  if (!sess) throw new UnauthorizedError();
+  return { role: sess.role, staff: sess.staff ? { id: sess.staff.id, name: sess.staff.name } : undefined };
 }
 
 // ===========================================================================
@@ -113,7 +109,7 @@ async function requireStaffOrAdmin(): Promise<"admin" | "staff"> {
 // ===========================================================================
 export async function adminGetAllAction() {
   try {
-    const role = await requireStaffOrAdmin();
+    const { role } = await requireStaffOrAdmin();
 
     const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
       db.select().from(categories).orderBy(categories.sortOrder),
@@ -127,7 +123,7 @@ export async function adminGetAllAction() {
 
     const settingsMap: Record<string, unknown> = {};
     for (const s of allSettings) {
-      if (s.key === "staff_passcode_hash") continue;
+      if (HIDDEN_SETTING_KEYS.has(s.key)) continue;
       let val: unknown = s.value;
       if (typeof val === "string" && (val.startsWith("{") || val.startsWith("["))) {
         try {
@@ -173,6 +169,7 @@ export async function adminGetAllAction() {
       notes: o.notes,
       orderType: o.orderType || "delivery",
       paymentMethod: o.paymentMethod || "cash",
+      handledBy: o.handledBy || null,
       createdAt: (o.createdAt ?? new Date()).toISOString(),
       updatedAt: (o.createdAt ?? new Date()).toISOString(),
     }));
@@ -270,13 +267,14 @@ export async function adminGetAllAction() {
         settings: {},
         frontend: {},
         customers: [],
-        orders: ordersOut,
+        orders: ordersOut.map(({ handledBy: _h, ...rest }) => rest),
         staffEnabled: true,
       };
       return { success: true as const, ok: true as const, data: staffBundle, ...staffBundle };
     }
 
-    const full = { ...bundle, role, staffEnabled: Boolean(allSettings.find((x) => x.key === "staff_passcode_hash")?.value) };
+    const staffList = await readStaffAccounts();
+    const full = { ...bundle, role, staffEnabled: staffList.length > 0, staffAccounts: staffList.map((a) => ({ id: a.id, name: a.name })) };
     return { success: true as const, ok: true as const, data: full, ...full };
   } catch (error) {
     const res = fail(error, "فشل جلب بيانات النظام");
@@ -717,7 +715,7 @@ async function writeSettings(data: Record<string, unknown>) {
   const entries = Object.entries(data || {});
   if (entries.length > 120) throw new Error("عدد الإعدادات كبير جداً");
   for (const [key, value] of entries) {
-    if (!SETTING_KEY.test(key) || key === "staff_passcode_hash") continue;
+    if (!SETTING_KEY.test(key) || HIDDEN_SETTING_KEYS.has(key)) continue;
     const str = cleanSettingValue(key, value);
     if (str.length > 3_500_000) throw new Error("حجم البيانات كبير جداً");
     await setSetting(key, str);
@@ -751,11 +749,14 @@ export async function saveFrontendSettingsAction(data: Record<string, unknown>) 
 // ===========================================================================
 export async function adminSetOrderStatusAction(orderId: string | number, status: string) {
   try {
-    await requireStaffOrAdmin();
+    const who = await requireStaffOrAdmin();
     const id = z.coerce.number().int().positive().parse(orderId);
     const next = String(status || "").toLowerCase();
     if (!(ORDER_STATUSES as readonly string[]).includes(next)) throw new Error("حالة الطلب غير صحيحة");
-    await db.update(orders).set({ status: next }).where(eq(orders.id, id));
+    await db
+      .update(orders)
+      .set(who.staff ? { status: next, handledBy: who.staff.name } : { status: next })
+      .where(eq(orders.id, id));
     revalidatePath("/admin");
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -820,21 +821,48 @@ export async function importOfficialMenuAction() {
 
 
 // ===========================================================================
-// 8. Orders-only staff account (owner sets / removes its passcode)
+// 8. Orders-only staff accounts (owner adds / renames / changes passcode / removes)
 // ===========================================================================
-export async function setStaffPasscodeAction(passcode: string) {
+export async function saveStaffAccountAction(input: { id?: string; name: string; passcode?: string }) {
   try {
     await requireAdmin();
-    const p = String(passcode || "").trim();
-    if (!p) {
-      await db.delete(settings).where(eq(settings.key, "staff_passcode_hash"));
-      return { success: true as const, ok: true as const, enabled: false };
+    const name = String(input?.name || "").trim().slice(0, 40);
+    if (!name) throw new Error("اكتب اسم الموظف");
+    const pass = String(input?.passcode || "").trim();
+    const list = await readStaffAccounts();
+    const admin = (process.env.ADMIN_PASSCODE || "").trim();
+    if (pass) {
+      if (pass.length < 6 || pass.length > 64) throw new Error("كلمة السر لازم تكون من 6 حروف/أرقام على الأقل");
+      if (pass === admin) throw new Error("لازم تكون مختلفة عن كلمة سر المالك");
+      const h = staffPasscodeHash(pass);
+      if (list.some((a) => a.hash === h && a.id !== input?.id)) throw new Error("كلمة السر دي مستخدمة مع موظف تاني، اختار واحدة مختلفة");
     }
-    if (p.length < 6 || p.length > 64) throw new Error("كلمة سر الموظف لازم تكون من 6 حروف/أرقام على الأقل");
-    if (p === (process.env.ADMIN_PASSCODE || "").trim()) throw new Error("لازم تكون مختلفة عن كلمة سر المالك");
-    await setSetting("staff_passcode_hash", staffPasscodeHash(p));
-    return { success: true as const, ok: true as const, enabled: true };
+    if (input?.id) {
+      const acc = list.find((a) => a.id === input.id);
+      if (!acc) throw new Error("الموظف مش موجود");
+      acc.name = name;
+      if (pass) acc.hash = staffPasscodeHash(pass);
+    } else {
+      if (!pass) throw new Error("اكتب كلمة سر للموظف");
+      if (list.length >= 20) throw new Error("الحد الأقصى 20 موظف");
+      list.push({ id: Math.random().toString(36).slice(2, 10), name, hash: staffPasscodeHash(pass) });
+    }
+    await writeStaffAccounts(list);
+    revalidatePath("/admin");
+    return { success: true as const, ok: true as const };
   } catch (error) {
-    return fail(error, "فشل حفظ كلمة سر الموظف");
+    return fail(error, "فشل حفظ حساب الموظف");
+  }
+}
+
+export async function deleteStaffAccountAction(id: string) {
+  try {
+    await requireAdmin();
+    const list = (await readStaffAccounts()).filter((a) => a.id !== id);
+    await writeStaffAccounts(list);
+    revalidatePath("/admin");
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل حذف حساب الموظف");
   }
 }

@@ -1,0 +1,44 @@
+import "server-only";
+
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { settings } from "@/db/schema";
+import type { StaffAccount } from "@/lib/auth";
+
+const KEY = "staff_accounts";
+const LEGACY = "staff_passcode_hash";
+export const HIDDEN_SETTING_KEYS = new Set([KEY, LEGACY]);
+
+/** All orders-staff accounts (the old single staff passcode shows up as one account). */
+export async function readStaffAccounts(): Promise<StaffAccount[]> {
+  try {
+    const rows = await db.select().from(settings);
+    const list: StaffAccount[] = [];
+    const raw = rows.find((r) => r.key === KEY)?.value;
+    if (raw) {
+      try {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          for (const a of arr) {
+            if (a && typeof a.id === "string" && typeof a.hash === "string" && /^[a-f0-9]{64}$/.test(a.hash)) {
+              list.push({ id: a.id, name: String(a.name || "موظف").slice(0, 40), hash: a.hash });
+            }
+          }
+        }
+      } catch {}
+    }
+    const legacy = rows.find((r) => r.key === LEGACY)?.value?.trim();
+    if (legacy && /^[a-f0-9]{64}$/.test(legacy) && !list.some((a) => a.id === "legacy")) {
+      list.push({ id: "legacy", name: "موظف الطلبات", hash: legacy });
+    }
+    return list;
+  } catch {
+    return [];
+  }
+}
+
+/** Persists the list (and retires the legacy single-passcode key). */
+export async function writeStaffAccounts(list: StaffAccount[]): Promise<void> {
+  await db.insert(settings).values({ key: KEY, value: JSON.stringify(list) }).onConflictDoUpdate({ target: settings.key, set: { value: JSON.stringify(list) } });
+  await db.delete(settings).where(eq(settings.key, LEGACY));
+}
