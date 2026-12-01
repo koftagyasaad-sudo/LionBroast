@@ -22,7 +22,6 @@ export default function MenuItemCard({
   const lang = useApp((s) => s.lang);
   const addItem = useApp((s) => s.addItem);
   const openItemDialog = useApp((s) => s.openItemDialog);
-  const pushToast = useApp((s) => s.pushToast);
 
   const sizes = item.sizes ?? [];
   const needsOptions = item.spicyOption || sizes.length > 0;
@@ -46,7 +45,6 @@ export default function MenuItemCard({
       },
       1,
     );
-    pushToast({ title: `${t.cart.added} — ${isAr ? item.nameAr : item.nameEn}`, desc: t.cart.addedSub, tone: "ok" });
   };
 
   return (

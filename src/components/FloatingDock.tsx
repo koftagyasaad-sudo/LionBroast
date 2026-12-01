@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import BagIcon from "@/components/BagIcon";
+import { stripEmoji } from "@/lib/text";
 import { AnimatePresence, motion } from "framer-motion";
 import { Megaphone, MessageCircle, PackageSearch, Plus, QrCode, X } from "lucide-react";
 import { useApp } from "@/store/app-store";
@@ -25,6 +27,21 @@ export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsa
   const setTrackerOpen = useApp((s) => s.setTrackerOpen);
   const setPassOpen = useApp((s) => s.setPassOpen);
   const openOnboarding = useApp((s) => s.openOnboarding);
+  const cart = useApp((s) => s.cart) || [];
+  const setCartOpen = useApp((s) => s.setCartOpen);
+  const lastAdded = useApp((s) => s.lastAdded);
+  const clearLastAdded = useApp((s) => s.clearLastAdded);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const count = mounted ? cart.reduce((a, c) => a + (c.qty || 1), 0) : 0;
+  const total = cart.reduce((a, c) => a + c.unitPrice * (c.qty || 1), 0);
+  const peek = mounted && lastAdded && Date.now() - lastAdded.at < 4000 ? lastAdded : null;
+
+  useEffect(() => {
+    if (!lastAdded) return;
+    const t = setTimeout(clearLastAdded, 2800);
+    return () => clearTimeout(t);
+  }, [lastAdded, clearLastAdded]);
 
   const promoText = lang === "ar" ? promo.textAr || t.promo.default : promo.textEn || t.promo.default;
 
@@ -90,6 +107,72 @@ export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsa
                 {a.dot && <span className="absolute -end-0.5 -top-0.5 size-3 animate-pulse-dot rounded-full bg-brand-500 ring-2 ring-white/80" />}
               </motion.button>
             ))}
+        </AnimatePresence>
+
+        {/* "added to bag" peek */}
+        <AnimatePresence>
+          {peek && !expanded && (
+            <motion.button
+              key={peek.at}
+              initial={{ opacity: 0, x: -40, scale: 0.9 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -30, scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 420, damping: 30 }}
+              onClick={() => {
+                clearLastAdded();
+                setCartOpen(true);
+              }}
+              dir="rtl"
+              className="glass-strong flex w-64 items-center gap-3 rounded-3xl p-2.5 pe-3 text-start shadow-2xl"
+            >
+              <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600">
+                {peek.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={peek.image} alt="" className="size-full object-cover" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src="/img/lion-white.webp" alt="" className="size-9 object-contain" />
+                )}
+                <span className="absolute -bottom-0.5 -start-0.5 grid size-5 place-items-center rounded-full bg-emerald-500 text-[11px] font-black text-white ring-2 ring-white">✓</span>
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[10px] font-bold text-emerald-600">اتضاف للسلة</span>
+                <span className="block truncate text-sm font-extrabold">{stripEmoji(peek.nameAr)}</span>
+                <span className="block text-[11px] font-bold text-ink-2">
+                  {peek.sizeLabel ? `${peek.sizeLabel} · ` : ""}
+                  <span className="text-brand-600">{peek.unitPrice} ج.م</span>
+                  {peek.qty > 1 ? ` × ${peek.qty}` : ""}
+                </span>
+              </span>
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        {/* mini bag, above the + button, whenever the bag has something */}
+        <AnimatePresence>
+          {count > 0 && !expanded && (
+            <motion.button
+              initial={{ opacity: 0, y: 16, scale: 0.7 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.7 }}
+              transition={{ type: "spring", stiffness: 420, damping: 26 }}
+              onClick={() => setCartOpen(true)}
+              className="flex items-center gap-2 rounded-full bg-ink py-2 pe-4 ps-2 text-bg shadow-2xl"
+              aria-label="السلة"
+            >
+              <motion.span
+                key={count}
+                initial={{ scale: 0.6, rotate: -15 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 520, damping: 14 }}
+                className="relative grid size-9 place-items-center rounded-full bg-brand-500 text-white"
+              >
+                <BagIcon className="size-5" />
+                <span className="absolute -end-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-white px-1 text-[10px] font-black leading-[18px] text-brand-700">{count}</span>
+              </motion.span>
+              <span className="text-xs font-extrabold" dir="rtl">{total} ج.م</span>
+            </motion.button>
+          )}
         </AnimatePresence>
 
         <motion.button

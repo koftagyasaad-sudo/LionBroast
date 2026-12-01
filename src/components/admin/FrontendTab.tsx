@@ -60,6 +60,7 @@ function compressImage(file: File, maxWidth = 900, quality = 0.65): Promise<stri
 
 import { resolveHeroSlides } from "@/lib/hero-defaults";
 import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
+import { TRUST_ICONS, TRUST_ICON_AR, resolveFeatureCards, resolveTrustPills, type FeatureCard, type TrustPill } from "@/lib/trust-defaults";
 
 export default function FrontendTab(props: any) {
   const initialData = props?.data?.frontend || props?.data?.settings || {};
@@ -157,6 +158,10 @@ export default function FrontendTab(props: any) {
     socialSnapchatUrl: initialData.socialSnapchatUrl || "",
   });
 
+  const [trustEnabled, setTrustEnabled] = useState(String(initialData.trustEnabled ?? "true") !== "false");
+  const [pills, setPills] = useState<TrustPill[]>(() => resolveTrustPills(initialData.trustPills));
+  const [cards, setCards] = useState<FeatureCard[]>(() => resolveFeatureCards(initialData.featureCards));
+
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
@@ -222,6 +227,9 @@ export default function FrontendTab(props: any) {
         marquee_text_ar: form.marqueeTextAr,
         marqueeEnabled: form.marqueeEnabled ? "true" : "false",
         heroSlides: slides,
+        trustEnabled: trustEnabled ? "true" : "false",
+        trustPills: pills.filter((p) => p.text.trim()),
+        featureCards: cards.filter((c) => c.title.trim()),
         heroImage1: slides[0]?.image || "",
         heroImage2: slides[1]?.image || "",
         heroImage3: slides[2]?.image || "",
@@ -783,6 +791,56 @@ export default function FrontendTab(props: any) {
                 onChange={(e) => setForm({ ...form, footerSloganAr: e.target.value })}
                 className={inputClass}
               />
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-line p-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <h4 className="text-sm font-extrabold">مميزات بروست الأسد (أسفل الصفحة الرئيسية)</h4>
+                <p className="text-[11px] text-ink-2">الكروت (مكونات طازجة، تتبيلة سرية…) والشرايط الصغيرة (وقت التوصيل، التقييم…).</p>
+              </div>
+              <label className="flex shrink-0 items-center gap-2 text-xs font-bold">
+                <input type="checkbox" checked={trustEnabled} onChange={(e) => setTrustEnabled(e.target.checked)} />
+                إظهار
+              </label>
+            </div>
+
+            <p className="mb-2 text-xs font-bold text-ink-2">الكروت</p>
+            <div className="space-y-2">
+              {cards.map((c, i) => (
+                <div key={i} className="grid grid-cols-[6.5rem_1fr_1fr_auto] gap-2">
+                  <select value={c.icon} onChange={(e) => setCards(cards.map((x, j) => (j === i ? { ...x, icon: e.target.value } : x)))} className={inputClass}>
+                    {TRUST_ICONS.map((ic) => (
+                      <option key={ic} value={ic}>{TRUST_ICON_AR[ic]}</option>
+                    ))}
+                  </select>
+                  <input placeholder="العنوان" value={c.title} onChange={(e) => setCards(cards.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} className={inputClass} />
+                  <input placeholder="سطر صغير" value={c.sub} onChange={(e) => setCards(cards.map((x, j) => (j === i ? { ...x, sub: e.target.value } : x)))} className={inputClass} />
+                  <button type="button" onClick={() => setCards(cards.filter((_, j) => j !== i))} className="rounded-xl px-3 text-xs font-bold text-red-500 hover:bg-red-500/10">حذف</button>
+                </div>
+              ))}
+              {cards.length < 8 && (
+                <button type="button" onClick={() => setCards([...cards, { icon: "star", title: "", sub: "" }])} className="text-xs font-extrabold text-brand-600">+ إضافة كارت</button>
+              )}
+            </div>
+
+            <p className="mb-2 mt-4 text-xs font-bold text-ink-2">الشرايط الصغيرة</p>
+            <div className="space-y-2">
+              {pills.map((p, i) => (
+                <div key={i} className="grid grid-cols-[6.5rem_1fr_auto] gap-2">
+                  <select value={p.icon} onChange={(e) => setPills(pills.map((x, j) => (j === i ? { ...x, icon: e.target.value } : x)))} className={inputClass}>
+                    {TRUST_ICONS.map((ic) => (
+                      <option key={ic} value={ic}>{TRUST_ICON_AR[ic]}</option>
+                    ))}
+                  </select>
+                  <input placeholder="النص" value={p.text} onChange={(e) => setPills(pills.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} className={inputClass} />
+                  <button type="button" onClick={() => setPills(pills.filter((_, j) => j !== i))} className="rounded-xl px-3 text-xs font-bold text-red-500 hover:bg-red-500/10">حذف</button>
+                </div>
+              ))}
+              {pills.length < 6 && (
+                <button type="button" onClick={() => setPills([...pills, { icon: "star", text: "" }])} className="text-xs font-extrabold text-brand-600">+ إضافة شريط</button>
+              )}
             </div>
           </div>
 

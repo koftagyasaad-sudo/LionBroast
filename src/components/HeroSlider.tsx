@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, Bike, ChefHat, ChevronLeft, ChevronRight, Clock, Flame, Leaf, ShieldCheck, Star, UtensilsCrossed } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import type { ReactNode } from "react";
 import { stripEmoji } from "@/lib/text";
 
@@ -113,7 +112,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
             </Floater>
 
             {/* text */}
-            <div className="absolute inset-x-0 bottom-0 z-10 flex px-5 pb-[3.75rem] md:inset-0 md:items-center md:p-14">
+            <div className="absolute inset-x-0 bottom-0 z-10 flex px-5 pb-16 md:inset-0 md:items-center md:p-14">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={current}
@@ -133,16 +132,6 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                     <span className="text-gradient">{stripEmoji(slide.title)}</span>
                   </h1>
                   <p className="line-clamp-2 text-[11px] leading-relaxed text-ink-2 md:line-clamp-none md:text-base">{stripEmoji(slide.subtitle)}</p>
-                  <div className="grid grid-cols-2 gap-2.5 pt-1 md:flex md:flex-wrap md:items-center md:gap-3">
-                    <Link href={slide.cta1Link || "/menu"} className="btn btn-primary btn-sm justify-center md:h-[3.25rem] md:px-[1.9rem] md:text-[0.95rem]">
-                      <span>{stripEmoji(slide.cta1Text) || "اطلب الآن"}</span>
-                      <ArrowLeft className="size-4" strokeWidth={2} />
-                    </Link>
-                    <Link href={slide.cta2Link || "/menu"} className="btn btn-glass btn-sm justify-center md:h-[3.25rem] md:px-[1.9rem] md:text-[0.95rem]">
-                      <UtensilsCrossed className="size-4" strokeWidth={1.75} />
-                      <span>{stripEmoji(slide.cta2Text) || "شوف المنيو"}</span>
-                    </Link>
-                  </div>
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -169,38 +158,6 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap justify-center gap-2.5 text-xs font-semibold">
-          {[
-            { Icon: Clock, text: "يوصلك في ٣٠-٤٥ دقيقة" },
-            { Icon: Star, text: "٤.٩ من +٢٬٤٠٠ تقييم" },
-            { Icon: ShieldCheck, text: "دجاج طازج يومياً" },
-          ].map(({ Icon, text }) => (
-            <span key={text} className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-ink-2">
-              <Icon className="size-3.5 text-brand-600" strokeWidth={1.9} />
-              {text}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* feature row, like the reference */}
-      <div className="mx-auto mt-10 grid max-w-6xl grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          { Icon: Leaf, t: "مكونات طازجة", d: "تتجهز يومياً" },
-          { Icon: ChefHat, t: "تتبيلة سرية", d: "وصفة الأسد الأصلية" },
-          { Icon: Flame, t: "قرمشة عالية", d: "بروست ساخن" },
-          { Icon: Bike, t: "توصيل سريع", d: "لحد باب بيتك" },
-        ].map(({ Icon, t, d }) => (
-          <div key={t} className="glass flex items-center gap-3 rounded-3xl p-3.5">
-            <span className="icon-tile shrink-0">
-              <Icon className="size-[18px]" strokeWidth={1.75} />
-            </span>
-            <div className="min-w-0">
-              <div className="truncate text-xs font-extrabold md:text-sm">{t}</div>
-              <div className="truncate text-[10px] text-ink-2 md:text-xs">{d}</div>
-            </div>
-          </div>
-        ))}
       </div>
     </section>
   );

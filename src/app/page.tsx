@@ -12,15 +12,16 @@ import { BranchInfo } from "@/components/LocationBlock";
 import Reveal from "@/components/motion/Reveal";
 import SandwichSection from "@/components/SandwichSection";
 import Footer from "@/components/Footer";
+import TrustSection from "@/components/TrustSection";
 import StoreOverlays from "@/components/StoreOverlays";
 import ClientBoot from "@/components/ClientBoot";
 import { Sparkles, Megaphone, ArrowLeft } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
-export const fetchCache = "force-no-store";
+// Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
+export const revalidate = 300;
+
 
 export default async function HomePage() {
   const [rawCats, rawItems, rawZones, rawSettings] = await Promise.all([
@@ -161,6 +162,9 @@ export default async function HomePage() {
       <section id="zones">
         <ZonesSection zones={zonesList} deliveryZones={zonesList} settings={settingsMap} />
       </section>
+
+      {/* 9. ليه بروست الأسد — من الداش بورد */}
+      <TrustSection settings={settingsMap} />
 
       {/* 10. الفوتر */}
       <Footer frontend={settingsMap} settings={settingsMap} />

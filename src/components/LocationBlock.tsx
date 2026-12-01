@@ -42,21 +42,21 @@ function CaveArt() {
         </filter>
         <filter id="den-stone" x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="5" seed="3" result="t" />
-          <feDiffuseLighting in="t" surfaceScale="2.2" lightingColor="#c98a55" result="l">
+          <feDiffuseLighting in="t" surfaceScale="2.2" lightingColor="#ffd2a6" result="l">
             <feDistantLight azimuth="235" elevation="38" />
           </feDiffuseLighting>
           <feComposite in="l" in2="SourceGraphic" operator="in" result="lit" />
           <feBlend in="lit" in2="SourceGraphic" mode="multiply" />
         </filter>
         <linearGradient id="den-rock" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#6b3a1c" />
-          <stop offset="0.55" stopColor="#4a2610" />
-          <stop offset="1" stopColor="#2c1506" />
+          <stop offset="0" stopColor="#ff9a3c" />
+          <stop offset="0.55" stopColor="#f2711c" />
+          <stop offset="1" stopColor="#c2410c" />
         </linearGradient>
         <linearGradient id="den-in" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0a0402" />
-          <stop offset="0.55" stopColor="#2a1206" />
-          <stop offset="1" stopColor="#6a2a08" />
+          <stop offset="0" stopColor="#7c2d12" />
+          <stop offset="0.55" stopColor="#b8420c" />
+          <stop offset="1" stopColor="#f07018" />
         </linearGradient>
         <radialGradient id="den-fire" cx="0.5" cy="1" r="0.75">
           <stop offset="0" stopColor="#ff7a1a" stopOpacity="0.75" />
@@ -79,7 +79,7 @@ function CaveArt() {
       </g>
       <rect x="0" y="0" width="1200" height="800" fill="url(#den-fire)" />
       {/* stalactites hanging from the arch */}
-      <g fill="#0d0602" filter="url(#den-rough)">
+      <g fill="#9a3412" filter="url(#den-rough)">
         <path d="M300 128 L322 210 L340 122 Z" />
         <path d="M410 104 L424 160 L440 100 Z" />
         <path d="M520 90 L544 250 L566 88 Z" />
@@ -108,14 +108,14 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
       : "اطلب على واتساب لسرعة التواصل والطلبات، أو كلمنا والفرن يولّع على طول.";
   const wa = waLink(c.whatsapp, ("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري"));
   const cell =
-    "rounded-3xl border border-white/15 bg-[#140802]/55 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:border-brand-300/50 hover:bg-[#140802]/70";
+    "rounded-3xl border border-white/15 bg-[#7c2d12]/45 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:border-brand-300/50 hover:bg-[#7c2d12]/60";
   const tile = "grid size-10 place-items-center rounded-2xl bg-brand-500/25 text-brand-200 ring-1 ring-brand-300/30";
   const embers = [8, 17, 26, 38, 47, 58, 66, 74, 83, 91];
 
   return (
     <section id="contact" className="px-3 pt-8 md:px-6" dir="rtl">
       <Reveal>
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-b-[2.5rem] drop-shadow-[0_40px_50px_rgba(60,25,0,0.4)]">
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-b-[2.5rem] drop-shadow-[0_40px_50px_rgba(234,88,12,0.35)]">
           <CaveArt />
           {/* embers drifting up from the fire */}
           {embers.map((x, i) => (
@@ -137,7 +137,7 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/img/lion-white.webp" alt="بروست الأسد" width={80} height={80} className="size-14 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] md:size-16" />
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/30 px-3.5 py-1 text-[11px] font-bold backdrop-blur">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#7c2d12]/40 px-3.5 py-1 text-[11px] font-bold backdrop-blur">
                 <MapPin className="size-3.5" strokeWidth={2} />
                 {eyebrow}
               </span>

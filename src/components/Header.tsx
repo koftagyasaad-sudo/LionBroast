@@ -1,16 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import BagIcon from "@/components/BagIcon";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  BadgeCheck,
-  Menu,
-  Moon,
-  ShoppingBag,
-  Sun,
-  X,
-} from "lucide-react";
+import { ArrowLeft, BadgeCheck, Menu, Moon, Sun, UtensilsCrossed, X } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -23,7 +17,6 @@ interface HeaderProps {
 }
 
 const LINKS = [
-  { href: "/menu", label: "المنيو" },
   { href: "/best", label: "الأكثر طلباً" },
   { href: "/zones", label: "مناطق التوصيل" },
   { href: "/contact", label: "تواصل معنا" },
@@ -56,6 +49,10 @@ export default function Header({ settings, frontend }: HeaderProps) {
   }, []);
 
   const count = cart.reduce((acc, it) => acc + (it.qty || 1), 0);
+  const [bump, setBump] = useState(0);
+  useEffect(() => {
+    if (count > 0) setBump((b) => b + 1);
+  }, [count]);
 
   const openPass = () => {
     if (customer) setPassOpen(true);
@@ -68,7 +65,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
         animate={{ paddingTop: scrolled ? 6 : 10, paddingBottom: scrolled ? 6 : 10 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className={cn(
-          "mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full px-3 md:px-4",
+          "relative mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-full px-3 md:px-4",
           scrolled ? "glass-strong" : "glass",
         )}
       >
@@ -97,10 +94,22 @@ export default function Header({ settings, frontend }: HeaderProps) {
           ))}
         </nav>
 
+        {/* main actions, always in the middle */}
+        <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-1 lg:static lg:translate-x-0">
+          <Link href="/menu" className="btn btn-glass btn-sm !h-9 !gap-1 !px-3 !text-[11px] sm:!h-10 sm:!px-4 sm:!text-[13px]">
+            <UtensilsCrossed className="hidden size-3.5 sm:block" strokeWidth={2} />
+            المنيو
+          </Link>
+          <Link href={count > 0 ? "/checkout" : "/menu"} className="btn btn-primary btn-sm !h-9 !gap-1 !px-3 !text-[11px] sm:!h-10 sm:!px-4 sm:!text-[13px]">
+            اطلب الآن
+            <ArrowLeft className="hidden size-3.5 sm:block" strokeWidth={2} />
+          </Link>
+        </div>
+
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-            className="icon-btn !w-auto px-3.5 text-xs font-bold"
+            className="icon-btn hidden !w-auto px-3.5 text-xs font-bold sm:inline-flex"
             aria-label="Language"
           >
             {lang === "ar" ? "EN" : "عربي"}
@@ -108,7 +117,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
 
           <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="icon-btn"
+            className="icon-btn hidden sm:inline-flex"
             aria-label="تبديل المظهر"
             title="تبديل المظهر"
           >
@@ -124,18 +133,23 @@ export default function Header({ settings, frontend }: HeaderProps) {
             <span>بطاقة VIP</span>
           </button>
 
-          <Link href="/menu" className="btn btn-primary btn-sm hidden md:inline-flex">
-            اطلب الآن
-          </Link>
-
-          <button onClick={() => setCartOpen(true)} className="icon-btn icon-btn-primary relative" aria-label="السلة">
-            <ShoppingBag className="size-[18px]" strokeWidth={1.75} />
+          <motion.button
+            key={bump}
+            initial={bump > 1 ? { scale: 0.8, rotate: -12 } : false}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 500, damping: 12 }}
+            onClick={() => setCartOpen(true)}
+            className="icon-btn icon-btn-primary relative"
+            aria-label="السلة"
+            data-cart-target
+          >
+            <BagIcon className="size-[21px]" />
             {count > 0 && (
               <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-5 text-bg ring-2 ring-bg">
                 {count}
               </span>
             )}
-          </button>
+          </motion.button>
 
           <button onClick={() => setMenuOpen((v) => !v)} className="icon-btn lg:hidden" aria-label="القائمة">
             {menuOpen ? <X className="size-5" strokeWidth={1.75} /> : <Menu className="size-5" strokeWidth={1.75} />}
@@ -152,7 +166,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
             transition={{ duration: 0.25 }}
             className="glass-strong mx-auto mt-2 max-w-6xl rounded-3xl p-2 lg:hidden"
           >
-            {LINKS.map((l) => (
+            {[{ href: "/menu", label: "المنيو" }, ...LINKS].map((l) => (
               <Link
                 key={l.href}
                 href={l.href}
@@ -172,6 +186,15 @@ export default function Header({ settings, frontend }: HeaderProps) {
               <BadgeCheck className="size-4" strokeWidth={1.75} />
               بطاقة VIP
             </button>
+            <div className="mt-1 grid grid-cols-2 gap-2 border-t border-line p-2 sm:hidden">
+              <button onClick={() => setLang(lang === "ar" ? "en" : "ar")} className="rounded-2xl bg-ink/5 py-2.5 text-xs font-bold">
+                {lang === "ar" ? "English" : "عربي"}
+              </button>
+              <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="flex items-center justify-center gap-1.5 rounded-2xl bg-ink/5 py-2.5 text-xs font-bold">
+                {mounted && theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                {mounted && theme === "dark" ? "فاتح" : "داكن"}
+              </button>
+            </div>
           </motion.nav>
         )}
       </AnimatePresence>

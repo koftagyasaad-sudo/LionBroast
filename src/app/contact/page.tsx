@@ -2,7 +2,9 @@ import StoreChrome from "@/components/StoreChrome";
 import { BranchInfo } from "@/components/LocationBlock";
 import { getStorePageData } from "@/lib/server/store-data";
 
-export const dynamic = "force-dynamic";
+// Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
+export const revalidate = 300;
+
 export const metadata = { title: "تواصل معنا | بروست الأسد" };
 
 export default async function ContactPage() {

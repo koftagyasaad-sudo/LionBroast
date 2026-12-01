@@ -443,25 +443,37 @@ body {
   }
 }
 
-/* ---------- Intro loader: small lion face peeks from a den, then melts into the logo ---------- */
-#intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--color-bg,#FFF9F2);animation:intro-out .45s ease 2.45s forwards;pointer-events:none;overflow:hidden}
-html.dark #intro{background:#120B06}
+/* ---------- Intro: bird's-eye lion chases a Simba sandwich, then the logo spins in + 2 buttons ---------- */
+#intro{position:fixed;inset:0;z-index:200;overflow:hidden;background:radial-gradient(120% 80% at 50% 40%,#fff6ec 0%,#ffe6cc 100%);transition:opacity .35s ease,transform .35s ease}
+html.dark #intro{background:radial-gradient(120% 80% at 50% 40%,#2a1408 0%,#120b06 100%)}
 html.no-intro #intro{display:none}
-.intro-stage{position:relative;display:flex;flex-direction:column;align-items:center;gap:22px}
-.intro-box{position:relative;width:150px;height:156px;display:grid;place-items:center}
-.intro-glow{position:absolute;left:50%;top:42%;width:230px;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,rgba(255,107,0,.22),transparent);transform:translate(-50%,-50%) scale(.4);opacity:0;animation:intro-glow 1s ease-out 1.5s forwards}
-.intro-den{position:absolute;bottom:0;left:50%;width:132px;height:108px;margin-left:-66px;overflow:hidden;border-radius:66px 66px 16px 16px;background:radial-gradient(ellipse at 50% 85%,#3a1c0a,#1a0c04);box-shadow:inset 0 6px 14px rgba(0,0,0,.45);animation:intro-den-out .5s cubic-bezier(.5,0,.3,1) 1.4s forwards}
-.intro-face-wrap{position:absolute;left:50%;bottom:0;width:108px;margin-left:-54px;transform:translateY(55%);animation:intro-peek 1.4s cubic-bezier(.3,.8,.3,1) forwards}
-.intro-face{display:block;width:100%;height:auto;transform-origin:50% 90%;animation:intro-sway 1.4s ease-in-out forwards}
-.intro-logo{position:absolute;inset:0;width:100%;height:100%;opacity:0;transform:scale(.55);filter:blur(8px);animation:intro-logo .8s cubic-bezier(.2,.8,.2,1) 1.45s forwards}
-.intro-word{display:flex;gap:.4em;font-weight:800;font-size:1.25rem;color:#FF6B00;overflow:hidden;padding:2px 0}
-.intro-w{display:inline-block;overflow:hidden}
-.intro-w>span{display:inline-block;transform:translateY(120%);animation:intro-rise .5s cubic-bezier(.2,.9,.3,1.2) calc(1.9s + var(--i) * .1s) forwards}
-@keyframes intro-peek{0%{transform:translateY(40%)}30%{transform:translateY(-4%)}55%{transform:translateY(8%)}80%{transform:translateY(-2%)}100%{transform:translateY(0)}}
-@keyframes intro-sway{0%{transform:rotate(0)}25%{transform:rotate(-7deg)}55%{transform:rotate(6deg)}80%{transform:rotate(-3deg)}100%{transform:rotate(0)}}
-@keyframes intro-den-out{to{opacity:0;transform:scale(1.5);filter:blur(6px)}}
-@keyframes intro-logo{0%{opacity:0;transform:scale(.55);filter:blur(8px)}100%{opacity:1;transform:scale(1.12);filter:blur(0)}}
-@keyframes intro-glow{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}100%{opacity:1;transform:translate(-50%,-50%) scale(1.3)}}
-@keyframes intro-rise{to{transform:none}}
-@keyframes intro-out{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){#intro{display:none}}
+#intro.il-leave{opacity:0;transform:scale(1.04);pointer-events:none}
+.il-track{position:absolute;left:0;right:0;top:50%;height:0}
+.il-runners{position:absolute;left:50%;top:0;display:flex;align-items:center;flex-direction:row;direction:rtl;gap:6px;transform:translate(-140vw,-50%);animation:il-run 1.05s cubic-bezier(.25,.6,.35,1) forwards;will-change:transform}
+.il-lion{width:min(42vw,190px);height:auto;overflow:visible;animation:il-pounce .3s ease-in 1.05s forwards}
+.il-simba{width:min(19vw,86px);height:auto;filter:drop-shadow(0 10px 8px rgba(124,45,18,.35));animation:il-bob .18s ease-in-out infinite alternate,il-gone .25s ease-in 1.08s forwards}
+.il-paw{animation:il-step .18s ease-in-out infinite alternate}
+.il-paw.b{animation-direction:alternate-reverse}
+.il-tail{transform-origin:52px 60px;animation:il-tail .18s ease-in-out infinite alternate}
+.il-body{transform-origin:110px 60px;animation:il-breathe .18s ease-in-out infinite alternate}
+.il-head{transform-origin:182px 60px;animation:il-nod .18s ease-in-out infinite alternate}
+.il-flash{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#ffb066 45%,rgba(255,107,0,0) 70%);opacity:0;animation:il-flash .45s ease-out 1.15s forwards}
+.il-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;perspective:800px}
+.il-logo-wrap{position:relative;width:min(44vw,180px);aspect-ratio:305/320}
+.il-logo{position:relative;width:100%;height:100%;opacity:0;transform:rotateY(-540deg) scale(.2);animation:il-logo .7s cubic-bezier(.2,.9,.25,1.15) 1.22s forwards;filter:drop-shadow(0 18px 24px rgba(234,88,12,.35))}
+.il-ring{position:absolute;left:50%;top:50%;width:100%;aspect-ratio:1;border-radius:50%;border:3px solid #FF6B00;opacity:0;transform:translate(-50%,-50%) scale(.4);animation:il-ring .7s ease-out 1.3s forwards}
+.il-name{font-weight:900;font-size:1.5rem;color:#FF6B00;opacity:0;transform:translateY(10px);animation:il-up .4s ease 1.6s forwards}
+.il-actions{display:flex;gap:10px;opacity:0;transform:translateY(14px);animation:il-up .45s cubic-bezier(.2,.9,.3,1.2) 1.8s forwards}
+@keyframes il-run{to{transform:translate(-50%,-50%)}}
+@keyframes il-step{from{transform:translateX(-11px)}to{transform:translateX(11px)}}
+@keyframes il-tail{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes il-breathe{from{transform:scaleY(.95) scaleX(1.02)}to{transform:scaleY(1.04) scaleX(.98)}}
+@keyframes il-nod{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+@keyframes il-bob{from{transform:translateY(-3px) rotate(-6deg)}to{transform:translateY(3px) rotate(6deg)}}
+@keyframes il-pounce{to{transform:translateX(70px) scale(.15);opacity:0}}
+@keyframes il-gone{to{transform:scale(.1) rotate(40deg);opacity:0}}
+@keyframes il-flash{0%{opacity:0;transform:scale(.5)}35%{opacity:1}100%{opacity:0;transform:scale(9)}}
+@keyframes il-logo{0%{opacity:0;transform:rotateY(-540deg) scale(.2)}40%{opacity:1}100%{opacity:1;transform:rotateY(0) scale(1)}}
+@keyframes il-ring{0%{opacity:.9;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
+@keyframes il-up{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.il-track,.il-flash{display:none}.il-logo,.il-name,.il-actions{animation-duration:.01s;animation-delay:0s}}

@@ -4,8 +4,9 @@ import MenuExplorer from "@/components/MenuExplorer";
 import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
 import { toItemDto } from "@/lib/dto";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
+export const revalidate = 300;
+
 
 export default async function MenuPage() {
   const [{ categories, items, zones }, promo, settings] = await Promise.all([

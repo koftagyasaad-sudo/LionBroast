@@ -24,7 +24,6 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/store/app-store";
-import { useDict } from "@/lib/hooks";
 import { money } from "@/lib/utils";
 import type { MenuItemDTO } from "@/lib/types";
 
@@ -35,6 +34,7 @@ interface MenuExplorerProps {
 }
 
 const PREVIEW = 2;
+const VISIBLE_CATS = 3;
 
 /** Picks an icon from the category name. */
 function catIcon(name: string): LucideIcon {
@@ -53,13 +53,11 @@ function catIcon(name: string): LucideIcon {
   return Drumstick;
 }
 
-/** Compact glass row: picture (or brand tile), name, sizes, price and a quick add button. */
-function MenuRow({ item }: { item: MenuItemDTO }) {
-  const t = useDict();
+/** Menu card: picture on top (or the lion on orange), name, sizes / price and a round add button. */
+function MenuCard({ item }: { item: MenuItemDTO }) {
   const lang = useApp((s) => s.lang);
   const addItem = useApp((s) => s.addItem);
   const openItemDialog = useApp((s) => s.openItemDialog);
-  const pushToast = useApp((s) => s.pushToast);
   const sizes = item.sizes ?? [];
   const minPrice = sizes.length ? Math.min(...sizes.map((s) => s.price)) : item.price;
   const needsOptions = item.spicyOption || sizes.length > 0;
@@ -71,51 +69,55 @@ function MenuRow({ item }: { item: MenuItemDTO }) {
       { key: item.id, id: item.id, nameAr: item.nameAr, nameEn: item.nameEn || item.nameAr, image: item.image, unitPrice: item.price, flavor: null, sizeLabel: null },
       1,
     );
-    pushToast({ title: `${t.cart.added} — ${item.nameAr}`, desc: t.cart.addedSub, tone: "ok" });
   };
 
   return (
-    <motion.div
+    <motion.article
       layout
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -8 }}
+      exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
       onClick={() => openItemDialog(item)}
-      className="glass group flex cursor-pointer items-center gap-3 rounded-[1.6rem] p-2.5 transition hover:-translate-y-0.5 hover:shadow-lg"
+      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[1.6rem] border border-white/60 bg-surface/80 shadow-[0_10px_30px_-18px_rgba(120,45,0,.45)] transition hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(234,88,12,.55)] dark:border-white/10"
     >
-      <div className="relative size-24 shrink-0 overflow-hidden rounded-[1.2rem] bg-gradient-to-br from-brand-400 to-brand-600 md:size-28">
+      <div className="relative aspect-[5/4] overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700">
         {item.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.image} alt={item.nameAr} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-110" />
         ) : (
-          <div className="grid size-full place-items-center">
+          <div className="relative grid size-full place-items-center">
+            <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,.35),transparent_55%)]" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/img/lion-white.webp" alt="" className="size-14 object-contain opacity-90" />
+            <img src="/img/lion-white.webp" alt="" className="relative size-[55%] object-contain opacity-95 drop-shadow-[0_8px_14px_rgba(80,25,0,.35)]" />
           </div>
         )}
+        {sizes.length > 1 && (
+          <span className="absolute start-2 top-2 rounded-full bg-black/45 px-2 py-0.5 text-[9px] font-extrabold text-white backdrop-blur">
+            {sizes.length} أحجام
+          </span>
+        )}
       </div>
-      <div className="min-w-0 flex-1 py-1">
-        <h3 className="truncate text-sm font-extrabold md:text-base">{item.nameAr}</h3>
-        {item.descriptionAr && <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-2">{item.descriptionAr}</p>}
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
-            {sizes.length > 1 ? (
-              sizes.map((s) => (
-                <span key={s.name} className="rounded-full bg-brand-500/10 px-2 py-0.5 text-[10px] font-extrabold text-brand-700 dark:text-brand-300">
-                  {s.name} {s.price}
-                </span>
-              ))
-            ) : (
-              <span className="text-base font-extrabold text-brand-600">{money(minPrice, lang)}</span>
-            )}
+      <div className="flex flex-1 flex-col p-3 pb-3.5">
+        <h3 className="line-clamp-2 text-[13px] font-extrabold leading-snug md:text-sm">{item.nameAr}</h3>
+        {item.descriptionAr && <p className="mt-0.5 line-clamp-1 text-[10px] text-ink-2 md:text-[11px]">{item.descriptionAr}</p>}
+        <div className="mt-auto flex items-end justify-between gap-2 pt-2.5">
+          <div className="leading-tight">
+            {sizes.length > 1 && <span className="block text-[9px] font-bold text-ink-2">يبدأ من</span>}
+            <span className="text-[15px] font-black text-brand-600 md:text-base">{money(minPrice, lang)}</span>
           </div>
-          <button onClick={add} disabled={!item.isAvailable} className="icon-btn icon-btn-primary !size-9 shrink-0 disabled:opacity-40" aria-label={`add ${item.nameEn || item.nameAr}`}>
-            <Plus className="size-4" strokeWidth={2.2} />
-          </button>
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            onClick={add}
+            disabled={!item.isAvailable}
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_16px_-6px_rgba(234,88,12,.8)] transition disabled:opacity-40"
+            aria-label={`add ${item.nameEn || item.nameAr}`}
+          >
+            <Plus className="size-4" strokeWidth={2.4} />
+          </motion.button>
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }
 
@@ -125,25 +127,15 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
   const [activeCat, setActiveCat] = useState<string>("all");
   const [q, setQ] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [moreOpen, setMoreOpen] = useState(false);
   const listTop = useRef<HTMLDivElement>(null);
-  const pillsRef = useRef<HTMLDivElement>(null);
 
-  // /menu?c=<id> opens that section directly
+  // /menu?c=<id> opens that section directly; otherwise start at the top of the page.
   useEffect(() => {
     const c = params?.get("c");
     if (c && categories.some((x: any) => String(x.id) === c)) setActiveCat(c);
+    else window.scrollTo({ top: 0 });
   }, [params, categories]);
-
-  // Arriving on /menu lands on the category pills + items (not the page title).
-  useEffect(() => {
-    const go = () => pillsRef.current?.scrollIntoView({ block: "start" });
-    const t1 = setTimeout(go, 60);
-    const t2 = setTimeout(go, 500);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, []);
 
   const cats = useMemo(
     () =>
@@ -162,59 +154,107 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
     .map((c: any) => ({ ...c, shown: c.items.filter(matches) }))
     .filter((c: any) => c.shown.length > 0);
 
+  const front = cats.slice(0, VISIBLE_CATS);
+  const rest = cats.slice(VISIBLE_CATS);
+  const activeInRest = rest.find((c: any) => c.id === activeCat);
+
   const pick = (id: string) => {
     setActiveCat(id);
+    setMoreOpen(false);
     requestAnimationFrame(() => listTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
+  const pill = (on: boolean) =>
+    `shrink-0 rounded-full px-3.5 py-2 text-xs font-extrabold transition ${
+      on ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-8px_rgba(234,88,12,0.85)]" : "bg-surface/80 text-ink hover:bg-brand-500/10"
+    }`;
+
   return (
-    <div className="space-y-7" dir="rtl">
-      {/* title + search */}
-      <div className="text-center">
-        <span className="eyebrow">
-          <UtensilsCrossed className="size-3.5" strokeWidth={2} />
-          منيو بروست الأسد
-        </span>
-        <h1 className="heading mt-3 text-3xl md:text-5xl">اختار قسمك</h1>
+    <div className="space-y-6" dir="rtl">
+      {/* hero banner with search */}
+      <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_24px_50px_-24px_rgba(234,88,12,.9)] md:p-8">
+        <span className="pointer-events-none absolute -end-10 -top-16 size-56 rounded-full bg-white/10" />
+        <span className="pointer-events-none absolute -bottom-20 start-1/3 size-48 rounded-full bg-black/10" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/img/lion-white.webp" alt="" className="pointer-events-none absolute -bottom-3 end-2 w-24 opacity-25 md:end-8 md:w-40" />
+        <div className="relative">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold backdrop-blur">
+            <UtensilsCrossed className="size-3.5" strokeWidth={2} />
+            منيو بروست الأسد
+          </span>
+          <h1 className="mt-2 text-2xl font-black leading-tight md:text-4xl">اختار وجبتك يا أسد</h1>
+          <p className="mt-1 text-xs text-white/80 md:text-sm">{allItems.length} صنف في {cats.length} أقسام · كل حاجة سخنة ومقرمشة</p>
+          <div className="relative mt-4 max-w-xl">
+            <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-brand-600" />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="ابحث عن وجبة أو صنف..."
+              className="w-full rounded-full bg-white px-11 py-3 text-sm font-bold text-ink shadow-lg outline-none placeholder:text-ink-2"
+            />
+            {q && (
+              <button onClick={() => setQ("")} className="absolute end-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-ink/5 text-ink" aria-label="مسح">
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
-      <div className="glass-strong relative mx-auto max-w-xl rounded-full">
-        <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-brand-600" />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="ابحث عن وجبة أو صنف..."
-          className="w-full rounded-full bg-transparent px-11 py-3.5 text-sm font-bold text-ink outline-none placeholder:text-ink-2"
-        />
-        {q && (
-          <button onClick={() => setQ("")} className="absolute end-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-ink/5" aria-label="مسح">
-            <X className="size-3.5" />
-          </button>
-        )}
-      </div>
+      {/* sticky category bar: a few sections + the rest in a dropdown */}
+      <div className="sticky top-[4.6rem] z-30 md:top-24">
+        <div className="relative flex items-center gap-1.5 rounded-full border border-line bg-surface/95 p-1.5 shadow-[0_10px_30px_-16px_rgba(120,45,0,.45)] backdrop-blur">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+            <button onClick={() => pick("all")} className={pill(activeCat === "all")}>
+              <LayoutGrid className="-mt-0.5 me-1 inline size-3.5" strokeWidth={2} />
+              الكل
+            </button>
+            {front.map((c: any) => (
+              <button key={c.id} onClick={() => pick(c.id)} className={pill(activeCat === c.id)}>
+                {c.nameAr}
+              </button>
+            ))}
+          </div>
+          {rest.length > 0 && (
+            <button onClick={() => setMoreOpen((v) => !v)} className={`${pill(Boolean(activeInRest))} flex items-center gap-1`} aria-expanded={moreOpen}>
+              <span className="max-w-24 truncate">{activeInRest ? activeInRest.nameAr : "أقسام أكتر"}</span>
+              <ChevronDown className={`size-3.5 transition ${moreOpen ? "rotate-180" : ""}`} strokeWidth={2.4} />
+            </button>
+          )}
 
-      {/* category pills (titles only) */}
-      <div ref={pillsRef} className="scroll-mt-24 flex flex-wrap justify-center gap-2">
-        {[{ id: "all", nameAr: "الكل" }, ...cats].map((c: any) => {
-          const on = activeCat === c.id;
-          return (
-            <motion.button
-              key={c.id}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => pick(c.id)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
-                on ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-8px_rgba(234,88,12,0.8)]" : "glass text-ink hover:-translate-y-0.5"
-              }`}
-            >
-              {c.nameAr}
-            </motion.button>
-          );
-        })}
+          <AnimatePresence>
+            {moreOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                transition={{ duration: 0.2 }}
+                className="absolute inset-x-0 top-full mt-2 grid border border-line bg-surface grid-cols-2 gap-1.5 rounded-[1.6rem] p-2 shadow-2xl sm:grid-cols-3"
+              >
+                {rest.map((c: any) => {
+                  const Icon = catIcon(`${c.nameAr} ${c.nameEn || ""}`);
+                  const on = activeCat === c.id;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => pick(c.id)}
+                      className={`flex items-center gap-2 rounded-2xl px-3 py-2.5 text-start text-xs font-extrabold transition ${on ? "bg-brand-500 text-white" : "hover:bg-brand-500/10"}`}
+                    >
+                      <Icon className={`size-4 shrink-0 ${on ? "" : "text-brand-600"}`} strokeWidth={1.9} />
+                      <span className="truncate">{c.nameAr}</span>
+                      <span className={`ms-auto text-[10px] ${on ? "text-white/80" : "text-ink-2"}`}>{c.items.length}</span>
+                    </button>
+                  );
+                })}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* sections */}
-      <div ref={listTop} className="scroll-mt-28 space-y-8">
+      <div ref={listTop} className="scroll-mt-36 space-y-9">
         <AnimatePresence mode="popLayout">
           {visibleCats.map((c: any) => {
             const Icon = catIcon(`${c.nameAr} ${c.nameEn || ""}`);
@@ -230,29 +270,29 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                className="glass-strong rounded-[2rem] p-3 md:p-5"
               >
-                <div className="mb-3 flex items-center justify-between gap-3 px-1">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-md">
-                      <Icon className="size-5" strokeWidth={1.8} />
-                    </span>
-                    <div>
-                      <h2 className="text-base font-extrabold md:text-lg">{c.nameAr}</h2>
-                      <span className="text-[11px] font-bold text-ink-2">{c.shown.length} صنف</span>
-                    </div>
-                  </div>
-                  {activeCat !== "all" && (
-                    <button onClick={() => pick("all")} className="btn btn-glass btn-sm">
-                      كل الأقسام
+                <div className="mb-3 flex items-center gap-2.5">
+                  <span className="grid size-9 place-items-center rounded-xl bg-brand-500/12 text-brand-600">
+                    <Icon className="size-[18px]" strokeWidth={1.9} />
+                  </span>
+                  <h2 className="text-lg font-black md:text-xl">{c.nameAr}</h2>
+                  <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold text-ink-2">{c.shown.length}</span>
+                  <span className="h-px flex-1 bg-gradient-to-l from-transparent via-line to-line" />
+                  {!single && more > 0 && (
+                    <button
+                      onClick={() => setExpanded((e) => ({ ...e, [c.id]: !e[c.id] }))}
+                      className="flex shrink-0 items-center gap-1 text-xs font-extrabold text-brand-600"
+                    >
+                      {open ? "أقل" : "الكل"}
+                      <ChevronDown className={`size-3.5 transition ${open ? "rotate-180" : "-rotate-90"}`} />
                     </button>
                   )}
                 </div>
 
-                <div className="grid gap-2.5 md:grid-cols-2">
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                   <AnimatePresence initial={false}>
                     {list.map((it: MenuItemDTO) => (
-                      <MenuRow key={it.id} item={it} />
+                      <MenuCard key={it.id} item={it} />
                     ))}
                   </AnimatePresence>
                 </div>
@@ -260,7 +300,7 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
                 {!single && more > 0 && (
                   <button
                     onClick={() => setExpanded((e) => ({ ...e, [c.id]: !e[c.id] }))}
-                    className="mx-auto mt-3 flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-extrabold text-brand-700 transition hover:bg-brand-500/10 dark:text-brand-300"
+                    className="mx-auto mt-3 flex items-center gap-1.5 rounded-full border border-brand-500/25 px-5 py-2 text-xs font-extrabold text-brand-700 transition hover:bg-brand-500/10 dark:text-brand-300"
                   >
                     {open ? "عرض أقل" : `عرض المزيد (${more})`}
                     <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} />

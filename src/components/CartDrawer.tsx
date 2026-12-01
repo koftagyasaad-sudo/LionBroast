@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Drumstick, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowLeft, Drumstick, Minus, Plus, Trash2, X } from "lucide-react";
 import { cartCount, cartSubtotal, useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { stripEmoji } from "@/lib/text";
+import BagIcon from "@/components/BagIcon";
 
 /** Slide-in cart. Reads the real store shape (unitPrice / qty / key). */
 export default function CartDrawer(_props: { [key: string]: unknown }) {
@@ -45,11 +46,11 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
           >
             <div className="flex items-center justify-between border-b border-line p-5">
               <div className="flex items-center gap-3">
-                <span className="icon-tile">
-                  <ShoppingBag className="size-[18px]" strokeWidth={1.75} />
+                <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_10px_22px_-10px_rgba(234,88,12,.9)]">
+                  <BagIcon className="size-6" />
                 </span>
                 <div>
-                  <h3 className="text-base font-extrabold">سلة الطلبات</h3>
+                  <h3 className="text-base font-extrabold">شنطة طلبك</h3>
                   <p className="text-xs text-ink-2">{cartCount(items)} قطعة</p>
                 </div>
               </div>
@@ -61,8 +62,8 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
             <div className="flex-1 space-y-3 overflow-y-auto p-5">
               {items.length === 0 ? (
                 <div className="space-y-3 py-20 text-center">
-                  <span className="icon-tile mx-auto !size-14">
-                    <ShoppingBag className="size-6" strokeWidth={1.5} />
+                  <span className="mx-auto grid size-20 place-items-center rounded-[1.75rem] bg-brand-500/10 text-brand-600">
+                    <BagIcon className="size-10" />
                   </span>
                   <p className="text-base font-extrabold">السلة فاضية</p>
                   <p className="text-xs text-ink-2">اختار وجباتك من المنيو وهنجهزها لك سخنة.</p>

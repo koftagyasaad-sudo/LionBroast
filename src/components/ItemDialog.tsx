@@ -12,7 +12,6 @@ export default function ItemDialog() {
   const item = useApp((s) => s.dialogItem);
   const close = useApp((s) => s.closeItemDialog);
   const addItem = useApp((s) => s.addItem);
-  const setCartOpen = useApp((s) => s.setCartOpen);
 
   const [flavor, setFlavor] = useState<"original" | "spicy">("original");
   const [sizeIdx, setSizeIdx] = useState(0);
@@ -42,7 +41,6 @@ export default function ItemDialog() {
       qty,
     );
     close();
-    setCartOpen(true);
   };
 
   return (

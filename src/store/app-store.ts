@@ -66,6 +66,9 @@ interface AppState {
   promoClosed: boolean;
   toasts: Toast[];
   dialogItem: MenuItemDTO | null;
+  /** last item added, for the little "added to bag" peek */
+  lastAdded: { key: string; nameAr: string; image?: string | null; unitPrice: number; qty: number; sizeLabel?: string | null; at: number } | null;
+  clearLastAdded: () => void;
 
   /* actions */
   setLang: (l: Lang) => void;
@@ -112,6 +115,8 @@ export const useApp = create<AppState>()(
       promoClosed: false,
       toasts: [],
       dialogItem: null,
+      lastAdded: null,
+      clearLastAdded: () => set({ lastAdded: null }),
 
       openItemDialog: (dialogItem) => set({ dialogItem }),
       closeItemDialog: () => set({ dialogItem: null }),
@@ -134,7 +139,10 @@ export const useApp = create<AppState>()(
         const i = cart.findIndex((c) => c.key === item.key);
         if (i >= 0) cart[i] = { ...cart[i], qty: cart[i].qty + qty };
         else cart.push({ ...item, qty });
-        set({ cart });
+        set({
+          cart,
+          lastAdded: { key: item.key, nameAr: item.nameAr, image: item.image, unitPrice: item.unitPrice, qty, sizeLabel: item.sizeLabel, at: Date.now() },
+        });
       },
       setQty: (key, qty) => {
         if (qty <= 0) return get().removeItem(key);

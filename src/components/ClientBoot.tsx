@@ -39,8 +39,17 @@ export default function ClientBoot() {
     } catch {}
     // Anyone who hasn't registered gets the VIP sign-up card (once per visit). Checkout already asks for the same details.
     if (!customer && !dismissed && !pathname.startsWith("/checkout") && !pathname.startsWith("/admin")) {
-      const t = setTimeout(() => openOnboarding("auto"), 900);
-      return () => clearTimeout(t);
+      // wait until the opening animation is closed
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const start = () => {
+        t = setTimeout(() => openOnboarding("auto"), 700);
+      };
+      if (document.getElementById("intro")) window.addEventListener("intro-done", start, { once: true });
+      else start();
+      return () => {
+        window.removeEventListener("intro-done", start);
+        if (t) clearTimeout(t);
+      };
     }
   }, [pathname]);
 

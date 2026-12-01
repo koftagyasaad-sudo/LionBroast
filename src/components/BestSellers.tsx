@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Drumstick, Flame, Plus } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, ChevronDown, Drumstick, Flame, Plus } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { toCartItem } from "@/lib/cart";
 import { stripEmoji } from "@/lib/text";
@@ -14,11 +15,12 @@ interface BestSellersProps {
   categories?: any[];
   items?: any[];
   data?: any[];
+  expanded?: boolean;
 }
 
-export default function BestSellers({ categories = [], items = [], data = [] }: BestSellersProps) {
+export default function BestSellers({ categories = [], items = [], data = [], expanded = false }: BestSellersProps) {
+  const [more, setMore] = useState(expanded);
   const addItem = useApp((s) => s.addItem);
-  const pushToast = useApp((s) => s.pushToast);
 
   const safeCats = Array.isArray(categories) ? categories : [];
   const safeItems =
@@ -40,7 +42,6 @@ export default function BestSellers({ categories = [], items = [], data = [] }: 
         : toCartItem(item),
       1,
     );
-    pushToast({ title: `تمت إضافة ${stripEmoji(item.nameAr || item.name || "الوجبة")} للسلة`, tone: "ok" });
   };
 
   return (
@@ -67,7 +68,7 @@ export default function BestSellers({ categories = [], items = [], data = [] }: 
             const img = item.imageUrl || item.image || "";
 
             return (
-              <Reveal key={item.id || idx} delay={idx * 0.08} className="h-full">
+              <Reveal key={item.id || idx} delay={idx * 0.08} className={`h-full ${!more && idx > 0 ? (idx === 1 ? "hidden sm:block" : "hidden lg:block") : ""}`}>
                 <Tilt className="h-full" max={5}>
                   <article className="glass card-lift group flex h-full flex-col justify-between rounded-[1.75rem] p-3">
                     <div>
@@ -113,6 +114,15 @@ export default function BestSellers({ categories = [], items = [], data = [] }: 
             );
           })}
         </div>
+
+        {displayItems.length > 1 && (
+          <div className="mt-6 flex justify-center lg:hidden">
+            <button onClick={() => setMore((v) => !v)} className="btn btn-glass btn-md">
+              {more ? "عرض أقل" : `عرض المزيد (${displayItems.length - 1})`}
+              <ChevronDown className={`size-4 transition ${more ? "rotate-180" : ""}`} strokeWidth={2} />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );
