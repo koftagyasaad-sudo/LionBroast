@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import StoreChrome from "@/components/StoreChrome";
 import MenuExplorer from "@/components/MenuExplorer";
+import HeroSlider from "@/components/HeroSlider";
 import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
 import { toItemDto } from "@/lib/dto";
 
@@ -33,7 +34,8 @@ export default async function MenuPage() {
 
   return (
     <StoreChrome zones={zonesList} promo={promo ?? undefined} settings={settings}>
-      <div className="mx-auto max-w-7xl px-4 pb-24 pt-28 md:px-8">
+      <HeroSlider frontend={{ heroSlides: settings?.heroSlides ?? null }} />
+      <div className="mx-auto max-w-7xl px-4 pb-24 pt-4 md:px-8">
         <Suspense fallback={null}>
           <MenuExplorer categories={cats} items={available} />
         </Suspense>

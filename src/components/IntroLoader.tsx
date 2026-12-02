@@ -112,7 +112,7 @@ export default function IntroLoader() {
         <div className="il-actions">
           <button onClick={() => close("/menu")} className="btn btn-primary btn-md">
             <UtensilsCrossed className="size-4" strokeWidth={2} />
-            المنيو
+            اطلب الآن
           </button>
           <button onClick={() => close()} className="btn btn-glass btn-md">
             ادخل الموقع
