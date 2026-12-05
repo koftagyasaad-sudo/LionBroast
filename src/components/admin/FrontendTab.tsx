@@ -65,6 +65,13 @@ import { TRUST_ICONS, TRUST_ICON_AR, resolveFeatureCards, resolveTrustPills, typ
 export default function FrontendTab(props: any) {
   const initialData = props?.data?.frontend || props?.data?.settings || {};
 
+  const linkOptions: { value: string; label: string }[] = [
+    { value: "/menu", label: "المنيو كله" },
+    { value: "/", label: "الصفحة الرئيسية" },
+    ...((props?.data?.categories ?? []) as any[]).map((c) => ({ value: `/menu?c=${c.id}`, label: `قسم: ${c.nameAr ?? c.name}` })),
+    ...((props?.data?.menuItems ?? props?.data?.items ?? []) as any[]).map((i) => ({ value: `/menu?i=${i.id}`, label: `وجبة: ${i.nameAr ?? i.name}` })),
+  ];
+
   let initialSlides: any[] = resolveHeroSlides(null);
 
   try {
@@ -683,16 +690,33 @@ export default function FrontendTab(props: any) {
                     <span>{slide.mobileImage ? "تغيير صورة الموبايل ✓" : "رفع صورة الموبايل"}</span>
                     <input type="file" accept="image/*" className="hidden" onChange={(e) => handleMobileUpload(idx, e.target.files?.[0])} />
                   </label>
+                </div>
+              )}
+              <div className="rounded-xl border border-line bg-surface/50 p-3">
+                <label className="mb-1.5 block text-[11px] font-bold text-ink-2">لما العميل يضغط على الشريحة تودّيه على:</label>
+                <select
+                  value={linkOptions.some((o) => o.value === (slide.cta1Link || "/menu")) ? slide.cta1Link || "/menu" : "__custom"}
+                  onChange={(e) => handleSlideChange(idx, "cta1Link", e.target.value === "__custom" ? "/" : e.target.value)}
+                  className={inputClass}
+                >
+                  {linkOptions.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                  <option value="__custom">رابط مخصص…</option>
+                </select>
+                {!linkOptions.some((o) => o.value === (slide.cta1Link || "/menu")) && (
                   <input
                     type="text"
                     dir="ltr"
                     value={slide.cta1Link || ""}
                     onChange={(e) => handleSlideChange(idx, "cta1Link", e.target.value)}
-                    placeholder="رابط عند الضغط على البوستر (مثلاً /menu أو /best)"
+                    placeholder="/menu أو /best"
                     className={`${inputClass} mt-2`}
                   />
-                </div>
-              )}
+                )}
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
                 <div className="space-y-2">
                   <label className="block text-[11px] font-bold text-ink-2">صورة العرض:</label>

@@ -91,9 +91,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
               </AnimatePresence>
             </div>
 
-            {slide.poster && (
-              <Link href={slide.cta1Link || "/menu"} aria-label={stripEmoji(slide.title || "عرض")} className="absolute inset-0 z-[6]" />
-            )}
+            <Link href={slide.cta1Link || "/menu"} aria-label={stripEmoji(slide.title || "عرض")} className="absolute inset-0 z-[6]" />
 
             {/* scrim keeps the text readable over the picture */}
             <div className={`${slide.poster ? "hidden" : ""} pointer-events-none absolute inset-0 bg-gradient-to-t from-bg from-8% via-bg/80 via-35% to-transparent to-65% md:bg-none`} />
@@ -125,7 +123,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
             )}
 
             {/* text */}
-            <div className={`${slide.poster ? "hidden" : ""} absolute inset-x-0 bottom-0 z-10 flex px-5 pb-16 md:inset-0 md:items-center md:p-14`}>
+            <div className={`${slide.poster ? "hidden" : ""} pointer-events-none absolute inset-x-0 bottom-0 z-10 flex px-5 pb-16 md:inset-0 md:items-center md:p-14`}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={current}

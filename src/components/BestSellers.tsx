@@ -73,6 +73,7 @@ export default function BestSellers({ categories = [], items = [], data = [], ex
                 <Tilt className="h-full" max={5}>
                   <article className="glass card-lift group flex h-full flex-col justify-between rounded-[1.75rem] p-3">
                     <div>
+                      <Link href={`/menu?i=${item.id}`} aria-label={name} className="block">
                       <div className="relative aspect-[4/3] overflow-hidden rounded-[1.25rem] bg-gradient-to-br from-brand-100 to-white dark:from-brand-700/30 dark:to-surface-2">
                         {img ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -92,9 +93,10 @@ export default function BestSellers({ categories = [], items = [], data = [], ex
                           </span>
                         )}
                       </div>
+                      </Link>
 
                       <div className="px-2 pt-4">
-                        <h3 className="text-base font-extrabold leading-snug">{name}</h3>
+                        <Link href={`/menu?i=${item.id}`}><h3 className="text-base font-extrabold leading-snug">{name}</h3></Link>
                         {desc && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-2">{desc}</p>}
                         {item.spicyOption && (
                           <div className="mt-3 inline-flex rounded-full bg-ink/5 p-1 text-[11px] font-extrabold">

@@ -78,6 +78,7 @@ function MenuCard({ item }: { item: MenuItemDTO }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      id={`item-${item.id}`}
       onClick={() => openItemDialog(item)}
       className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[1.6rem] border border-white/60 bg-surface/80 shadow-[0_10px_30px_-18px_rgba(120,45,0,.45)] transition hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(234,88,12,.55)] dark:border-white/10"
     >
@@ -124,6 +125,7 @@ function MenuCard({ item }: { item: MenuItemDTO }) {
 export default function MenuExplorer({ categories = [], items = [], menuItems = [] }: MenuExplorerProps) {
   const allItems: MenuItemDTO[] = (items.length > 0 ? items : menuItems).filter(Boolean);
   const params = useSearchParams();
+  const openItemDialog = useApp((s) => s.openItemDialog);
   const [activeCat, setActiveCat] = useState<string>("all");
   const [q, setQ] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -133,8 +135,20 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
   // /menu?c=<id> opens that section directly; otherwise start at the top of the page.
   useEffect(() => {
     const c = params?.get("c");
-    if (c && categories.some((x: any) => String(x.id) === c)) setActiveCat(c);
-    else window.scrollTo({ top: 0 });
+    const i = params?.get("i");
+    const target = i ? allItems.find((x) => String(x.id) === i) : null;
+    if (target) {
+      // /menu?i=<item id>: jump to the item's section, scroll to its card and open it
+      setActiveCat(String(target.categoryId));
+      setTimeout(() => {
+        document.getElementById(`item-${target.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+        openItemDialog(target);
+      }, 450);
+    } else if (c && categories.some((x: any) => String(x.id) === c)) {
+      setActiveCat(c);
+      requestAnimationFrame(() => listTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } else window.scrollTo({ top: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params, categories]);
 
   const cats = useMemo(

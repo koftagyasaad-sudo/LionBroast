@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SIGNATURES } from "@/lib/sandwiches";
 import type { MenuItemDTO } from "@/lib/types";
@@ -152,11 +153,17 @@ export default function SandwichShowcase({ items = [] }: { hotline?: string; ite
             <span className="text-xs font-bold text-ink-2">Original / Spicy</span>
           </div>
           <h3 className="heading mt-2 text-3xl md:text-5xl">
-            <span className="text-gradient">{cur.nameAr}</span>
+            {curItem ? (
+              <Link href={`/menu?i=${curItem.id}`}>
+                <span className="text-gradient">{cur.nameAr}</span>
+              </Link>
+            ) : (
+              <span className="text-gradient">{cur.nameAr}</span>
+            )}
           </h3>
           <p className="mx-auto mt-2 max-w-lg text-xs leading-relaxed text-ink-2 md:text-sm">{cur.descAr}</p>
           {curItem && (
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <Link href={`/menu?i=${curItem.id}`} className="mt-3 flex flex-wrap items-center justify-center gap-2">
               {curSizes.length > 1 ? (
                 curSizes.map((sz) => (
                   <span key={sz.name} className="glass rounded-full px-3.5 py-1.5 text-sm font-extrabold">
@@ -166,7 +173,7 @@ export default function SandwichShowcase({ items = [] }: { hotline?: string; ite
               ) : (
                 <span className="glass rounded-full px-4 py-1.5 text-base font-extrabold text-brand-600">{curItem.price} ج</span>
               )}
-            </div>
+            </Link>
           )}
         </motion.div>
 
