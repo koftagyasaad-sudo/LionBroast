@@ -102,7 +102,14 @@ export default function SandwichShowcase({ items = [] }: { hotline?: string; ite
       }}
     >
       <div className="relative">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 size-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[7px] border-brand-500 bg-white shadow-[0_0_60px_10px_rgba(255,106,0,0.22)] sm:size-[28rem] sm:border-[9px] dark:bg-surface" />
+        {/* white disc whose edge glows orange and then fades away into the page */}
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 size-[25rem] -translate-x-1/2 -translate-y-1/2 rounded-full sm:size-[32rem]"
+          style={{
+            background:
+              "radial-gradient(closest-side, var(--surface) 0%, var(--surface) 74%, rgba(255,106,0,0.95) 86%, rgba(255,106,0,0.35) 94%, rgba(255,106,0,0) 100%)",
+          }}
+        />
 
         {/* 3D stage: vertical swipes still scroll the page */}
         <div
