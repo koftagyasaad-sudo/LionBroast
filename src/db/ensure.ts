@@ -21,6 +21,8 @@ const CREATE: string[] = [
 ];
 
 const ALTERS: string[] = [
+  `ALTER TABLE orders ADD COLUMN IF NOT EXISTS idempotency_key text`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS orders_idempotency_key_uq ON orders (idempotency_key) WHERE idempotency_key IS NOT NULL`,
   `ALTER TABLE categories ADD COLUMN IF NOT EXISTS sort_order integer NOT NULL DEFAULT 0`,
   `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS category_id text`,
   `ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS description_ar text`,

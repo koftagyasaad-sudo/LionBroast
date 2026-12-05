@@ -207,7 +207,13 @@ export interface NewOrderInput {
   notes?: string;
   orderType?: string;
   paymentMethod?: string;
+  idempotencyKey?: string | null;
   items: { itemId?: string | null; nameAr: string; price: number; quantity: number }[];
+}
+
+export async function getOrderByIdempotencyKey(key: string) {
+  const [row] = await db.select().from(orders).where(eq(orders.idempotencyKey, key)).limit(1);
+  return row ?? null;
 }
 
 /** Creates the order and its lines atomically. Throws on failure. */
@@ -228,6 +234,7 @@ export async function createOrder(input: NewOrderInput) {
         notes: input.notes || "",
         orderType: input.orderType || "delivery",
         paymentMethod: input.paymentMethod || "cash",
+        idempotencyKey: input.idempotencyKey || null,
       })
       .returning();
 

@@ -8,6 +8,7 @@ import { menuItems, settings } from "@/db/schema";
 import {
   createCustomer,
   getCustomerByPhone,
+  getOrderByIdempotencyKey,
   createOrder,
   getPassData,
   getOrdersByNumbers,
@@ -72,6 +73,8 @@ export interface OrderInputPayload {
   notes?: string;
   orderType?: string;
   paymentMethod?: string;
+  /** Random id made once per checkout attempt; a repeated submit with the same id returns the same order. */
+  idempotencyKey?: string;
   items?: OrderInputItemPayload[];
 }
 
@@ -84,8 +87,38 @@ function firstError(err: z.ZodError): string {
  * prices come from the menu table, the delivery fee from the zone table and
  * the discount from the customer's stored loyalty discount.
  */
-export async function submitOrderAction(payload: OrderInputPayload) {
+export type SubmitOrderResult = {
+  ok: boolean;
+  success: boolean;
+  error?: string;
+  orderId?: string;
+  orderNumber?: string;
+  passCode?: string;
+  totalAmount?: number;
+};
+
+async function existingOrderResult(key: string): Promise<SubmitOrderResult | null> {
+  const o = await getOrderByIdempotencyKey(key);
+  if (!o) return null;
+  const c = await getCustomerByPhone(o.customerPhone);
+  return {
+    ok: true,
+    success: true,
+    orderId: String(o.id),
+    orderNumber: o.orderNumber,
+    passCode: c?.code ?? "",
+    totalAmount: o.totalAmount,
+  };
+}
+
+export async function submitOrderAction(payload: OrderInputPayload): Promise<SubmitOrderResult> {
   try {
+    const idemKey = /^[A-Za-z0-9_-]{16,64}$/.test(String(payload?.idempotencyKey ?? "")) ? String(payload.idempotencyKey) : "";
+    // A repeated submit (retry / refresh / double tap) gets the original order back — no duplicate, no rate-limit hit.
+    if (idemKey) {
+      const prev = await existingOrderResult(idemKey);
+      if (prev) return prev;
+    }
     if (!(await rateLimitIp("order", 10, 10 * 60 * 1000))) {
       return { ok: false, success: false, error: "طلبات كثيرة. حاول بعد قليل." };
     }
@@ -205,8 +238,17 @@ export async function submitOrderAction(payload: OrderInputPayload) {
       notes: data.notes,
       orderType: data.orderType,
       paymentMethod: data.paymentMethod,
+      idempotencyKey: idemKey || null,
       items: lines,
+    }).catch(async (e: any) => {
+      // two identical requests raced: the unique index let one in — return that one
+      if (idemKey && String(e?.code ?? e?.cause?.code) === "23505") {
+        const prev = await existingOrderResult(idemKey);
+        if (prev) return prev;
+      }
+      throw e;
     });
+    if ("ok" in order) return order as SubmitOrderResult;
 
     return {
       ok: true,

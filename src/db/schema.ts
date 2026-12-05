@@ -75,6 +75,7 @@ export const orders = pgTable("orders", {
   orderType: text("order_type").notNull().default("delivery"),
   paymentMethod: text("payment_method").notNull().default("cash"),
   handledBy: text("handled_by"),
+  idempotencyKey: text("idempotency_key"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

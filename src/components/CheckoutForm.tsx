@@ -113,7 +113,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
           ? "استلام من الفرع (تيك أواي)"
           : `حجز ترابيزة في الصالة · ${Number(people)} أفراد · الميعاد: ${when.trim()}`;
     try {
-      const res = await submitOrderAction({
+      const orderPayload = {
         orderType,
         paymentMethod: pay,
         customerName: form.name.trim(),
@@ -122,7 +122,38 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         deliveryZoneId: isDelivery && zone ? zone.id : undefined,
         notes: form.notes.trim(),
         items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", flavor: i.flavor ?? "", quantity: i.qty })),
-      });
+      };
+      // Same key for the same order content (survives a refresh), a new key if anything changed.
+      const sig = JSON.stringify(orderPayload);
+      let idempotencyKey = "";
+      try {
+        const saved = JSON.parse(sessionStorage.getItem("order-idem") || "null");
+        if (saved && saved.sig === sig && typeof saved.key === "string") idempotencyKey = saved.key;
+      } catch {}
+      if (!idempotencyKey) {
+        idempotencyKey = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
+        try {
+          sessionStorage.setItem("order-idem", JSON.stringify({ sig, key: idempotencyKey }));
+        } catch {}
+      }
+      // Network failure (not a server "no") → try again with the same key; the server returns the same order, never a second one.
+      let res: Awaited<ReturnType<typeof submitOrderAction>> | null = null;
+      for (let attempt = 0; attempt < 3 && !res; attempt++) {
+        try {
+          res = await submitOrderAction({ ...orderPayload, idempotencyKey });
+        } catch {
+          if (attempt < 2) await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+        }
+      }
+      if (!res) {
+        setServerError("النت ضعيف ومقدرناش نأكد الطلب. اضغط تأكيد تاني — مش هيتسجل مرتين.");
+        return;
+      }
+      if (res.ok) {
+        try {
+          sessionStorage.removeItem("order-idem");
+        } catch {}
+      }
       if (!res.ok || !res.orderNumber) {
         setServerError(res.error || "حصلت مشكلة. جرّب تاني.");
         return;
