@@ -777,6 +777,32 @@ export async function adminSetOrderStatusAction(orderId: string | number, status
   }
 }
 
+/** Lightweight poll used by the dashboard to notice new orders (owner or orders-staff). */
+export async function adminLatestOrderAction() {
+  try {
+    await requireStaffOrAdmin();
+    const [latest] = await db
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        customerName: orders.customerName,
+        totalAmount: orders.totalAmount,
+        orderType: orders.orderType,
+      })
+      .from(orders)
+      .orderBy(desc(orders.id))
+      .limit(1);
+    const pendingRows = await db.select({ id: orders.id }).from(orders).where(eq(orders.status, "pending"));
+    return {
+      success: true as const,
+      latest: latest ?? null,
+      pendingCount: pendingRows.length,
+    };
+  } catch (error) {
+    return fail(error, "تعذر فحص الطلبات الجديدة");
+  }
+}
+
 export async function adminDeleteOrderAction(orderId: string | number) {
   try {
     await requireAdmin();

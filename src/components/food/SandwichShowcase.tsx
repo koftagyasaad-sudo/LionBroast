@@ -35,17 +35,20 @@ function Card({ i, active, wide }: { i: number; active: MotionValue<number>; wid
   return (
     <motion.div
       style={{ x, y, rotateY, rotateZ, scale, z, opacity, zIndex, transformStyle: "preserve-3d" }}
-      className="absolute left-1/2 top-1/2 -ml-[36vw] -mt-[24vw] w-[72vw] max-w-[28rem] sm:-ml-[13rem] sm:-mt-[11rem] sm:w-[26rem] sm:max-w-none"
+      className="absolute left-1/2 top-1/2 -ml-[36vw] -mt-[36vw] flex aspect-square w-[72vw] max-w-[28rem] items-center justify-center sm:-ml-[13rem] sm:-mt-[13rem] sm:w-[26rem] sm:max-w-none"
     >
-      <div className="absolute inset-x-[8%] bottom-[-6%] h-[18%] rounded-[50%] bg-[#7a2a00]/35 blur-2xl" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={s.cutout}
-        alt={`${s.nameAr} — ${s.nameEn}`}
-        draggable={false}
-        loading={i < 2 ? "eager" : "lazy"}
-        className="relative w-full select-none drop-shadow-[0_30px_30px_rgba(120,40,0,0.35)]"
-      />
+      {/* image box is centred in the card, so every sandwich sits in the middle of the circle */}
+      <div className="relative w-full">
+        <div className="absolute inset-x-[8%] bottom-[-6%] h-[18%] rounded-[50%] bg-[#7a2a00]/35 blur-2xl" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={s.cutout}
+          alt={`${s.nameAr} — ${s.nameEn}`}
+          draggable={false}
+          loading={i < 2 ? "eager" : "lazy"}
+          className="relative w-full select-none drop-shadow-[0_30px_30px_rgba(120,40,0,0.35)]"
+        />
+      </div>
     </motion.div>
   );
 }
@@ -99,7 +102,7 @@ export default function SandwichShowcase({ items = [] }: { hotline?: string; ite
       }}
     >
       <div className="relative">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 size-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 opacity-90 shadow-[0_0_120px_30px_rgba(255,106,0,0.35)] sm:size-[28rem]" />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 size-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full border-[7px] border-brand-500 bg-white shadow-[0_0_60px_10px_rgba(255,106,0,0.22)] sm:size-[28rem] sm:border-[9px] dark:bg-surface" />
 
         {/* 3D stage: vertical swipes still scroll the page */}
         <div

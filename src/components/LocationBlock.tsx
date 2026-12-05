@@ -190,7 +190,7 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
                 <p className="mt-1 text-[11px] font-semibold text-ink-2 dark:text-white/70">توصيل سريع ساخن لحد باب بيتك في دسوق والقرى المجاورة.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-sm relative isolate bg-white text-brand-700 shadow-lg ring-1 ring-brand-300/60 transition hover:scale-[1.04] hover:bg-brand-50 dark:ring-0">
-                    <span className="absolute inset-0 -z-10 hidden animate-ping rounded-full bg-white/40 dark:block" />
+                    <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-brand-400/35 dark:bg-white/40" />
                     <MessageCircle className="size-3.5" strokeWidth={1.9} />
                     اطلب على واتساب
                   </a>

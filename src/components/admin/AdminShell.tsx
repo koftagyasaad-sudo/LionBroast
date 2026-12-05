@@ -25,6 +25,7 @@ import CustomersTab from "@/components/admin/CustomersTab";
 import MenuTab from "@/components/admin/MenuTab";
 import OpsTab from "@/components/admin/OpsTab";
 import FrontendTab from "@/components/admin/FrontendTab";
+import OrderAlerts from "@/components/admin/OrderAlerts";
 
 type TabKey = "overview" | "orders" | "customers" | "menu" | "frontend" | "ops";
 
@@ -108,6 +109,7 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
+            <OrderAlerts onNewOrder={load} />
             <button onClick={load} className="icon-btn" aria-label="تحديث" title="تحديث">
               <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} />
             </button>
