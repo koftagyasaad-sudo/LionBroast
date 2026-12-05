@@ -18,6 +18,7 @@ import ClientBoot from "@/components/ClientBoot";
 import { Sparkles, Megaphone, ArrowLeft } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
+import { externalizeSettingValue } from "@/lib/image-urls";
 
 // Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
 export const revalidate = 300;
@@ -33,7 +34,7 @@ export default async function HomePage() {
 
   const settingsMap: Record<string, any> = {};
   rawSettings.forEach((s: any) => {
-    settingsMap[s.key] = s.value;
+    settingsMap[s.key] = externalizeSettingValue(s.key, s.value);
   });
   // الشرائح بتتخزن كنص JSON؛ نحوّلها لمصفوفة عشان الهيرو يعرضها زي الداش بورد بالظبط
   settingsMap.heroSlides = resolveHeroSlides(settingsMap.heroSlides ?? settingsMap.hero_slides ?? null);

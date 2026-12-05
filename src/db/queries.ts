@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { eq, asc, desc, inArray } from "drizzle-orm";
 import { randomInt, randomUUID } from "node:crypto";
+import { externalizeSettingValue } from "@/lib/image-urls";
 
 // =========================================================================
 // 1. استعلامات صفحة المنيو وقوائم الطعام (حل خطأ getMenuData نهائياً)
@@ -298,7 +299,9 @@ export async function getFrontendSettings() {
     const map: Record<string, any> = {};
 
     for (let i = 0; i < rows.length; i++) {
-      const { key, value } = rows[i];
+      const { key } = rows[i];
+      // الصور المخزنة كـ base64 بتتحول لروابط قصيرة (الصفحات العامة بس) عشان الصفحة متتقلش
+      const value = externalizeSettingValue(key, rows[i].value);
       try {
         if (value && (value.startsWith("{") || value.startsWith("["))) {
           map[key] = JSON.parse(value);
