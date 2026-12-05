@@ -102,12 +102,12 @@ export default function SandwichShowcase({ items = [] }: { hotline?: string; ite
       }}
     >
       <div className="relative">
-        {/* white disc whose edge glows orange and then fades away into the page */}
+        {/* orange disc behind the sandwich that fades to the page colour until it disappears */}
         <div
           className="pointer-events-none absolute left-1/2 top-1/2 size-[25rem] -translate-x-1/2 -translate-y-1/2 rounded-full sm:size-[32rem]"
           style={{
             background:
-              "radial-gradient(closest-side, var(--surface) 0%, var(--surface) 74%, rgba(255,106,0,0.95) 86%, rgba(255,106,0,0.35) 94%, rgba(255,106,0,0) 100%)",
+              "radial-gradient(closest-side, #ff6a00 0%, #ff7a1a 32%, rgba(255,106,0,0.62) 58%, rgba(255,140,60,0.2) 82%, rgba(255,106,0,0) 100%)",
           }}
         />
 
