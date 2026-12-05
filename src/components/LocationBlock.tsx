@@ -42,24 +42,24 @@ function CaveArt() {
         </filter>
         <filter id="den-stone" x="0" y="0" width="100%" height="100%">
           <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="5" seed="3" result="t" />
-          <feDiffuseLighting in="t" surfaceScale="2.2" lightingColor="#ffd2a6" result="l">
+          <feDiffuseLighting in="t" surfaceScale="2.2" lightingColor="var(--den-light)" result="l">
             <feDistantLight azimuth="235" elevation="38" />
           </feDiffuseLighting>
           <feComposite in="l" in2="SourceGraphic" operator="in" result="lit" />
           <feBlend in="lit" in2="SourceGraphic" mode="multiply" />
         </filter>
         <linearGradient id="den-rock" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ff9a3c" />
-          <stop offset="0.55" stopColor="#f2711c" />
-          <stop offset="1" stopColor="#c2410c" />
+          <stop offset="0" style={{ stopColor: "var(--den-rock-1)" }} />
+          <stop offset="0.55" style={{ stopColor: "var(--den-rock-2)" }} />
+          <stop offset="1" style={{ stopColor: "var(--den-rock-3)" }} />
         </linearGradient>
         <linearGradient id="den-in" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7c2d12" />
-          <stop offset="0.55" stopColor="#b8420c" />
-          <stop offset="1" stopColor="#f07018" />
+          <stop offset="0" style={{ stopColor: "var(--den-in-1)" }} />
+          <stop offset="0.55" style={{ stopColor: "var(--den-in-2)" }} />
+          <stop offset="1" style={{ stopColor: "var(--den-in-3)" }} />
         </linearGradient>
         <radialGradient id="den-fire" cx="0.5" cy="1" r="0.75">
-          <stop offset="0" stopColor="#ff7a1a" stopOpacity="0.75" />
+          <stop offset="0" stopColor="#ff7a1a" style={{ stopOpacity: "var(--den-fire)" }} />
           <stop offset="0.45" stopColor="#ff5a00" stopOpacity="0.22" />
           <stop offset="1" stopColor="#ff5a00" stopOpacity="0" />
         </radialGradient>
@@ -68,7 +68,7 @@ function CaveArt() {
       <g filter="url(#den-rough)">
         <path
           fill="url(#den-rock)"
-          filter="url(#den-stone)"
+          style={{ filter: "var(--den-stone)" }}
           d="M-30 830 L-30 300 C0 220 40 190 80 150 C130 100 190 85 250 55 C330 18 420 30 500 10 C590 -8 690 12 780 2 C870 -4 940 28 1010 50 C1080 75 1130 120 1170 170 C1210 220 1230 270 1230 320 L1230 830 Z"
         />
         {/* opening */}
@@ -79,7 +79,7 @@ function CaveArt() {
       </g>
       <rect x="0" y="0" width="1200" height="800" fill="url(#den-fire)" />
       {/* stalactites hanging from the arch */}
-      <g fill="#9a3412" filter="url(#den-rough)">
+      <g style={{ fill: "var(--den-stalac)" }} filter="url(#den-rough)">
         <path d="M300 128 L322 210 L340 122 Z" />
         <path d="M410 104 L424 160 L440 100 Z" />
         <path d="M520 90 L544 250 L566 88 Z" />
@@ -108,42 +108,44 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
       : "اطلب على واتساب لسرعة التواصل والطلبات، أو كلمنا والفرن يولّع على طول.";
   const wa = waLink(c.whatsapp, ("مرحباً بروست الأسد، أرغب في طلب أوردر دليفري"));
   const cell =
-    "rounded-3xl border border-white/15 bg-[#7c2d12]/45 p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:border-brand-300/50 hover:bg-[#7c2d12]/60";
-  const tile = "grid size-10 place-items-center rounded-2xl bg-brand-500/25 text-brand-200 ring-1 ring-brand-300/30";
+    "rounded-3xl border border-line bg-white/80 p-5 shadow-sm backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:border-brand-300/60 dark:border-white/15 dark:bg-[#7c2d12]/45 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] dark:hover:border-brand-300/50 dark:hover:bg-[#7c2d12]/60";
+  const tile = "grid size-10 place-items-center rounded-2xl bg-brand-500/15 text-brand-600 ring-1 ring-brand-300/40 dark:bg-brand-500/25 dark:text-brand-200 dark:ring-brand-300/30";
   const embers = [8, 17, 26, 38, 47, 58, 66, 74, 83, 91];
 
   return (
     <section id="contact" className="px-3 pt-8 md:px-6" dir="rtl">
       <Reveal>
-        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-b-[2.5rem] drop-shadow-[0_40px_50px_rgba(234,88,12,0.35)]">
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-b-[2.5rem] drop-shadow-[0_24px_40px_rgba(234,88,12,0.08)] dark:drop-shadow-[0_40px_50px_rgba(234,88,12,0.35)]">
           <CaveArt />
           {/* embers drifting up from the fire */}
           {embers.map((x, i) => (
             <span
               key={x}
-              className="den-ember pointer-events-none absolute bottom-0 size-1.5 rounded-full bg-amber-300 shadow-[0_0_10px_3px_rgba(255,140,40,0.8)]"
+              className="den-ember pointer-events-none absolute hidden dark:block bottom-0 size-1.5 rounded-full bg-amber-300 shadow-[0_0_10px_3px_rgba(255,140,40,0.8)]"
               style={{ left: `${x}%`, animationDelay: `${(i * 0.7) % 5}s`, animationDuration: `${4.5 + (i % 4)}s` }}
             />
           ))}
           {/* the lion watching from the dark */}
-          <div className="den-eyes pointer-events-none absolute start-[16%] top-[24%] hidden gap-3 md:flex">
+          <div className="den-eyes pointer-events-none absolute start-[16%] top-[24%] hidden gap-3 dark:md:flex">
             <span className="h-2 w-3.5 rounded-full bg-amber-300 shadow-[0_0_14px_4px_rgba(255,170,40,0.75)]" />
             <span className="h-2 w-3.5 rounded-full bg-amber-300 shadow-[0_0_14px_4px_rgba(255,170,40,0.75)]" />
           </div>
 
-          <div className="relative z-10 px-[8%] pb-8 pt-[26%] text-white sm:pt-[18%] md:pb-12 md:pt-[11%]">
+          <div className="relative z-10 px-[8%] pb-8 pt-[26%] text-ink sm:pt-[18%] md:pb-12 md:pt-[11%]">
             <div className="mx-auto max-w-3xl text-center">
-              <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full bg-brand-500/25 ring-2 ring-brand-300/50 shadow-[0_0_70px_rgba(255,106,0,0.7)] md:size-24">
+              <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full bg-brand-500/25 ring-2 ring-brand-300/50 shadow-[0_0_40px_rgba(255,106,0,0.12)] md:size-24 dark:shadow-[0_0_70px_rgba(255,106,0,0.7)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/img/lion-white.webp" alt="بروست الأسد" width={80} height={80} className="size-14 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] md:size-16" />
+                <img src="/img/lion-orange.webp" alt="بروست الأسد" width={80} height={80} className="size-14 object-contain md:size-16 dark:hidden" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/img/lion-white.webp" alt="" width={80} height={80} className="hidden size-14 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] md:size-16 dark:block" />
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#7c2d12]/40 px-3.5 py-1 text-[11px] font-bold backdrop-blur">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3.5 py-1 text-[11px] font-bold text-ink backdrop-blur dark:border-white/25 dark:bg-[#7c2d12]/40 dark:text-white">
                 <MapPin className="size-3.5" strokeWidth={2} />
                 {eyebrow}
               </span>
-              <h2 className="heading mt-3 text-3xl text-white [text-shadow:0_4px_24px_rgba(255,106,0,0.45)] sm:text-4xl md:text-5xl">{title}</h2>
-              <p className="mx-auto mt-3 max-w-xl text-xs font-semibold leading-relaxed text-white/85 sm:text-sm">{sub}</p>
-              <p className="mx-auto mt-1 max-w-xl text-[11px] font-medium leading-relaxed text-white/60 sm:text-xs">{lead}</p>
+              <h2 className="heading mt-3 text-3xl text-ink sm:text-4xl dark:text-white dark:[text-shadow:0_4px_24px_rgba(255,106,0,0.45)] md:text-5xl">{title}</h2>
+              <p className="mx-auto mt-3 max-w-xl text-xs font-semibold leading-relaxed text-ink/80 sm:text-sm dark:text-white/85">{sub}</p>
+              <p className="mx-auto mt-1 max-w-xl text-[11px] font-medium leading-relaxed text-ink-2 sm:text-xs dark:text-white/60">{lead}</p>
             </div>
 
             <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -154,8 +156,8 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
                   </span>
                   <h3 className="text-sm font-extrabold">العنوان واللوكيشن</h3>
                 </div>
-                <p className="text-xs font-semibold leading-relaxed text-white/80">{stripEmoji(c.address)}</p>
-                <a href={c.branchMapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-glass-dark btn-sm mt-3">
+                <p className="text-xs font-semibold leading-relaxed text-ink-2 dark:text-white/80">{stripEmoji(c.address)}</p>
+                <a href={c.branchMapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-glass btn-sm mt-3">
                   <Navigation className="size-3.5" strokeWidth={1.9} />
                   الموقع على الخريطة
                 </a>
@@ -168,8 +170,8 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
                   </span>
                   <h3 className="text-sm font-extrabold">مواعيد العمل</h3>
                 </div>
-                <p className="text-xs font-semibold leading-relaxed text-white/80">{stripEmoji(c.workingHours)}</p>
-                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-[11px] font-bold text-emerald-300">
+                <p className="text-xs font-semibold leading-relaxed text-ink-2 dark:text-white/80">{stripEmoji(c.workingHours)}</p>
+                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
                   <span className="size-1.5 animate-pulse-dot rounded-full bg-emerald-400" />
                   مفتوح الآن لخدمتكم
                 </span>
@@ -182,13 +184,13 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
                   </span>
                   <h3 className="text-sm font-extrabold">أرقام الدليفري والطلبات</h3>
                 </div>
-                <a href={`tel:${c.hotline}`} dir="ltr" className="block text-2xl font-extrabold tracking-wide text-brand-200 transition hover:text-white">
+                <a href={`tel:${c.hotline}`} dir="ltr" className="block text-2xl font-extrabold tracking-wide text-brand-600 transition hover:text-brand-700 dark:text-brand-200 dark:hover:text-white">
                   {c.hotline}
                 </a>
-                <p className="mt-1 text-[11px] font-semibold text-white/70">توصيل سريع ساخن لحد باب بيتك في دسوق والقرى المجاورة.</p>
+                <p className="mt-1 text-[11px] font-semibold text-ink-2 dark:text-white/70">توصيل سريع ساخن لحد باب بيتك في دسوق والقرى المجاورة.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-sm relative isolate bg-white text-brand-700 shadow-lg transition hover:scale-[1.04] hover:bg-brand-50">
-                    <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-white/40" />
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-sm relative isolate bg-white text-brand-700 shadow-lg ring-1 ring-brand-300/60 transition hover:scale-[1.04] hover:bg-brand-50 dark:ring-0">
+                    <span className="absolute inset-0 -z-10 hidden animate-ping rounded-full bg-white/40 dark:block" />
                     <MessageCircle className="size-3.5" strokeWidth={1.9} />
                     اطلب على واتساب
                   </a>

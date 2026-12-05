@@ -23,6 +23,18 @@
   --mesh-1: rgba(255, 122, 31, 0.2);
   --mesh-2: rgba(255, 190, 120, 0.28);
   --mesh-3: rgba(255, 150, 60, 0.12);
+
+  /* "العرين": very pale in the light theme */
+  --den-rock-1: #fff6ec;
+  --den-rock-2: #ffeedd;
+  --den-rock-3: #ffe6cf;
+  --den-in-1: #fffaf4;
+  --den-in-2: #fff4e8;
+  --den-in-3: #ffeedd;
+  --den-stalac: #ffe9d4;
+  --den-light: #fffaf3;
+  --den-fire: 0.1;
+  --den-stone: none;
 }
 
 .dark {
@@ -42,6 +54,17 @@
   --mesh-1: rgba(255, 106, 0, 0.22);
   --mesh-2: rgba(255, 150, 60, 0.1);
   --mesh-3: rgba(255, 106, 0, 0.12);
+
+  --den-rock-1: #ff9a3c;
+  --den-rock-2: #f2711c;
+  --den-rock-3: #c2410c;
+  --den-in-1: #7c2d12;
+  --den-in-2: #b8420c;
+  --den-in-3: #f07018;
+  --den-stalac: #9a3412;
+  --den-light: #ffd2a6;
+  --den-fire: 0.75;
+  --den-stone: url(#den-stone);
 }
 
 @theme inline {
