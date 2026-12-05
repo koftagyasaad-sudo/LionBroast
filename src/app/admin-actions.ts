@@ -698,6 +698,48 @@ export async function savePromoAction(promo: Record<string, unknown>) {
   }
 }
 
+// Timed offer: a popup that runs for a fixed time. The end time is stored on the server,
+// so it counts down for every visitor and can never restart from the browser side.
+export async function saveTimedOfferAction(input: {
+  title?: string;
+  text?: string;
+  btnText?: string;
+  link?: string;
+  durationMinutes?: number;
+  action: "save" | "start" | "stop";
+}) {
+  try {
+    await requirePerm("ops");
+    const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "timed_offer")).limit(1);
+    let prev: any = {};
+    try {
+      prev = rows[0] ? JSON.parse(rows[0].value) : {};
+    } catch {}
+    const action = input.action;
+    const clean = {
+      title: String(input.title ?? prev.title ?? "").trim().slice(0, 80),
+      text: String(input.text ?? prev.text ?? "").trim().slice(0, 300),
+      btnText: String(input.btnText ?? prev.btnText ?? "اطلب الآن").trim().slice(0, 30) || "اطلب الآن",
+      link: safeUrl(String(input.link ?? prev.link ?? "/menu")) || "/menu",
+      durationMinutes: Math.min(10080, Math.max(1, Math.round(Number(input.durationMinutes ?? prev.durationMinutes ?? 60)))),
+    };
+    const next: Record<string, unknown> = { ...clean, startedAt: prev.startedAt ?? 0, endsAt: prev.endsAt ?? 0 };
+    if (action === "start") {
+      if (!clean.title) throw new Error("اكتب عنوان العرض الأول");
+      const now = Date.now();
+      next.startedAt = now;
+      next.endsAt = now + clean.durationMinutes * 60_000;
+    } else if (action === "stop") {
+      next.endsAt = 0;
+    }
+    await setSetting("timed_offer", JSON.stringify(next));
+    refreshSite();
+    return { success: true as const, ok: true as const, offer: next };
+  } catch (error) {
+    return fail(error, "فشل حفظ العرض المؤقت");
+  }
+}
+
 // Settings keys the admin UI may write. Anything else is rejected, so the
 // settings table cannot be filled with arbitrary data.
 const SETTING_KEY = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;

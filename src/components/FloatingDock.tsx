@@ -43,6 +43,13 @@ export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsa
     return () => clearTimeout(t);
   }, [lastAdded, clearLastAdded]);
 
+  // the splash "العروض" button can open the bulletin directly
+  useEffect(() => {
+    const on = () => setPromoOpen(true);
+    window.addEventListener("open-promo", on);
+    return () => window.removeEventListener("open-promo", on);
+  }, []);
+
   const promoText = lang === "ar" ? promo.textAr || t.promo.default : promo.textEn || t.promo.default;
 
   const actions = [

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import IntroLoader from "@/components/IntroLoader";
+import TimedOffer from "@/components/TimedOffer";
 import ClientBoot from "@/components/ClientBoot";
 import Toaster from "@/components/Toaster";
 import ScrollProgress from "@/components/motion/ScrollProgress";
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ScrollProgress />
         {children}
         <Toaster />
+        <TimedOffer />
       </body>
     </html>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { UtensilsCrossed, ArrowLeft } from "lucide-react";
+import { UtensilsCrossed, ArrowLeft, Tag } from "lucide-react";
 
 /** A lion seen from above (bird's-eye), facing right. Legs, tail and body are animated with CSS. */
 function TopLion() {
@@ -58,6 +58,9 @@ export default function IntroLoader() {
   const pathname = usePathname() || "/";
   const router = useRouter();
   const [state, setState] = useState<"on" | "leaving" | "off">("on");
+  const [step, setStep] = useState<"main" | "choose">("main");
+  const [noOffers, setNoOffers] = useState(false);
+  const [offers, setOffers] = useState<{ timed: boolean; promo: boolean } | null>(null);
 
   const skip = pathname.startsWith("/admin") || pathname.startsWith("/checkout") || pathname.startsWith("/pass");
 
@@ -76,6 +79,28 @@ export default function IntroLoader() {
       document.documentElement.style.overflow = "";
     };
   }, [skip]);
+
+  // know in advance whether there are offers, so the choice below is instant
+  useEffect(() => {
+    if (skip) return;
+    fetch("/api/offer", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => setOffers({ timed: Boolean(j.offer), promo: Boolean(j.promo) }))
+      .catch(() => setOffers({ timed: false, promo: false }));
+  }, [skip]);
+
+  const chooseOffers = () => {
+    if (offers?.timed) {
+      close("/");
+      setTimeout(() => window.dispatchEvent(new Event("show-offer")), 500);
+    } else if (offers?.promo) {
+      close("/");
+      setTimeout(() => window.dispatchEvent(new Event("open-promo")), 500);
+    } else {
+      setNoOffers(true);
+      setTimeout(() => close("/menu"), 1500);
+    }
+  };
 
   const close = (to?: string) => {
     try {
@@ -109,16 +134,38 @@ export default function IntroLoader() {
           <img className="il-logo" src="/img/loader/lion-fill.webp" alt="بروست الأسد" width={305} height={320} />
         </div>
         <div className="il-name">بروست الأسد</div>
-        <div className="il-actions">
-          <button onClick={() => close("/menu")} className="btn btn-primary btn-md">
-            <UtensilsCrossed className="size-4" strokeWidth={2} />
-            اطلب الآن
-          </button>
-          <button onClick={() => close()} className="btn btn-glass btn-md">
-            ادخل الموقع
-            <ArrowLeft className="size-4" strokeWidth={2} />
-          </button>
-        </div>
+        {step === "main" ? (
+          <div className="il-actions">
+            <button onClick={() => setStep("choose")} className="btn btn-primary btn-md">
+              <UtensilsCrossed className="size-4" strokeWidth={2} />
+              اطلب الآن
+            </button>
+            <button onClick={() => close()} className="btn btn-glass btn-md">
+              ادخل الموقع
+              <ArrowLeft className="size-4" strokeWidth={2} />
+            </button>
+          </div>
+        ) : (
+          <div className="il-actions" style={{ flexDirection: "column", alignItems: "center" }}>
+            {noOffers ? (
+              <p className="rounded-full bg-white/90 px-5 py-2.5 text-sm font-extrabold text-brand-700 shadow-lg">مفيش عروض متاحة دلوقتي — هننقلك للمنيو</p>
+            ) : (
+              <>
+                <p className="text-sm font-extrabold text-ink">تحب تروح فين؟</p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5">
+                  <button onClick={() => close("/menu")} className="btn btn-primary btn-md">
+                    <UtensilsCrossed className="size-4" strokeWidth={2} />
+                    المنيو
+                  </button>
+                  <button onClick={chooseOffers} className="btn btn-glass btn-md">
+                    <Tag className="size-4" strokeWidth={2} />
+                    العروض
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

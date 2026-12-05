@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import TimedOfferCard from "@/components/admin/TimedOfferCard";
 import { OFFICIAL_ZONES, etaLabel } from "@/lib/zones-list";
 import {
   saveZonesAndPromoAction,
@@ -340,6 +341,9 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
           </div>
         </form>
       </div>
+
+      {/* 2.5 عرض بتايمر (بوب أب) */}
+      <TimedOfferCard raw={initialSettings.timed_offer} />
 
       {/* 3. بيانات الفرع والتواصل */}
       <div className="rounded-3xl border border-line bg-surface-2 p-6 md:p-8 space-y-6 shadow-xl">

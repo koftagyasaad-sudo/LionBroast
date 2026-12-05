@@ -57,7 +57,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
     <section className="relative pb-6 pt-20 md:px-6 md:pt-28" dir="rtl">
       <div className="mx-auto max-w-6xl">
         {/* wide window: the picture spans the full width, the text sits on top of it */}
-        <div className={`relative h-[29rem] overflow-hidden sm:h-[32rem] md:glass-strong md:h-[33rem] md:rounded-[4rem] md:p-1.5 ${slide.poster && slide.mobileImage ? "max-md:!h-auto" : ""}`}>
+        <div className={`relative h-[29rem] overflow-hidden border-[3px] border-brand-500 sm:h-[32rem] md:glass-strong md:h-[33rem] md:rounded-[4rem] md:p-1.5 ${slide.poster && slide.mobileImage ? "max-md:!h-auto" : ""}`}>
           <div className={`relative size-full overflow-hidden md:rounded-[3.6rem] ${slide.poster && slide.mobileImage ? "max-md:!h-auto max-md:aspect-[1080/1285]" : ""}`}>
             {/* picture layer */}
             <div className="absolute inset-0 overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600">
