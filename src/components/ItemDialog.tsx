@@ -59,14 +59,14 @@ export default function ItemDialog() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 16 }}
             transition={{ type: "spring", damping: 26, stiffness: 260 }}
-            className="glass-strong relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[2rem]"
+            className="glass-strong relative z-10 flex h-[min(92dvh,46rem)] w-full max-w-lg flex-col overflow-hidden rounded-[2rem]"
             role="dialog"
             aria-label={stripEmoji(item.nameAr)}
           >
-            <div className="relative h-52 w-full shrink-0 bg-gradient-to-br from-brand-200 to-white dark:from-brand-700/40 dark:to-surface-2">
+            <div className="relative min-h-[14rem] w-full flex-1 bg-gradient-to-br from-brand-200 to-white dark:from-brand-700/40 dark:to-surface-2">
               {item.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.image} alt={stripEmoji(item.nameAr)} className="size-full object-cover" />
+                <img src={item.image} alt={stripEmoji(item.nameAr)} className="absolute inset-0 size-full object-cover" />
               ) : (
                 <div className="relative grid size-full place-items-center overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -78,25 +78,25 @@ export default function ItemDialog() {
               </button>
             </div>
 
-            <div className="flex-1 space-y-6 overflow-y-auto p-6">
+            <div className="max-h-[48%] shrink-0 space-y-3 overflow-y-auto px-5 pb-1 pt-4">
               <div>
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-xl font-extrabold">{stripEmoji(item.nameAr)}</h3>
-                  <span className="text-xl font-extrabold text-brand-600">{unit} ج.م</span>
+                  <h3 className="text-lg font-extrabold leading-tight">{stripEmoji(item.nameAr)}</h3>
+                  <span className="shrink-0 text-lg font-extrabold text-brand-600">{unit} ج.م</span>
                 </div>
-                {item.descriptionAr && <p className="mt-2 text-xs leading-relaxed text-ink-2">{stripEmoji(item.descriptionAr)}</p>}
+                {item.descriptionAr && <p className="mt-1 text-xs leading-relaxed text-ink-2">{stripEmoji(item.descriptionAr)}</p>}
               </div>
 
               {sizes.length > 0 && (
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-ink-2">اختر الحجم</label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2">
                     {sizes.map((s, i) => (
                       <button
                         key={s.name}
                         type="button"
                         onClick={() => setSizeIdx(i)}
-                        className={`rounded-2xl border p-3 text-xs font-bold transition ${
+                        className={`rounded-2xl border p-2.5 text-xs font-bold transition ${
                           i === sizeIdx ? "border-brand-500 bg-brand-500/15 text-brand-700" : "border-line bg-surface/70 text-ink-2"
                         }`}
                       >
@@ -108,13 +108,13 @@ export default function ItemDialog() {
               )}
 
               {item.spicyOption && (
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-ink-2">عادي ولا سبايسي؟</label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => setFlavor("original")}
-                      className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-bold transition ${
+                      className={`flex items-center justify-center gap-2 rounded-2xl border p-2.5 text-xs font-bold transition ${
                         flavor === "original" ? "border-brand-500 bg-brand-500/15 text-brand-700" : "border-line bg-surface/70 text-ink-2"
                       }`}
                     >
@@ -124,7 +124,7 @@ export default function ItemDialog() {
                     <button
                       type="button"
                       onClick={() => setFlavor("spicy")}
-                      className={`flex items-center justify-center gap-2 rounded-2xl border p-3 text-xs font-bold transition ${
+                      className={`flex items-center justify-center gap-2 rounded-2xl border p-2.5 text-xs font-bold transition ${
                         flavor === "spicy" ? "border-red-500 bg-red-500/10 text-red-600" : "border-line bg-surface/70 text-ink-2"
                       }`}
                     >
@@ -136,7 +136,7 @@ export default function ItemDialog() {
               )}
             </div>
 
-            <div className="flex items-center gap-3 border-t border-line p-5">
+            <div className="flex shrink-0 items-center gap-3 px-5 pb-5 pt-3">
               <div className="glass inline-flex items-center gap-1 rounded-full p-1">
                 <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid size-9 place-items-center rounded-full hover:bg-brand-500/15" aria-label="إنقاص">
                   <Minus className="size-4" strokeWidth={2} />
@@ -146,7 +146,7 @@ export default function ItemDialog() {
                   <Plus className="size-4" strokeWidth={2} />
                 </button>
               </div>
-              <button onClick={add} className="btn btn-primary btn-lg flex-1">
+              <button onClick={add} className="btn btn-primary btn-lg min-w-0 flex-1 !px-3 whitespace-nowrap">
                 <ShoppingBag className="size-4" strokeWidth={1.9} />
                 أضف للسلة · {Math.round(unit * qty * 100) / 100} ج.م
               </button>
