@@ -120,9 +120,26 @@ export async function submitOrderAction(payload: OrderInputPayload) {
       cur.qty = Math.min(50, cur.qty + it.quantity);
       lineQty.set(key, cur);
     }
-    const ids = [...new Set([...lineQty.values()].map((l) => l.id))];
+    const allLines = [...lineQty.values()];
+    const offerLines = allLines.filter((l) => l.id.startsWith("offer:"));
+    const ids = [...new Set(allLines.filter((l) => !l.id.startsWith("offer:")).map((l) => l.id))];
 
-    const dbItems = await db.select().from(menuItems).where(inArray(menuItems.id, ids));
+    // A timed offer in the cart is priced from the running offer on the server, and only while it is running.
+    let offerRec: { startedAt: number; endsAt: number; title: string; price: number } | null = null;
+    if (offerLines.length > 0) {
+      const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "timed_offer")).limit(1);
+      try {
+        const o = rows[0] ? JSON.parse(rows[0].value) : null;
+        if (o && Number(o.endsAt) > Date.now() && Number(o.price) > 0) {
+          offerRec = { startedAt: Number(o.startedAt), endsAt: Number(o.endsAt), title: String(o.title || "عرض"), price: Number(o.price) };
+        }
+      } catch {}
+      if (!offerRec || offerLines.some((l) => l.id !== `offer:${offerRec!.startedAt}`)) {
+        return { ok: false, success: false, error: "العرض انتهى. شيل العرض من السلة وحاول مرة أخرى." };
+      }
+    }
+
+    const dbItems = ids.length > 0 ? await db.select().from(menuItems).where(inArray(menuItems.id, ids)) : [];
     if (dbItems.length !== ids.length) {
       return { ok: false, success: false, error: "بعض الأصناف لم تعد متاحة. حدّث السلة وحاول مرة أخرى." };
     }
@@ -131,6 +148,11 @@ export async function submitOrderAction(payload: OrderInputPayload) {
     const lines: { itemId: string; nameAr: string; price: number; quantity: number }[] = [];
     let subtotal = 0;
     for (const l of lineQty.values()) {
+      if (l.id.startsWith("offer:") && offerRec) {
+        lines.push({ itemId: l.id, nameAr: `${offerRec.title} (عرض)`, price: offerRec.price, quantity: l.qty });
+        subtotal += offerRec.price * l.qty;
+        continue;
+      }
       const row = byId.get(l.id)!;
       if (!row.isAvailable) {
         return { ok: false, success: false, error: `الصنف "${row.nameAr}" غير متاح حالياً.` };

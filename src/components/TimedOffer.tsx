@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Clock, X } from "lucide-react";
+import { Clock, ShoppingBasket, X } from "lucide-react";
+import { useApp } from "@/store/app-store";
 
-type Offer = { id: string; title: string; text: string; btnText: string; link: string; endsAt: number };
+type Offer = { id: string; title: string; text: string; btnText: string; link: string; endsAt: number; price: number; image: string | null };
 
 const DISMISS_KEY = "offer-dismissed";
 
@@ -29,6 +30,15 @@ export default function TimedOffer() {
   const introWasUp = useRef(false);
   const autoShown = useRef<string | null>(null);
 
+  const addItem = useApp((st) => st.addItem);
+  const setCartOpen = useApp((st) => st.setCartOpen);
+
+  // an offer that is no longer running must not stay in the cart
+  const dropOfferLines = useCallback((keepId?: string) => {
+    const st = useApp.getState();
+    st.cart.filter((c) => c.id.startsWith("offer:") && c.id !== `offer:${keepId}`).forEach((c) => st.removeItem(c.key));
+  }, []);
+
   const skip = pathname.startsWith("/admin") || pathname.startsWith("/checkout") || pathname.startsWith("/pass");
 
   const load = useCallback(async () => {
@@ -40,8 +50,9 @@ export default function TimedOffer() {
       offerRef.current = o;
       setOffer(o);
       if (!o) setOpen(false);
+      dropOfferLines(o?.id);
     } catch {}
-  }, []);
+  }, [dropOfferLines]);
 
   useEffect(() => {
     if (skip) return;
@@ -61,6 +72,7 @@ export default function TimedOffer() {
         offerRef.current = null;
         setOffer(null);
         setOpen(false);
+        dropOfferLines();
         return;
       }
       setLeft(remaining);
@@ -78,7 +90,7 @@ export default function TimedOffer() {
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
-  }, [skip, offer]);
+  }, [skip, offer, dropOfferLines]);
 
   // the splash "العروض" button asks for the offer explicitly
   useEffect(() => {
@@ -125,15 +137,25 @@ export default function TimedOffer() {
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
             className="relative w-full max-w-sm overflow-hidden rounded-[2rem] border-[3px] border-brand-500 bg-white p-6 text-center shadow-[0_30px_80px_-20px_rgba(255,106,0,0.6)] dark:bg-surface"
           >
-            <button onClick={close} aria-label="إغلاق" className="absolute end-3 top-3 grid size-8 place-items-center rounded-full bg-brand-500/10 text-ink-2 transition hover:text-ink">
+            <button onClick={close} aria-label="إغلاق" className="absolute end-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-white/85 text-ink-2 shadow transition hover:text-ink">
               <X className="size-4" />
             </button>
+            {offer.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={offer.image} alt={offer.title} className="-mx-6 -mt-6 mb-4 h-44 w-[calc(100%+3rem)] max-w-none object-cover" />
+            )}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-3 py-1 text-[11px] font-extrabold text-white">
               <Clock className="size-3.5" />
               عرض لفترة محدودة
             </span>
             <h3 className="heading mt-4 text-2xl text-ink">{offer.title}</h3>
             {offer.text && <p className="mt-2 text-sm font-semibold leading-relaxed text-ink-2">{offer.text}</p>}
+
+            {offer.price > 0 && (
+              <p className="mt-3 text-3xl font-extrabold text-brand-600">
+                {offer.price} <span className="text-base">ج</span>
+              </p>
+            )}
 
             <div className="mt-5 flex items-center justify-center gap-2" dir="ltr" aria-live="off">
               {[
@@ -151,11 +173,30 @@ export default function TimedOffer() {
             <button
               onClick={() => {
                 close();
-                router.push(offer.link || "/menu");
+                if (offer.price > 0) {
+                  addItem(
+                    {
+                      key: `offer:${offer.id}`,
+                      id: `offer:${offer.id}`,
+                      nameAr: offer.title,
+                      nameEn: offer.title,
+                      image: offer.image,
+                      unitPrice: offer.price,
+                      flavor: null,
+                      sizeId: null,
+                      sizeLabel: null,
+                    },
+                    1,
+                  );
+                  setCartOpen(true);
+                } else {
+                  router.push(offer.link || "/menu");
+                }
               }}
               className="btn btn-primary btn-lg mt-6 w-full"
             >
-              {offer.btnText}
+              {offer.price > 0 && <ShoppingBasket className="size-5" strokeWidth={2} />}
+              {offer.price > 0 ? `${offer.btnText} — ${offer.price} ج` : offer.btnText}
             </button>
           </motion.div>
         </div>

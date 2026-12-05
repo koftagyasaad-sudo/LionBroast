@@ -15,7 +15,7 @@ export async function GET() {
   try {
     const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "timed_offer")).limit(1);
     const now = Date.now();
-    let offer: null | { id: string; title: string; text: string; btnText: string; link: string; endsAt: number } = null;
+    let offer: null | { id: string; title: string; text: string; btnText: string; link: string; endsAt: number; price: number; image: string | null } = null;
     try {
       const o = rows[0] ? JSON.parse(rows[0].value) : null;
       if (o && Number(o.endsAt) > now) {
@@ -26,6 +26,8 @@ export async function GET() {
           btnText: String(o.btnText || "اطلب الآن"),
           link: String(o.link || "/menu"),
           endsAt: Number(o.endsAt),
+          price: Number(o.price) > 0 ? Number(o.price) : 0,
+          image: Number(o.imageV) > 0 ? `/api/img?t=s&k=timed_offer_image&v=${Number(o.imageV)}` : null,
         };
       }
     } catch {}

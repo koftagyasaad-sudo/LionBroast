@@ -706,6 +706,12 @@ export async function saveTimedOfferAction(input: {
   btnText?: string;
   link?: string;
   durationMinutes?: number;
+  /** exact end time (ms since epoch), used instead of the duration when given */
+  endsAt?: number;
+  /** price in EGP: when set, the popup button adds the offer to the cart instead of opening a link */
+  price?: number | null;
+  /** data URL (new image), null (remove) or undefined (keep) */
+  image?: string | null;
   action: "save" | "start" | "stop";
 }) {
   try {
@@ -716,19 +722,41 @@ export async function saveTimedOfferAction(input: {
       prev = rows[0] ? JSON.parse(rows[0].value) : {};
     } catch {}
     const action = input.action;
+    const priceIn = input.price === undefined ? prev.price : input.price;
+    const price = priceIn === null || priceIn === undefined || Number(priceIn) <= 0 ? 0 : Math.min(100000, Math.round(Number(priceIn) * 100) / 100);
     const clean = {
       title: String(input.title ?? prev.title ?? "").trim().slice(0, 80),
       text: String(input.text ?? prev.text ?? "").trim().slice(0, 300),
       btnText: String(input.btnText ?? prev.btnText ?? "اطلب الآن").trim().slice(0, 30) || "اطلب الآن",
       link: safeUrl(String(input.link ?? prev.link ?? "/menu")) || "/menu",
       durationMinutes: Math.min(10080, Math.max(1, Math.round(Number(input.durationMinutes ?? prev.durationMinutes ?? 60)))),
+      price,
     };
-    const next: Record<string, unknown> = { ...clean, startedAt: prev.startedAt ?? 0, endsAt: prev.endsAt ?? 0 };
+    const next: Record<string, unknown> = { ...clean, startedAt: prev.startedAt ?? 0, endsAt: prev.endsAt ?? 0, imageV: prev.imageV ?? 0 };
+
+    // image lives in its own setting so the small offer record can be polled cheaply
+    if (input.image === null) {
+      await setSetting("timed_offer_image", "");
+      next.imageV = 0;
+    } else if (typeof input.image === "string" && input.image) {
+      if (!/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(input.image) || input.image.length > 3_000_000) {
+        throw new Error("الصورة غير صالحة أو كبيرة جداً");
+      }
+      await setSetting("timed_offer_image", input.image);
+      next.imageV = Date.now();
+    }
+
     if (action === "start") {
       if (!clean.title) throw new Error("اكتب عنوان العرض الأول");
       const now = Date.now();
+      let end = now + clean.durationMinutes * 60_000;
+      if (input.endsAt !== undefined && input.endsAt !== null) {
+        end = Math.round(Number(input.endsAt));
+        if (!Number.isFinite(end) || end <= now + 30_000) throw new Error("وقت الانتهاء لازم يكون في المستقبل");
+        if (end > now + 30 * 24 * 3600_000) throw new Error("أقصى مدة 30 يوم");
+      }
       next.startedAt = now;
-      next.endsAt = now + clean.durationMinutes * 60_000;
+      next.endsAt = end;
     } else if (action === "stop") {
       next.endsAt = 0;
     }

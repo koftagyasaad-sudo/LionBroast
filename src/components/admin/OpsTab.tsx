@@ -343,7 +343,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
       </div>
 
       {/* 2.5 عرض بتايمر (بوب أب) */}
-      <TimedOfferCard raw={initialSettings.timed_offer} />
+      <TimedOfferCard raw={initialSettings.timed_offer} image={initialSettings.timed_offer_image} />
 
       {/* 3. بيانات الفرع والتواصل */}
       <div className="rounded-3xl border border-line bg-surface-2 p-6 md:p-8 space-y-6 shadow-xl">
