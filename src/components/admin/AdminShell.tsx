@@ -73,10 +73,11 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
   }, [load]);
 
   const isStaff = (data as any)?.role === "staff";
-  const visibleTabs = isStaff ? TABS.filter((t) => t.key === "orders") : TABS;
+  const staffPerms: string[] = (data as any)?.perms ?? [];
+  const visibleTabs = isStaff ? TABS.filter((t) => t.key === "orders" || staffPerms.includes(t.key)) : TABS;
   useEffect(() => {
-    if (isStaff && tab !== "orders") setTab("orders");
-  }, [isStaff, tab]);
+    if (isStaff && !visibleTabs.some((t) => t.key === tab)) setTab("orders");
+  }, [isStaff, tab, visibleTabs]);
 
   const currentLogo =
     (data as any)?.frontend?.logoUrl ||

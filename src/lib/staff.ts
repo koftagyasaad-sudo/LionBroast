@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 import type { StaffAccount } from "@/lib/auth";
+import { cleanPerms } from "@/lib/staff-perms";
 
 const KEY = "staff_accounts";
 const LEGACY = "staff_passcode_hash";
@@ -21,7 +22,7 @@ export async function readStaffAccounts(): Promise<StaffAccount[]> {
         if (Array.isArray(arr)) {
           for (const a of arr) {
             if (a && typeof a.id === "string" && typeof a.hash === "string" && /^[a-f0-9]{64}$/.test(a.hash)) {
-              list.push({ id: a.id, name: String(a.name || "موظف").slice(0, 40), hash: a.hash });
+              list.push({ id: a.id, name: String(a.name || "موظف").slice(0, 40), hash: a.hash, perms: cleanPerms(a.perms) });
             }
           }
         }

@@ -15,6 +15,7 @@ import {
 } from "@/db/schema";
 import { requireAdmin, rateLimit, clientIp, getSession, staffPasscodeHash, UnauthorizedError } from "@/lib/auth";
 import { readStaffAccounts, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
+import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
 import { parseSizes } from "@/lib/sizes";
 import { OFFICIAL_MENU } from "@/lib/menu-seed";
@@ -98,10 +99,19 @@ function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
 }
 
 /** Owner or orders-staff. Returns the role (and the staff account for staff). */
-async function requireStaffOrAdmin(): Promise<{ role: "admin" | "staff"; staff?: { id: string; name: string } }> {
+async function requireStaffOrAdmin(): Promise<{ role: "admin" | "staff"; staff?: { id: string; name: string; perms: string[] } }> {
   const sess = await getSession(await readStaffAccounts());
   if (!sess) throw new UnauthorizedError();
-  return { role: sess.role, staff: sess.staff ? { id: sess.staff.id, name: sess.staff.name } : undefined };
+  return { role: sess.role, staff: sess.staff ? { id: sess.staff.id, name: sess.staff.name, perms: cleanPerms(sess.staff.perms) } : undefined };
+}
+
+/** Owner, or a staff account the owner opened this section up to. */
+async function requirePerm(perm: StaffPerm): Promise<void> {
+  const sess = await getSession(await readStaffAccounts());
+  if (!sess) throw new UnauthorizedError();
+  if (sess.role === "admin") return;
+  if (sess.staff && cleanPerms(sess.staff.perms).includes(perm)) return;
+  throw new UnauthorizedError();
 }
 
 // ===========================================================================
@@ -109,7 +119,8 @@ async function requireStaffOrAdmin(): Promise<{ role: "admin" | "staff"; staff?:
 // ===========================================================================
 export async function adminGetAllAction() {
   try {
-    const { role } = await requireStaffOrAdmin();
+    const { role, staff: staffAcc } = await requireStaffOrAdmin();
+    const perms = cleanPerms(staffAcc?.perms);
 
     const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
       db.select().from(categories).orderBy(categories.sortOrder),
@@ -255,18 +266,20 @@ export async function adminGetAllAction() {
     };
 
     if (role === "staff") {
-      // Orders staff only ever receive the orders list.
+      // Staff always get orders; every other section only if the owner opened it up for this account.
+      const has = (k: StaffPerm) => perms.includes(k);
       const staffBundle = {
         role,
-        stats: { ...stats, revenue: 0, todayRevenue: 0, customersCount: 0, topItems: [] },
-        categories: [],
-        menuItems: [],
-        items: [],
-        zones: [],
-        deliveryZones: [],
-        settings: {},
-        frontend: {},
-        customers: [],
+        perms,
+        stats: has("overview") ? stats : { ...stats, revenue: 0, todayRevenue: 0, customersCount: 0, topItems: [] },
+        categories: has("menu") ? allCats : [],
+        menuItems: has("menu") ? itemsOut : [],
+        items: has("menu") ? itemsOut : [],
+        zones: has("ops") ? zonesOut : [],
+        deliveryZones: has("ops") ? zonesOut : [],
+        settings: has("frontend") || has("ops") ? settingsMap : {},
+        frontend: has("frontend") || has("ops") ? settingsMap : {},
+        customers: has("customers") ? customersOut : [],
         orders: ordersOut.map(({ handledBy: _h, ...rest }) => rest),
         staffEnabled: true,
       };
@@ -274,7 +287,7 @@ export async function adminGetAllAction() {
     }
 
     const staffList = await readStaffAccounts();
-    const full = { ...bundle, role, staffEnabled: staffList.length > 0, staffAccounts: staffList.map((a) => ({ id: a.id, name: a.name })) };
+    const full = { ...bundle, role, staffEnabled: staffList.length > 0, staffAccounts: staffList.map((a) => ({ id: a.id, name: a.name, perms: cleanPerms(a.perms) })) };
     return { success: true as const, ok: true as const, data: full, ...full };
   } catch (error) {
     const res = fail(error, "فشل جلب بيانات النظام");
@@ -297,7 +310,7 @@ export async function upsertCategoryAction(input: {
   [k: string]: unknown;
 }) {
   try {
-    await requireAdmin();
+    await requirePerm("menu");
     const data = categorySchema.parse(input);
     const nameEn = data.nameEn || data.nameAr;
 
@@ -327,7 +340,7 @@ export async function upsertCategoryAction(input: {
 
 export async function deleteCategoryAction(categoryId: string | number) {
   try {
-    await requireAdmin();
+    await requirePerm("menu");
     const id = idSchema.parse(categoryId);
     // Remove the category's items first (menu_items.category_id has a foreign key).
     await db.transaction(async (tx) => {
@@ -360,7 +373,7 @@ async function resolveCategoryId(requested?: string | null): Promise<string> {
 
 export async function upsertMenuItemAction(input: Record<string, unknown>) {
   try {
-    await requireAdmin();
+    await requirePerm("menu");
     const data = itemSchema.parse({
       ...input,
       nameAr: input?.nameAr ?? input?.name,
@@ -401,7 +414,7 @@ export async function upsertMenuItemAction(input: Record<string, unknown>) {
 
 export async function deleteMenuItemAction(itemId: string | number) {
   try {
-    await requireAdmin();
+    await requirePerm("menu");
     await db.delete(menuItems).where(eq(menuItems.id, idSchema.parse(itemId)));
     refreshSite();
     return { success: true as const, ok: true as const };
@@ -426,7 +439,7 @@ const MAX_SCAN_BYTES = 6 * 1024 * 1024;
 
 export async function scanMenuAction(imageDataUrl: string) {
   try {
-    await requireAdmin();
+    await requirePerm("menu");
 
     const ip = await clientIp();
     if (!rateLimit(`scan:${ip}`, 10, 60 * 60 * 1000)) {
@@ -508,7 +521,7 @@ Return ONLY a JSON array, no markdown:
 
 export async function adminSaveScannedRowsAction(data: unknown) {
   try {
-    await requireAdmin();
+    await requirePerm("menu");
     const rows = z
       .array(
         z.object({
@@ -604,7 +617,7 @@ async function syncZonesMirror(labels?: Map<string, string>) {
 
 export async function saveZonesAndPromoAction(formData: { zones?: unknown[]; promo?: Record<string, unknown> }) {
   try {
-    await requireAdmin();
+    await requirePerm("ops");
 
     if (formData?.promo) await writePromo(formData.promo);
 
@@ -676,7 +689,7 @@ async function writePromo(promo: Record<string, unknown>) {
 
 export async function savePromoAction(promo: Record<string, unknown>) {
   try {
-    await requireAdmin();
+    await requirePerm("ops");
     await writePromo(promo || {});
     refreshSite();
     return { success: true as const, ok: true as const };
@@ -724,7 +737,7 @@ async function writeSettings(data: Record<string, unknown>) {
 
 export async function saveOpsSettingsAction(data: Record<string, unknown>) {
   try {
-    await requireAdmin();
+    await requirePerm("ops");
     await writeSettings(data);
     refreshSite();
     return { success: true as const, ok: true as const };
@@ -735,7 +748,7 @@ export async function saveOpsSettingsAction(data: Record<string, unknown>) {
 
 export async function saveFrontendSettingsAction(data: Record<string, unknown>) {
   try {
-    await requireAdmin();
+    await requirePerm("frontend");
     await writeSettings(data);
     refreshSite();
     return { success: true as const, ok: true as const };
@@ -785,7 +798,7 @@ export async function adminDeleteOrderAction(orderId: string | number) {
 // ===========================================================================
 export async function importOfficialMenuAction() {
   try {
-    await requireAdmin();
+    await requirePerm("menu");
     let sort = 0;
     let itemCount = 0;
     for (const cat of OFFICIAL_MENU) {
@@ -823,7 +836,7 @@ export async function importOfficialMenuAction() {
 // ===========================================================================
 // 8. Orders-only staff accounts (owner adds / renames / changes passcode / removes)
 // ===========================================================================
-export async function saveStaffAccountAction(input: { id?: string; name: string; passcode?: string }) {
+export async function saveStaffAccountAction(input: { id?: string; name: string; passcode?: string; perms?: string[] }) {
   try {
     await requireAdmin();
     const name = String(input?.name || "").trim().slice(0, 40);
@@ -841,11 +854,12 @@ export async function saveStaffAccountAction(input: { id?: string; name: string;
       const acc = list.find((a) => a.id === input.id);
       if (!acc) throw new Error("الموظف مش موجود");
       acc.name = name;
+      acc.perms = cleanPerms(input?.perms);
       if (pass) acc.hash = staffPasscodeHash(pass);
     } else {
       if (!pass) throw new Error("اكتب كلمة سر للموظف");
       if (list.length >= 20) throw new Error("الحد الأقصى 20 موظف");
-      list.push({ id: Math.random().toString(36).slice(2, 10), name, hash: staffPasscodeHash(pass) });
+      list.push({ id: Math.random().toString(36).slice(2, 10), name, hash: staffPasscodeHash(pass), perms: cleanPerms(input?.perms) });
     }
     await writeStaffAccounts(list);
     revalidatePath("/admin");

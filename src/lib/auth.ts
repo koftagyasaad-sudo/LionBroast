@@ -86,7 +86,7 @@ export function staffPasscodeHash(pass: string): string {
   return createHash("sha256").update(`lion-staff:${pass.trim()}`).digest("hex");
 }
 
-export type StaffAccount = { id: string; name: string; hash: string };
+export type StaffAccount = { id: string; name: string; hash: string; perms?: string[] };
 
 export async function adminLogin(
   input: string,
