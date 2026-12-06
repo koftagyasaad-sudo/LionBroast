@@ -5,9 +5,18 @@ import { Clock, MapPin, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
 import { waLink } from "@/lib/utils";
 import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
+import { useApp } from "@/store/app-store";
 
 export default function Footer({ frontend, settings }: { frontend?: any; settings?: any }) {
   const data = frontend || settings || {};
+  const customer = useApp((s) => s.customer);
+  const setPassOpen = useApp((s) => s.setPassOpen);
+  const openOnboarding = useApp((s) => s.openOnboarding);
+  // the loyalty card has no page of its own: open the card (or sign-up) like the header button does
+  const openPass = () => {
+    if (customer) setPassOpen(true);
+    else openOnboarding("pass");
+  };
   const logoUrl = data.logoUrl || data.logo_url || "/img/logo-sm.webp";
   const brandName = stripEmoji(data.brandNameAr || data.brand_name_ar || "بروست الأسد");
   const address = stripEmoji(
@@ -58,9 +67,15 @@ export default function Footer({ frontend, settings }: { frontend?: any; setting
             <ul className="space-y-2 text-xs font-semibold text-ink-2">
               {links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="transition hover:text-brand-600">
-                    {l.label}
-                  </Link>
+                  {l.href === "/pass" ? (
+                    <button type="button" onClick={openPass} className="transition hover:text-brand-600">
+                      {l.label}
+                    </button>
+                  ) : (
+                    <Link href={l.href} className="transition hover:text-brand-600">
+                      {l.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>
