@@ -158,6 +158,26 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
     }
   };
 
+  // تعديل اسم قسم
+  const handleRenameCategory = async (cat: any) => {
+    const next = window.prompt("اسم القسم الجديد:", cat.nameAr || "");
+    if (next === null) return;
+    const name = next.trim();
+    if (!name || name === cat.nameAr) return;
+    try {
+      const res: any = await upsertCategoryAction({ id: cat.id, nameAr: name, nameEn: name });
+      if (res?.success === false || res?.ok === false) {
+        alert("فشل تعديل القسم: " + (res.error || "حاول مرة أخرى"));
+        return;
+      }
+      setCats((prev: any[]) => prev.map((c) => (String(c.id) === String(cat.id) ? { ...c, nameAr: name, nameEn: name } : c)));
+      onReload?.();
+    } catch (err) {
+      console.error(err);
+      alert("فشل تعديل القسم");
+    }
+  };
+
   // 2. حذف قسم
   const handleDeleteCategory = async (id: number | string) => {
     if (!confirm("هل أنت متأكد من حذف هذا القسم بالكامل؟")) return;
@@ -544,6 +564,18 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 >
                   {count}
                 </span>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRenameCategory(cat);
+                  }}
+                  className="md:opacity-0 md:group-hover:opacity-100 hover:text-orange-300 transition pr-1"
+                  title="تعديل اسم القسم"
+                >
+                  <Edit3 className="size-3" />
+                </button>
 
                 <button
                   type="button"
