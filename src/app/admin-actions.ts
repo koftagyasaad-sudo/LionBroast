@@ -293,7 +293,10 @@ export async function adminGetAllAction() {
     const res = fail(error, "فشل جلب بيانات النظام");
     // The caller is already authenticated here, so the real cause is safe to show.
     if (error instanceof Error && error.name !== "UnauthorizedError" && error.name !== "ZodError") {
-      res.error = `${res.error} — ${error.message.slice(0, 200)}`;
+      // drizzle wraps the driver error ("Failed query: …"); the real reason (timeout, missing column, lock…) is in `cause`.
+      const root = (error as any).cause;
+      const why = root instanceof Error ? `${(root as any).code ? `[${(root as any).code}] ` : ""}${root.message}` : "";
+      res.error = why ? `${res.error} — ${why.slice(0, 300)}` : `${res.error} — ${error.message.slice(0, 200)}`;
     }
     return res;
   }
