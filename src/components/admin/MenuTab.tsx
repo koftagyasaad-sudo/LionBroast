@@ -268,6 +268,32 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
     }
   };
 
+  // إظهار / إخفاء صنف على الموقع (الصنف المخفي مش بيظهر للزباين ومينفعش يتطلب)
+  const handleToggleVisible = async (item: any) => {
+    const next = !item.isAvailable;
+    setItems((prev) => prev.map((it) => (String(it.id) === String(item.id) ? { ...it, isAvailable: next } : it)));
+    try {
+      const res: any = await upsertMenuItemAction({
+        id: item.id,
+        categoryId: item.categoryId,
+        nameAr: item.nameAr,
+        nameEn: item.nameEn || item.nameAr,
+        price: Number(item.price),
+        sizes: (item.sizes || []).filter((x: any) => String(x.name || "").trim()),
+        descriptionAr: item.descriptionAr || "",
+        image: item.image || "",
+        badge: item.badge || null,
+        isAvailable: next,
+      });
+      if (res?.success === false || res?.ok === false) throw new Error(res?.error || "failed");
+      onReload?.();
+    } catch (err) {
+      console.error(err);
+      setItems((prev) => prev.map((it) => (String(it.id) === String(item.id) ? { ...it, isAvailable: !next } : it)));
+      alert("فشل تغيير حالة الصنف، حاول مرة أخرى");
+    }
+  };
+
   // 5. حذف صنف
   const handleDeleteItem = async (id: number | string) => {
     if (!confirm("هل أنت متأكد من حذف هذه الوجبة؟")) return;
@@ -444,6 +470,40 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 <span>تأكيد واعتماد الأصناف ونشرها في الموقع فوراً</span>
               </button>
             </div>
+
+            {/* عناوين الأقسام المستخرجة: تعديل العنوان مرة واحدة بيتطبّق على كل أصنافه */}
+            {(() => {
+              const names: string[] = [];
+              scannedRows.forEach((r) => {
+                const n = r.categoryName || r.categoryAr || "عام";
+                if (!names.includes(n)) names.push(n);
+              });
+              return (
+                <div className="rounded-xl border border-line bg-surface p-3 space-y-2">
+                  <p className="text-[11px] font-black text-ink">عناوين الأقسام (عدّل أي عنوان وهيتغيّر لكل أصنافه):</p>
+                  <div className="flex flex-wrap gap-2">
+                    {names.map((n, i) => (
+                      <div key={i} className="flex items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-2 py-1">
+                        <input
+                          type="text"
+                          value={n}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setScannedRows((prev) =>
+                              prev.map((r) => ((r.categoryName || r.categoryAr || "عام") === n ? { ...r, categoryName: val } : r))
+                            );
+                          }}
+                          className="w-36 rounded-md border border-line bg-surface px-2 py-1 text-xs font-bold text-amber-400 outline-none focus:border-orange-500"
+                        />
+                        <span className="text-[10px] font-bold text-ink-2">
+                          {scannedRows.filter((r) => (r.categoryName || r.categoryAr || "عام") === n).length} صنف
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="overflow-x-auto max-h-96 overflow-y-auto">
               <table className="w-full text-right text-xs">
@@ -626,7 +686,7 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
             {currentCategoryItems.map((item) => (
               <div
                 key={item.id}
-                className="group relative rounded-2xl border border-line bg-surface/70 p-4 space-y-3 hover:border-line transition flex flex-col justify-between"
+                className={`group relative rounded-2xl border border-line bg-surface/70 p-4 space-y-3 hover:border-line transition flex flex-col justify-between ${item.isAvailable ? "" : "opacity-60"}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="space-y-1 flex-1">
@@ -649,9 +709,17 @@ export default function MenuTab({ bundle, onReload, categories: propCats, items:
                 </div>
 
                 <div className="pt-3 border-t border-line flex items-center justify-between text-xs">
-                  <span className="text-[10px] font-bold text-ink-2/70">
-                    {item.isAvailable ? "متوفر للطلب" : "غير متاح"}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleVisible(item)}
+                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                      item.isAvailable ? "bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20" : "bg-zinc-500/20 text-ink-2 hover:bg-zinc-500/30"
+                    }`}
+                    title={item.isAvailable ? "اضغط لإخفاء الصنف عن الموقع" : "اضغط لإظهار الصنف على الموقع"}
+                  >
+                    <span className={`size-2 rounded-full ${item.isAvailable ? "bg-emerald-400" : "bg-zinc-400"}`} />
+                    <span>{item.isAvailable ? "ظاهر على الموقع" : "مخفي عن الموقع"}</span>
+                  </button>
 
                   <div className="flex items-center gap-2">
                     <button
