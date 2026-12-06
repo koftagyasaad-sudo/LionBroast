@@ -1,13 +1,14 @@
 "use client";
 
 import { MapPin, Clock, Phone, ExternalLink } from "lucide-react";
+import { normalizeMapsUrl } from "@/lib/utils";
 
 export default function BranchSection({ frontend }: { frontend?: any }) {
   const branchName = frontend?.brandNameAr || "بروست الأسد - دسوق";
   const address = frontend?.addressAr || "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية";
   const hours = frontend?.workingHoursAr || "يومياً من 10 صباحا حتى 4 فجرا";
   const phone = frontend?.hotline || "0248813666";
-  const mapsUrl = frontend?.branchMapsUrl || frontend?.branch_maps_url || "https://maps.google.com/?q=دسوق+شارع+الجيش";
+  const mapsUrl = normalizeMapsUrl(frontend?.branchMapsUrl || frontend?.branch_maps_url) || "https://www.google.com/maps/search/?api=1&query=%D8%A8%D8%B1%D9%88%D8%B3%D8%AA+%D8%A7%D9%84%D8%A3%D8%B3%D8%AF+%D8%AF%D8%B3%D9%88%D9%82";
 
   return (
     <section id="contact" className="py-20 bg-bg text-ink" dir="rtl">

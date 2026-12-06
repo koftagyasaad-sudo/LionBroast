@@ -59,6 +59,7 @@ function compressImage(file: File, maxWidth = 900, quality = 0.65): Promise<stri
 }
 
 import { resolveHeroSlides } from "@/lib/hero-defaults";
+import { normalizeMapsUrl } from "@/lib/utils";
 import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
 import { TRUST_ICONS, TRUST_ICON_AR, resolveFeatureCards, resolveTrustPills, type FeatureCard, type TrustPill } from "@/lib/trust-defaults";
 
@@ -124,7 +125,7 @@ export default function FrontendTab(props: any) {
     branchMapsUrl:
       initialData.branchMapsUrl ||
       initialData.branch_maps_url ||
-      "https://maps.google.com/?q=دسوق+شارع+الجيش",
+      "https://www.google.com/maps/search/?api=1&query=%D8%A8%D8%B1%D9%88%D8%B3%D8%AA+%D8%A7%D9%84%D8%A3%D8%B3%D8%AF+%D8%AF%D8%B3%D9%88%D9%82",
 
     // 3. المكان الثالث: بانر الطلب السريع والواتساب (جوعان؟ الأسد مستنيك)
     ctaTitleAr: initialData.ctaTitleAr || initialData.cta_title_ar || "جوعان .. مستنينك في عرين الأسد",
@@ -549,6 +550,11 @@ export default function FrontendTab(props: any) {
                 dir="ltr"
                 value={form.branchMapsUrl}
                 onChange={(e) => setForm({ ...form, branchMapsUrl: e.target.value })}
+                onBlur={(e) => setForm({ ...form, branchMapsUrl: normalizeMapsUrl(e.target.value) })}
+                onPaste={(e) => {
+                  e.preventDefault();
+                  setForm({ ...form, branchMapsUrl: normalizeMapsUrl(e.clipboardData.getData("text")) });
+                }}
                 className={inputClass}
               />
               {form.branchMapsUrl && (

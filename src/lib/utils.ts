@@ -50,6 +50,33 @@ export function mapsLink(address: string, zone: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${address}, ${zone}`)}`;
 }
 
+/**
+ * Turns whatever was pasted as a Google Maps link into one clean, openable URL:
+ * accepts a bare link, a link with text around it, a missing https://, an embed
+ * <iframe> snippet, or plain place text. Arabic characters are percent-encoded.
+ */
+export function normalizeMapsUrl(raw: unknown): string {
+  let v = String(raw ?? "").trim();
+  if (!v) return "";
+  const iframe = v.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+  if (iframe) v = iframe[1].replace(/&amp;/g, "&");
+  const found = v.match(/https?:\/\/[^\s"'<>]+/i);
+  if (found) v = found[0];
+  else if (/^(www\.)?(maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.|google\.[a-z.]+\/maps)/i.test(v)) v = `https://${v.replace(/\s+/g, "")}`;
+  else return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v)}`;
+  v = v.replace(/[)\].,;،]+$/, "");
+  // Embed links can't be opened as a place: use their coordinates instead.
+  if (/google\.[a-z.]+\/maps\/embed/i.test(v)) {
+    const c = v.match(/!2d(-?\d+(?:\.\d+)?)!3d(-?\d+(?:\.\d+)?)/);
+    if (c) return `https://www.google.com/maps/search/?api=1&query=${c[2]},${c[1]}`;
+  }
+  try {
+    return new URL(v).toString();
+  } catch {
+    return v;
+  }
+}
+
 /** WhatsApp needs the international form: 01xxxxxxxxx -> 201xxxxxxxxx. */
 export function waNumber(number: string): string {
   let d = String(number || "").replace(/[^\d]/g, "");

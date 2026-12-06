@@ -341,7 +341,7 @@ export async function getFrontendSettings() {
       branchMapsUrl:
         map.branch_maps_url ||
         map.branchMapsUrl ||
-        "https://maps.google.com/?q=دسوق+شارع+الجيش",
+        "https://www.google.com/maps/search/?api=1&query=%D8%A8%D8%B1%D9%88%D8%B3%D8%AA+%D8%A7%D9%84%D8%A3%D8%B3%D8%AF+%D8%AF%D8%B3%D9%88%D9%82",
       locationTitleAr: map.location_title_ar || map.locationTitleAr || "شرفنا في فرع بروست الأسد 🦁",
       locationSubtitleAr:
         map.location_subtitle_ar ||

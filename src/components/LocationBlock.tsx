@@ -3,7 +3,7 @@
 import { Clock, MapPin, MessageCircle, Navigation, PhoneCall } from "lucide-react";
 import Reveal from "@/components/motion/Reveal";
 import { stripEmoji } from "@/lib/text";
-import { waLink } from "@/lib/utils";
+import { normalizeMapsUrl, waLink } from "@/lib/utils";
 
 interface LocationBlockProps {
   frontend?: any;
@@ -19,7 +19,7 @@ function read(current: any) {
     workingHours: current.workingHoursAr || current.working_hours_ar || "يومياً من 10 صباحا حتى 4 فجرا",
     hotline: current.hotline || "0248813666",
     whatsapp: current.whatsapp || "201034419424",
-    branchMapsUrl: current.branchMapsUrl || current.branch_maps_url || "https://maps.google.com/?q=دسوق+شارع+الجيش",
+    branchMapsUrl: normalizeMapsUrl(current.branchMapsUrl || current.branch_maps_url) || "https://www.google.com/maps/search/?api=1&query=%D8%A8%D8%B1%D9%88%D8%B3%D8%AA+%D8%A7%D9%84%D8%A3%D8%B3%D8%AF+%D8%AF%D8%B3%D9%88%D9%82",
     ctaTitle: current.ctaTitleAr || current.cta_title_ar || "جوعان؟ الأسد مستنيك.",
     ctaSubtitle:
       current.ctaSubtitleAr ||
