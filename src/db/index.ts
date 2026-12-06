@@ -5,7 +5,8 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 import { runEnsure } from "./ensure";
 
-const databaseUrl = process.env.DATABASE_URL;
+// NEWDB_DATABASE_URL = the new Neon database (connected with the NEWDB prefix); falls back to the original variable.
+const databaseUrl = process.env.NEWDB_DATABASE_URL || process.env.DATABASE_URL;
 
 if (!databaseUrl) {
   throw new Error("DATABASE_URL environment variable is required");
