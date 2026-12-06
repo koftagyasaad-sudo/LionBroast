@@ -256,9 +256,6 @@ export default function FrontendTab(props: any) {
         trustEnabled: trustEnabled ? "true" : "false",
         trustPills: pills.filter((p) => p.text.trim()),
         featureCards: cards.filter((c) => c.title.trim()),
-        heroImage1: slides[0]?.image || "",
-        heroImage2: slides[1]?.image || "",
-        heroImage3: slides[2]?.image || "",
       };
 
       const res = await saveFrontendSettingsAction(payload);

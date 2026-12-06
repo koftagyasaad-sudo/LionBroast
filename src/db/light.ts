@@ -49,18 +49,40 @@ export async function readItemsLight() {
   return finishItemRows(rows);
 }
 
+const IMG_RE = 'data:image/[^"]*';
+
 /**
- * All public settings; embedded images are cut out in SQL and replaced by short /api/img URLs.
+ * All public settings; embedded images are cut out in SQL and replaced by "__IMG__<hash of that image>",
+ * which become short /api/img URLs. Every image gets its own hash, so changing one slide only changes
+ * that slide's URL (the others stay cached).
  * Private keys (staff passcode hashes) are never read here: these rows end up in public pages.
  */
 export async function readSettingsLight(): Promise<{ key: string; value: string }[]> {
   const rows = await db
     .select({
       key: settings.key,
-      value: sql<string>`regexp_replace(${settings.value}, ${'data:image/[^"]*'}, '__IMG__', 'g')`.as("light_value"),
-      ver: sql<string | null>`case when position('data:image/' in ${settings.value}) > 0 then substr(md5(${settings.value}), 1, 10) else null end`.as("img_ver"),
+      value: sql<string>`case when position('data:image/' in ${settings.value}) = 0 then ${settings.value} else (
+        select string_agg(p.part || coalesce('__IMG__' || substr(md5(m.arr[1]), 1, 10), ''), '' order by p.i)
+        from unnest(regexp_split_to_array(${settings.value}, ${IMG_RE})) with ordinality as p(part, i)
+        left join regexp_matches(${settings.value}, ${"(" + IMG_RE + ")"}, 'g') with ordinality as m(arr, i) on m.i = p.i
+      ) end`.as("light_value"),
     })
     .from(settings)
     .where(notInArray(settings.key, [...HIDDEN_SETTING_KEYS]));
-  return rows.map((r) => ({ key: r.key, value: lightSettingValue(r.key, r.value, r.ver) }));
+  return rows.map((r) => ({ key: r.key, value: lightSettingValue(r.key, r.value) }));
+}
+
+/** SQL that picks one image out of a stored setting value (whole value when `path` is empty) — only that image leaves the database. */
+export function settingImageSql(key: string, path: string) {
+  if (!path) {
+    return sql`(select case when value like 'data:image/%' then value end from settings where key = ${key})`;
+  }
+  return sql`(select case when left(value, 1) in ('{', '[') then value::jsonb #>> string_to_array(${path}, '.') end from settings where key = ${key})`;
+}
+
+/** One image from a setting (e.g. one hero slide), or null. */
+export async function readSettingImage(key: string, path: string): Promise<string | null> {
+  const res = await db.execute(sql`select ${settingImageSql(key, path)} as img`);
+  const v = (res.rows?.[0] as { img?: unknown } | undefined)?.img;
+  return typeof v === "string" && v.startsWith("data:image/") ? v : null;
 }

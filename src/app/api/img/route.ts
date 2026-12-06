@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { menuItems, settings } from "@/db/schema";
-import { isDataImage, pickSettingImage } from "@/lib/image-urls";
+import { menuItems } from "@/db/schema";
+import { isDataImage } from "@/lib/image-urls";
+import { readSettingImage } from "@/db/light";
 
 export const dynamic = "force-dynamic";
 
@@ -25,8 +26,8 @@ export async function GET(request: NextRequest) {
       const key = sp.get("k") || "";
       const path = sp.get("p") || "";
       if (!key || key.length > 100 || path.length > 100 || !/^[\w.\-]*$/.test(path)) return notFound();
-      const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, key)).limit(1);
-      dataUrl = rows[0] ? pickSettingImage(rows[0].value, path) : null;
+      // only the one image leaves the database, not the whole setting (all hero slides together are several MB)
+      dataUrl = await readSettingImage(key, path);
     }
   } catch {
     return new NextResponse("Error", { status: 500, headers: { "Cache-Control": "no-store" } });

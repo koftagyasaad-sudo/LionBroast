@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { eq, desc, inArray } from "drizzle-orm";
+import { eq, desc, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -17,8 +17,8 @@ import { requireAdmin, rateLimit, clientIp, getSession, staffPasscodeHash, Unaut
 import { readStaffAccounts, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
 import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
-import { readItemsLight, readSettingsLight } from "@/db/light";
-import { isOwnItemImageRef, restoreSettingImages } from "@/lib/image-urls";
+import { readItemsLight, readSettingsLight, settingImageSql } from "@/db/light";
+import { isOwnItemImageRef, settingImageRefs } from "@/lib/image-urls";
 import { parseSizes } from "@/lib/sizes";
 import { OFFICIAL_MENU } from "@/lib/menu-seed";
 
@@ -806,14 +806,18 @@ async function writeSettings(data: Record<string, unknown>) {
   if (entries.length > 120) throw new Error("عدد الإعدادات كبير جداً");
   for (const [key, value] of entries) {
     if (!SETTING_KEY.test(key) || HIDDEN_SETTING_KEYS.has(key)) continue;
-    let str = cleanSettingValue(key, value);
-    // short image URLs coming back from the dashboard → original images (never store a URL over an image)
-    str = await restoreSettingImages(str, async (k) => {
-      const r = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, k)).limit(1);
-      return r[0]?.value ?? null;
-    });
+    const str = cleanSettingValue(key, value);
     if (str.length > 3_500_000) throw new Error("حجم البيانات كبير جداً");
-    await setSetting(key, str);
+    const refs = settingImageRefs(str);
+    if (refs.length === 0) {
+      await setSetting(key, str);
+      continue;
+    }
+    // short image URLs coming back from the dashboard → the original images, swapped in by the database itself
+    // (never a URL over an image, and the stored images are not downloaded just to be written back)
+    let expr = sql`${str}::text`;
+    for (const r of refs) expr = sql`replace(${expr}, ${r.ref}::text, coalesce(${settingImageSql(r.key, r.path)}, ''))`;
+    await db.execute(sql`insert into settings (key, value) values (${key}, ${expr}) on conflict (key) do update set value = excluded.value`);
   }
 }
 
@@ -831,7 +835,10 @@ export async function saveOpsSettingsAction(data: Record<string, unknown>) {
 export async function saveFrontendSettingsAction(data: Record<string, unknown>) {
   try {
     await requirePerm("frontend");
-    await writeSettings(data);
+    // old copies of the first three hero pictures (nothing reads them; the slider uses heroSlides)
+    const { heroImage1: _h1, heroImage2: _h2, heroImage3: _h3, ...rest } = data || {};
+    await writeSettings(rest);
+    await db.delete(settings).where(inArray(settings.key, ["heroImage1", "heroImage2", "heroImage3"]));
     refreshSite();
     return { success: true as const, ok: true as const };
   } catch (error) {

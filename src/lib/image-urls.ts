@@ -32,31 +32,33 @@ function settingImageUrl(key: string, path: string, dataUrl: string): string {
   return settingImageUrlV(key, path, version(dataUrl));
 }
 
-/** Placeholder the database puts where an image used to be (see readSettingsLight). */
+/** Marker the database puts where an image used to be, followed by that image's 10-char hash (see readSettingsLight). */
 export const IMG_PLACEHOLDER = "__IMG__";
+const TOKEN = /^__IMG__([0-9a-f]{10})$/;
 
-function walkLight(key: string, node: unknown, path: string[], ver: string): unknown {
-  if (node === IMG_PLACEHOLDER) return settingImageUrlV(key, path.join("."), ver);
-  if (Array.isArray(node)) return node.map((n, i) => walkLight(key, n, [...path, String(i)], ver));
+function walkLight(key: string, node: unknown, path: string[]): unknown {
+  if (typeof node === "string") {
+    const m = TOKEN.exec(node);
+    return m ? settingImageUrlV(key, path.join("."), m[1]) : node;
+  }
+  if (Array.isArray(node)) return node.map((n, i) => walkLight(key, n, [...path, String(i)]));
   if (node && typeof node === "object") {
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(node as Record<string, unknown>)) out[k] = walkLight(key, v, [...path, k], ver);
+    for (const [k, v] of Object.entries(node as Record<string, unknown>)) out[k] = walkLight(key, v, [...path, k]);
     return out;
   }
   return node;
 }
 
-/**
- * A setting value read with the images already cut out by the database (they are "__IMG__")
- * → the same value with short /api/img URLs where the images were. `ver` is null when the row had no image.
- */
-export function lightSettingValue(key: string, value: string, ver: string | null): string {
+/** A setting value read with the images already cut out by the database → the same value with short /api/img URLs. */
+export function lightSettingValue(key: string, value: string): string {
   const raw = String(value ?? "");
-  if (!ver) return raw;
-  if (raw === IMG_PLACEHOLDER) return settingImageUrlV(key, "", ver);
+  if (!raw.includes(IMG_PLACEHOLDER)) return raw;
+  const whole = TOKEN.exec(raw);
+  if (whole) return settingImageUrlV(key, "", whole[1]);
   if (raw.startsWith("{") || raw.startsWith("[")) {
     try {
-      return JSON.stringify(walkLight(key, JSON.parse(raw), [], ver));
+      return JSON.stringify(walkLight(key, JSON.parse(raw), []));
     } catch {
       return raw;
     }
@@ -78,21 +80,17 @@ export function isOwnItemImageRef(v: unknown): boolean {
 
 const SETTING_REF = /\/api\/img\?t=s&k=([\w\-]+)(?:&p=([\w.%\-]*))?&v=[\w]+/g;
 /**
- * The dashboard now edits short image URLs instead of the raw images. Before a value is saved, put the
- * original images back (looked up from what is currently stored) so a URL is never written over an image.
+ * The dashboard edits short image URLs instead of the raw images. Before a value is saved, each URL is put
+ * back to its original image — inside the database (see writeSettings), so the images never travel.
  */
-export async function restoreSettingImages(value: string, load: (key: string) => Promise<string | null>): Promise<string> {
-  if (!value.includes("/api/img?t=s&k=")) return value;
-  const cache = new Map<string, string | null>();
-  const matches = [...value.matchAll(SETTING_REF)];
-  let out = value;
-  for (const m of matches) {
-    const key = m[1];
-    const path = decodeURIComponent(m[2] || "");
-    if (!cache.has(key)) cache.set(key, await load(key));
-    const stored = cache.get(key);
-    const data = stored ? pickSettingImage(stored, path) : null;
-    out = out.split(m[0]).join(data ?? "");
+export function settingImageRefs(value: string): { ref: string; key: string; path: string }[] {
+  if (!value.includes("/api/img?t=s&k=")) return [];
+  const seen = new Set<string>();
+  const out: { ref: string; key: string; path: string }[] = [];
+  for (const m of value.matchAll(SETTING_REF)) {
+    if (seen.has(m[0])) continue;
+    seen.add(m[0]);
+    out.push({ ref: m[0], key: m[1], path: decodeURIComponent(m[2] || "") });
   }
   return out;
 }
@@ -123,17 +121,3 @@ export function externalizeSettingValue(key: string, value: string): string {
   return raw;
 }
 
-/** Reads the data URL at `path` ("0.image") inside a stored setting value. */
-export function pickSettingImage(value: string, path: string): string | null {
-  if (!path) return isDataImage(value) ? value : null;
-  try {
-    let node: any = JSON.parse(value);
-    for (const part of path.split(".")) {
-      if (node == null) return null;
-      node = node[part];
-    }
-    return isDataImage(node) ? node : null;
-  } catch {
-    return null;
-  }
-}
