@@ -55,6 +55,8 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState("");
+  // hidden from people; bots that fill every field get rejected by the server
+  const [website, setWebsite] = useState("");
   const [done, setDone] = useState<Done | null>(null);
 
   // Prefill from the saved customer profile once.
@@ -140,7 +142,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
       let res: Awaited<ReturnType<typeof submitOrderAction>> | null = null;
       for (let attempt = 0; attempt < 3 && !res; attempt++) {
         try {
-          res = await submitOrderAction({ ...orderPayload, idempotencyKey });
+          res = await submitOrderAction({ ...orderPayload, idempotencyKey, website });
         } catch {
           if (attempt < 2) await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
         }
@@ -171,8 +173,13 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         isDelivery ? `المنطقة: ${zone ? stripEmoji(zone.nameAr) : `${otherArea.trim()} (خارج القائمة - برجاء تحديد سعر التوصيل)`}` : "",
         `${isDelivery ? "العنوان" : "التفاصيل"}: ${addressText}`,
         lines,
+        `المجموع: ${res.subtotal ?? subtotal} ج.م`,
+        Number(res.discountAmount) > 0 ? `خصم أول طلب: -${res.discountAmount} ج.م` : "",
+        isDelivery && !outOfRange ? `التوصيل: ${res.deliveryFee ?? fee} ج.م` : "",
         `الإجمالي: ${res.totalAmount} ج.م`,
         form.notes.trim() ? `ملاحظات: ${form.notes.trim()}` : "",
+        // the restaurant checks the real order (and its price) in the dashboard, not the editable text of this message
+        `للمطعم - الطلب في السيستم: ${window.location.origin}/admin?order=${encodeURIComponent(res.orderNumber)}`,
       ]
         .filter(Boolean)
         .join("\n");
@@ -256,6 +263,16 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
 
   return (
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1.2fr_1fr]" dir="rtl" noValidate>
+      <input
+        type="text"
+        name="website"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[9999px] h-px w-px opacity-0"
+      />
       <div className="glass-strong space-y-5 rounded-[2rem] p-6 md:p-8">
         <div>
           <h1 className="heading text-2xl md:text-3xl">إتمام الطلب</h1>
@@ -423,7 +440,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
             <span>الإجمالي</span>
             <span className="text-brand-600">{subtotal + (outOfRange ? 0 : fee)} ج.م{outOfRange ? " + توصيل" : ""}</span>
           </div>
-          <p className="pt-1 text-[11px] text-ink-2">لو عندك خصم VIP بيتطبق تلقائياً عند التأكيد.</p>
+          <p className="pt-1 text-[11px] text-ink-2">خصم الترحيب لأعضاء VIP بيتطبق تلقائياً على أول طلب.</p>
         </div>
 
         {serverError && <p className="rounded-2xl bg-red-500/10 p-3 text-xs font-bold text-red-600">{serverError}</p>}

@@ -6,7 +6,8 @@ import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
 import { toItemDto } from "@/lib/dto";
 
 // Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
-export const revalidate = 300;
+// Rebuilt right away whenever the dashboard saves; the daily rebuild is only a safety net.
+export const revalidate = 86400;
 
 
 export default async function MenuPage() {

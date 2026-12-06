@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual, createHash, randomInt } from "node:crypto";
+import { createHmac, timingSafeEqual, createHash, randomInt, randomBytes, scrypt } from "node:crypto";
 import { cookies, headers } from "next/headers";
 
 /**
@@ -81,16 +81,44 @@ export type LoginResult = { ok: true } | { ok: false; error: string };
 
 export type AdminRole = "admin" | "staff";
 
-/** Hash stored in settings for the orders-only staff passcode. */
-export function staffPasscodeHash(pass: string): string {
+/** Old (fast, unsalted) staff passcode hash. Only used to recognise accounts saved before scrypt. */
+function legacyStaffHash(pass: string): string {
   return createHash("sha256").update(`lion-staff:${pass.trim()}`).digest("hex");
 }
+
+const SCRYPT = { N: 16384, r: 8, p: 1 } as const;
+function scryptHex(pass: string, saltHex: string): Promise<string> {
+  return new Promise((resolve, reject) =>
+    scrypt(pass, Buffer.from(saltHex, "hex"), 32, SCRYPT, (err, key) => (err ? reject(err) : resolve(key.toString("hex")))),
+  );
+}
+
+/** Slow, salted hash stored for a staff passcode: "scrypt$<salt>$<hash>". Guessing it offline is very slow. */
+export async function hashStaffPasscode(pass: string): Promise<string> {
+  const salt = randomBytes(16).toString("hex");
+  return `scrypt$${salt}$${await scryptHex(pass.trim(), salt)}`;
+}
+
+/** True when `pass` is the passcode behind a stored hash (new scrypt hashes and old sha256 ones). */
+export async function verifyStaffPasscode(pass: string, stored: string): Promise<boolean> {
+  const given = pass.trim();
+  if (stored.startsWith("scrypt$")) {
+    const [, salt, hash] = stored.split("$");
+    if (!salt || !hash) return false;
+    return safeEqual(await scryptHex(given, salt), hash);
+  }
+  return safeEqual(legacyStaffHash(given), stored);
+}
+
+export const isLegacyStaffHash = (stored: string) => !stored.startsWith("scrypt$");
 
 export type StaffAccount = { id: string; name: string; hash: string; perms?: string[] };
 
 export async function adminLogin(
   input: string,
   staff: StaffAccount[] = [],
+  /** called once when a staff account still has an old-style hash: returns the account with the new hash */
+  upgrade?: (account: StaffAccount, pass: string) => Promise<StaffAccount>,
 ): Promise<LoginResult & { role?: AdminRole; staffName?: string }> {
   const expected = passcode();
   const key = secretKey();
@@ -111,8 +139,19 @@ export async function adminLogin(
   let account: StaffAccount | null = null;
   if (!safeEqual(a, b)) {
     if (given.length >= 6) {
-      const h = staffPasscodeHash(given);
-      account = staff.find((s) => safeEqual(h, s.hash)) ?? null;
+      for (const s of staff) {
+        if (await verifyStaffPasscode(given, s.hash)) {
+          account = s;
+          break;
+        }
+      }
+      if (account && upgrade && isLegacyStaffHash(account.hash)) {
+        try {
+          account = await upgrade(account, given);
+        } catch {
+          /* keep the old hash; login still works */
+        }
+      }
     }
     if (!account) {
       // Small random delay slows down automated guessing.

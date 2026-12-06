@@ -2,9 +2,9 @@
 
 import { z } from "zod";
 import { parseSizes } from "@/lib/sizes";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { menuItems, settings } from "@/db/schema";
+import { menuItems, orders, settings } from "@/db/schema";
 import {
   createCustomer,
   getCustomerByPhone,
@@ -16,8 +16,9 @@ import {
   generateCustomerCode,
   generateOrderNumber,
 } from "@/db/queries";
-import { readStaffAccounts } from "@/lib/staff";
-import { adminLogin, adminLogout, getRole, rateLimitIp } from "@/lib/auth";
+import { readStaffAccounts, writeStaffAccounts } from "@/lib/staff";
+import { normalizeEgyptPhone } from "@/lib/utils";
+import { adminLogin, adminLogout, getRole, hashStaffPasscode, rateLimitIp } from "@/lib/auth";
 
 const MAX_DISCOUNT_PERCENT = 30;
 
@@ -25,7 +26,8 @@ const MAX_DISCOUNT_PERCENT = 30;
 const phoneSchema = z
   .string()
   .trim()
-  .transform((v) => v.replace(/[\s\-()]/g, ""))
+  // one format everywhere (01XXXXXXXXX for Egyptian numbers), so a member's orders always match their card
+  .transform((v) => normalizeEgyptPhone(v.replace(/[\s\-()]/g, "")))
   .refine((v) => /^\+?\d{8,15}$/.test(v), "رقم الهاتف غير صحيح");
 
 const orderSchema = z.object({
@@ -75,6 +77,8 @@ export interface OrderInputPayload {
   paymentMethod?: string;
   /** Random id made once per checkout attempt; a repeated submit with the same id returns the same order. */
   idempotencyKey?: string;
+  /** Hidden field real visitors never see or fill (bots do). */
+  website?: string;
   items?: OrderInputItemPayload[];
 }
 
@@ -95,6 +99,9 @@ export type SubmitOrderResult = {
   orderNumber?: string;
   passCode?: string;
   totalAmount?: number;
+  subtotal?: number;
+  deliveryFee?: number;
+  discountAmount?: number;
 };
 
 async function existingOrderResult(key: string): Promise<SubmitOrderResult | null> {
@@ -108,6 +115,9 @@ async function existingOrderResult(key: string): Promise<SubmitOrderResult | nul
     orderNumber: o.orderNumber,
     passCode: c?.code ?? "",
     totalAmount: o.totalAmount,
+    subtotal: o.subtotal,
+    deliveryFee: o.deliveryFee,
+    discountAmount: o.discountAmount ?? 0,
   };
 }
 
@@ -118,6 +128,9 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
     if (idemKey) {
       const prev = await existingOrderResult(idemKey);
       if (prev) return prev;
+    }
+    if (String(payload?.website ?? "").trim()) {
+      return { ok: false, success: false, error: "حدث خطأ أثناء تسجيل الطلب. حاول مرة أخرى." };
     }
     if (!(await rateLimitIp("order", 10, 10 * 60 * 1000))) {
       return { ok: false, success: false, error: "طلبات كثيرة. حاول بعد قليل." };
@@ -222,7 +235,13 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       });
     }
 
-    const discountPercent = Math.min(MAX_DISCOUNT_PERCENT, Math.max(0, Number(customer.discountPercent || 0)));
+    // The welcome discount is for the first order only (orders that were cancelled do not count).
+    const [{ n: previousOrders }] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(orders)
+      .where(and(eq(orders.customerPhone, data.customerPhone), ne(orders.status, "cancelled")));
+    const discountPercent =
+      previousOrders > 0 ? 0 : Math.min(MAX_DISCOUNT_PERCENT, Math.max(0, Number(customer.discountPercent || 0)));
     const discountAmount = Math.round((subtotal * discountPercent) / 100);
     const totalAmount = Math.max(0, subtotal - discountAmount + deliveryFee);
 
@@ -235,6 +254,7 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       subtotal,
       deliveryFee,
       totalAmount,
+      discountAmount,
       notes: data.notes,
       orderType: data.orderType,
       paymentMethod: data.paymentMethod,
@@ -257,6 +277,9 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       orderNumber: order.orderNumber,
       passCode: customer.code,
       totalAmount,
+      subtotal,
+      deliveryFee,
+      discountAmount,
     };
   } catch (err) {
     console.error("Error in submitOrderAction:", err);
@@ -273,8 +296,12 @@ export async function saveCustomerAction(data: {
   phone?: string;
   fullName?: string;
   primaryPhone?: string;
+  website?: string;
 }) {
   try {
+    if (String(data?.website ?? "").trim()) {
+      return { ok: false, success: false, error: "حدث خطأ غير متوقع" };
+    }
     if (!(await rateLimitIp("customer", 10, 10 * 60 * 1000))) {
       return { ok: false, success: false, error: "محاولات كثيرة. حاول بعد قليل." };
     }
@@ -367,7 +394,14 @@ export async function trackOrdersAction(orderNumbers: string[]) {
 // ADMIN_PASSCODE environment variable; a signed httpOnly cookie is issued).
 // ---------------------------------------------------------------------------
 export async function verifyAdminAction(passcode: string) {
-  const res = await adminLogin(String(passcode || ""), await readStaffAccounts());
+  const staff = await readStaffAccounts();
+  // a staff account saved with the old fast hash is moved to scrypt the first time it logs in
+  const res = await adminLogin(String(passcode || ""), staff, async (account, pass) => {
+    const hash = await hashStaffPasscode(pass);
+    const list = staff.map((a) => (a.id === account.id ? { ...a, hash } : a));
+    await writeStaffAccounts(list);
+    return { ...account, hash };
+  });
   if (res.ok) return { ok: true, success: true, role: res.role ?? "admin" };
   return { ok: false, success: false, error: res.error };
 }

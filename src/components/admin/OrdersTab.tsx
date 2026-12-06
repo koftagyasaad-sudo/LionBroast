@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarDays, ChevronDown, UserRound, FileSpreadsheet, FileText, MapPin, Search, Send } from "lucide-react";
 import type { TabProps } from "@/components/admin/AdminShell";
-import { adminSetOrderStatusAction } from "@/app/admin-actions";
+import { adminOlderOrdersAction, adminSetOrderStatusAction } from "@/app/admin-actions";
+import type { AdminOrder } from "@/lib/admin-types";
 import { exportOrdersPdf, exportOrdersXlsx } from "@/lib/exporters";
 import { buildWhatsAppMessage } from "@/lib/whatsapp";
 import { waLink } from "@/lib/utils";
@@ -34,7 +35,9 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export default function OrdersTab({ data, refresh }: TabProps) {
-  const [q, setQ] = useState("");
+  // a WhatsApp order message links here as /admin?order=LION-XXXX: show that order, opened
+  const [linkedOrder] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("order") || "").trim());
+  const [q, setQ] = useState(linkedOrder);
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("ALL");
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -54,9 +57,40 @@ export default function OrdersTab({ data, refresh }: TabProps) {
     setTo(iso(end));
   };
 
+  // the dashboard loads the last 30 days; older orders come in pages
+  const [older, setOlder] = useState<AdminOrder[]>([]);
+  const [olderLeft, setOlderLeft] = useState<boolean>(Number((data as any)?.olderOrders ?? 0) > 0);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const allOrders = useMemo(() => {
+    const seen = new Set(data.orders.map((o) => o.id));
+    return [...data.orders, ...older.filter((o) => !seen.has(o.id))];
+  }, [data.orders, older]);
+  const loadOlder = async () => {
+    if (loadingOlder || allOrders.length === 0) return;
+    setLoadingOlder(true);
+    try {
+      const minId = Math.min(...allOrders.map((o) => Number(o.id)));
+      const res: any = await adminOlderOrdersAction(minId);
+      if (res?.success) {
+        setOlder((prev) => [...prev, ...(res.orders as AdminOrder[])]);
+        setOlderLeft(Boolean(res.more));
+      }
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
+  // the linked order starts opened until the user opens/closes something themselves
+  const [linkHandled, setLinkHandled] = useState(false);
+  const linkedId = useMemo(
+    () => (linkedOrder ? allOrders.find((o) => o.orderNumber.toUpperCase() === linkedOrder.toUpperCase())?.id ?? null : null),
+    [linkedOrder, allOrders],
+  );
+  const currentOpenId = !linkHandled && linkedId ? linkedId : openId;
+
   const rows = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return data.orders.filter((o) => {
+    return allOrders.filter((o) => {
       if (status !== "ALL" && o.status !== status) return false;
       // order day in Cairo-local terms
       const day = iso(new Date(o.createdAt));
@@ -65,7 +99,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
       if (!query) return true;
       return [o.orderNumber, o.customerName, o.primaryPhone, o.deliveryZone].some((s) => s.toLowerCase().includes(query));
     });
-  }, [data.orders, q, status, from, to]);
+  }, [allOrders, q, status, from, to]);
 
   const changeStatus = async (id: string, next: string) => {
     await adminSetOrderStatusAction(id, next);
@@ -75,9 +109,9 @@ export default function OrdersTab({ data, refresh }: TabProps) {
   const isOwner = (data as any)?.role !== "staff";
   const staffCounts = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const o of data.orders) if (o.handledBy) m[o.handledBy] = (m[o.handledBy] ?? 0) + 1;
+    for (const o of allOrders) if (o.handledBy) m[o.handledBy] = (m[o.handledBy] ?? 0) + 1;
     return m;
-  }, [data.orders]);
+  }, [allOrders]);
 
   return (
     <div className="space-y-5">
@@ -154,10 +188,14 @@ export default function OrdersTab({ data, refresh }: TabProps) {
       <div className="overflow-hidden rounded-3xl border border-line bg-surface">
         <div className="divide-y divide-white/5">
           {rows.map((o) => {
-            const open = openId === o.id;
+            const open = currentOpenId === o.id;
             return (
               <div key={o.id}>
-                <button onClick={() => setOpenId(open ? null : o.id)} className="flex w-full flex-wrap items-center gap-3 px-4 py-3.5 text-start transition hover:bg-white/[0.03]">
+                <button
+                  onClick={() => {
+                    setLinkHandled(true);
+                    setOpenId(open ? null : o.id);
+                  }} className="flex w-full flex-wrap items-center gap-3 px-4 py-3.5 text-start transition hover:bg-white/[0.03]">
                   <span className="font-mono text-xs font-extrabold text-cheese-300" dir="ltr">{o.orderNumber}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold">{o.customerName}</span>
@@ -202,6 +240,9 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                         </ul>
                         <div className="mt-3 space-y-1 border-t border-line pt-2 text-[11px] font-bold text-ink-2">
                           <p className="flex justify-between"><span>Subtotal</span><span dir="ltr">{o.subtotal} EGP</span></p>
+                          {Number(o.discount) > 0 && (
+                            <p className="flex justify-between text-emerald-600"><span>خصم أول طلب</span><span dir="ltr">-{o.discount} EGP</span></p>
+                          )}
                           <p className="flex justify-between"><span>Delivery</span><span dir="ltr">{o.deliveryFee} EGP</span></p>
                           <p className="flex justify-between text-brand-400"><span>Total</span><span dir="ltr">{o.total} EGP</span></p>
                         </div>
@@ -230,6 +271,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                               outOfRange: o.deliveryFee === 0 && o.deliveryZone.includes("أخرى"),
                               items: o.items,
                               subtotal: o.subtotal,
+                              discount: o.discount,
                               deliveryFee: o.deliveryFee,
                               total: o.total,
                               notes: o.notes,
@@ -254,6 +296,11 @@ export default function OrdersTab({ data, refresh }: TabProps) {
         </div>
       </div>
 
+      {olderLeft && (
+        <button onClick={loadOlder} disabled={loadingOlder} className="w-full rounded-2xl border border-line bg-surface py-3 text-xs font-extrabold transition hover:bg-brand-500/10">
+          {loadingOlder ? "جاري التحميل..." : "حمّل طلبات أقدم من 30 يوم"}
+        </button>
+      )}
       <p className="text-[11px] text-ink-2/70">{rows.length} orders shown · exports respect the current filter.</p>
     </div>
   );

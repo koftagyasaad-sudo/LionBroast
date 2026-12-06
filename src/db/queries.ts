@@ -9,7 +9,7 @@ import {
   orders,
   orderLines,
 } from "@/db/schema";
-import { eq, asc, desc, inArray } from "drizzle-orm";
+import { eq, asc, desc, inArray, sql } from "drizzle-orm";
 import { randomInt, randomUUID } from "node:crypto";
 import { readItemsLight, readSettingsLight } from "@/db/light";
 
@@ -107,15 +107,32 @@ export async function getPassData(code: string) {
     const customer = customerRows[0] || null;
     if (!customer) return null;
 
+    // counters come from the orders themselves: placed (not cancelled) and money from delivered orders
+    const phone = customer.phone || customer.primaryPhone || "";
+    const [st] = phone
+      ? await db
+          .select({
+            count: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+            spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
+          })
+          .from(orders)
+          .where(eq(orders.customerPhone, phone))
+      : [{ count: 0, spent: 0 }];
+    const totalOrders = Number(st?.count || 0);
+    const totalSpent = Math.round(Number(st?.spent || 0));
+
     return {
       code: customer.code,
       passCode: customer.code,
       name: customer.name || customer.fullName || "عميل الأسد VIP",
       phone: maskPhone(customer.phone || customer.primaryPhone),
-      loyaltyPoints: Number(customer.loyaltyPoints || 0),
-      discountPercent: Number(customer.discountPercent || 0),
-      totalSpent: Number(customer.totalSpent || 0),
-      totalOrders: Number(customer.totalOrders || 0),
+      // welcome bonus + 1 point for every 10 EGP of delivered orders
+      loyaltyPoints: Number(customer.loyaltyPoints || 0) + Math.floor(totalSpent / 10),
+      // the welcome discount is for the first order only
+      discountPercent: totalOrders > 0 ? 0 : Number(customer.discountPercent || 0),
+      welcomeDiscountUsed: totalOrders > 0,
+      totalSpent,
+      totalOrders,
       createdAt: customer.createdAt ? customer.createdAt.toISOString() : null,
     };
   } catch (err) {
@@ -204,6 +221,7 @@ export interface NewOrderInput {
   subtotal: number;
   deliveryFee: number;
   totalAmount: number;
+  discountAmount?: number;
   notes?: string;
   orderType?: string;
   paymentMethod?: string;
@@ -230,6 +248,7 @@ export async function createOrder(input: NewOrderInput) {
         subtotal: input.subtotal,
         deliveryFee: input.deliveryFee,
         totalAmount: input.totalAmount,
+        discountAmount: input.discountAmount ?? 0,
         status: "pending",
         notes: input.notes || "",
         orderType: input.orderType || "delivery",

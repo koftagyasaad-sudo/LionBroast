@@ -1,5 +1,6 @@
 /* Broast El-Assad — offline shell service worker (PWA) */
-const CACHE = "broast-asad-v2";
+// v3: pages are no longer answered from the cache when fetched by scripts (only when offline)
+const CACHE = "broast-asad-v3";
 
 // Never cache or serve from cache: admin area, loyalty cards, APIs.
 const PRIVATE = /^\/(admin|pass|api)(\/|$)/;
@@ -35,13 +36,18 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
+  // Only static files (pictures, built JS/CSS) are answered from the cache; everything else goes to the network,
+  // so a cached page is never handed to a script as if it were fresh.
+  const isStatic = url.pathname.startsWith("/img/") || url.pathname.startsWith("/_next/static/");
+  if (!isStatic) return;
+
   // Static assets: cache-first, populate on miss
   e.respondWith(
     caches.match(request).then(
       (hit) =>
         hit ||
         fetch(request).then((res) => {
-          if (res.ok && (request.url.includes("/img/") || request.url.includes("_next/static"))) {
+          if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(request, copy));
           }

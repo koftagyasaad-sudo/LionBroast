@@ -23,6 +23,8 @@ export interface AdminOrder {
   items: AdminOrderItem[];
   subtotal: number;
   deliveryFee: number;
+  /** welcome discount taken off this order (0 when none) */
+  discount?: number;
   total: number;
   status: string;
   notes: string | null;

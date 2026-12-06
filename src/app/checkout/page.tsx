@@ -2,8 +2,9 @@ import StoreChrome from "@/components/StoreChrome";
 import CheckoutForm from "@/components/CheckoutForm";
 import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Nothing here is per-visitor (the cart lives in the browser, prices are re-checked when the order is placed),
+// so the page is cached and rebuilt whenever the dashboard saves.
+export const revalidate = 86400;
 
 export const metadata = { title: "إتمام الطلب | بروست الأسد" };
 

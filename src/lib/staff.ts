@@ -7,8 +7,11 @@ import type { StaffAccount } from "@/lib/auth";
 import { cleanPerms } from "@/lib/staff-perms";
 
 const KEY = "staff_accounts";
+/** old sha256 hex, or the new "scrypt$<salt>$<hash>" */
+const STAFF_HASH = /^([a-f0-9]{64}|scrypt\$[a-f0-9]{32}\$[a-f0-9]{64})$/;
 const LEGACY = "staff_passcode_hash";
-export const HIDDEN_SETTING_KEYS = new Set([KEY, LEGACY]);
+/** Never sent to pages or the dashboard, never writable from the dashboard. */
+export const HIDDEN_SETTING_KEYS = new Set([KEY, LEGACY, "__schema_version"]);
 
 /** All orders-staff accounts (the old single staff passcode shows up as one account). */
 export async function readStaffAccounts(): Promise<StaffAccount[]> {
@@ -21,7 +24,7 @@ export async function readStaffAccounts(): Promise<StaffAccount[]> {
         const arr = JSON.parse(raw);
         if (Array.isArray(arr)) {
           for (const a of arr) {
-            if (a && typeof a.id === "string" && typeof a.hash === "string" && /^[a-f0-9]{64}$/.test(a.hash)) {
+            if (a && typeof a.id === "string" && typeof a.hash === "string" && STAFF_HASH.test(a.hash)) {
               list.push({ id: a.id, name: String(a.name || "موظف").slice(0, 40), hash: a.hash, perms: cleanPerms(a.perms) });
             }
           }

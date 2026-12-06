@@ -1,25 +1,38 @@
 import { NextResponse } from "next/server";
+import { unstable_cache } from "next/cache";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getPromo } from "@/db/queries";
+
+/** The stored offer + promo, kept in the shared server cache until the dashboard saves (tag "offer"). */
+const readOfferData = unstable_cache(
+  async () => {
+    const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "timed_offer")).limit(1);
+    const promo = await getPromo().catch(() => null);
+    return { raw: rows[0]?.value ?? null, promo };
+  },
+  ["timed-offer-v1"],
+  { tags: ["offer"], revalidate: 86400 },
+);
 
 export const dynamic = "force-dynamic";
 
 /**
  * Public and tiny: the running timed offer (if any) plus the server clock, so every visitor sees the same
  * end time no matter what their own clock says. The CDN keeps one copy for 30 s so a crowd of visitors
- * (each polling every minute) costs the database one read per 30 s, not one per visit. The clients add the
+ * (each polling every minute) costs one function call per 30 s, not one per visit, and the offer itself comes from
+ * the server cache (cleared when the dashboard saves), so the database is not touched at all. The clients add the
  * response's `Age` to `now`, so the countdown stays exact even when the copy is a few seconds old.
  */
 export async function GET() {
   const headers = { "Cache-Control": "public, s-maxage=30" };
   try {
-    const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "timed_offer")).limit(1);
+    const data = await readOfferData();
     const now = Date.now();
     let offer: null | { id: string; title: string; text: string; btnText: string; link: string; endsAt: number; price: number; image: string | null } = null;
     try {
-      const o = rows[0] ? JSON.parse(rows[0].value) : null;
+      const o = data.raw ? JSON.parse(data.raw) : null;
       if (o && Number(o.endsAt) > now) {
         offer = {
           id: String(o.startedAt || o.endsAt),
@@ -33,7 +46,7 @@ export async function GET() {
         };
       }
     } catch {}
-    const promo = await getPromo().catch(() => null);
+    const promo = data.promo;
     const promoActive = Boolean(promo && promo.enabled !== false && (promo.textAr || promo.title));
     return NextResponse.json({ offer, promo: promoActive, now }, { headers });
   } catch {

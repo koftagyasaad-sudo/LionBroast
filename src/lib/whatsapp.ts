@@ -13,6 +13,7 @@ export interface WhatsOrderPayload {
   outOfRange: boolean;
   items: AdminOrderItem[];
   subtotal: number;
+  discount?: number;
   deliveryFee: number;
   total: number;
   notes?: string | null;
@@ -35,7 +36,7 @@ export function buildWhatsAppMessage(p: WhatsOrderPayload): string {
   });
 
   const delivery = p.outOfRange ? "يُحدد بعد المراجعة" : `${p.deliveryFee} ج.م`;
-  const total = p.outOfRange ? `${p.subtotal} ج.م + التوصيل` : `${p.total} ج.م`;
+  const total = p.outOfRange ? `${p.subtotal - (Number(p.discount) || 0)} ج.م + التوصيل` : `${p.total} ج.م`;
 
   return [
     `*طلب جديد - بروست الأسد*`,
@@ -51,6 +52,7 @@ export function buildWhatsAppMessage(p: WhatsOrderPayload): string {
     ...rows,
     line,
     `المجموع: ${p.subtotal} ج.م`,
+    Number(p.discount) > 0 ? `خصم أول طلب: -${p.discount} ج.م` : null,
     `التوصيل: ${delivery}`,
     `*الإجمالي: ${total}*`,
     p.notes ? `${line}` : null,

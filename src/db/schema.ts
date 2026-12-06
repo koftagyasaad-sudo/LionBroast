@@ -70,6 +70,7 @@ export const orders = pgTable("orders", {
   subtotal: real("subtotal").notNull(),
   deliveryFee: real("delivery_fee").notNull(),
   totalAmount: real("total_amount").notNull(),
+  discountAmount: real("discount_amount").notNull().default(0),
   status: text("status").notNull().default("pending"),
   notes: text("notes"),
   orderType: text("order_type").notNull().default("delivery"),

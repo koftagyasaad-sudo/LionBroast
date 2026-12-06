@@ -133,7 +133,7 @@ export default function StaffAccessCard({
             autoComplete="off"
             value={pass}
             onChange={(e) => setPass(e.target.value)}
-            placeholder={editing === "new" ? "كلمة سر الدخول (6 على الأقل)" : "كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)"}
+            placeholder={editing === "new" ? "كلمة سر الدخول (8 حروف/أرقام على الأقل)" : "كلمة سر جديدة (سيبها فاضية لو مش هتغيرها)"}
             className="min-w-0 flex-1 rounded-2xl border border-line bg-bg px-3.5 py-2.5 text-xs font-bold text-ink outline-none focus:border-orange-500"
           />
         </div>
@@ -155,7 +155,7 @@ export default function StaffAccessCard({
           <p className="mt-2 text-[10px] text-ink-2">أي قسم تفتحه، الموظف يقدر يعدّل فيه ويحفظ. حذف الطلبات وحسابات الموظفين ليك إنت بس.</p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={save} disabled={busy || !name.trim() || (editing === "new" && pass.trim().length < 6) || (!!pass.trim() && pass.trim().length < 6)} className="btn btn-primary btn-sm disabled:opacity-50">
+          <button onClick={save} disabled={busy || !name.trim() || (editing === "new" && pass.trim().length < 8) || (!!pass.trim() && pass.trim().length < 8)} className="btn btn-primary btn-sm disabled:opacity-50">
             {busy ? <Loader2 className="size-4 animate-spin" /> : null} حفظ
           </button>
           <button onClick={() => setEditing(null)} className="btn btn-glass btn-sm">إلغاء</button>

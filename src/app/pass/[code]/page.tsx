@@ -32,6 +32,7 @@ export default async function CustomerPassPage({ params }: PassPageProps) {
     totalSpent: number;
     loyaltyPoints: number;
     discountPercent: number;
+    welcomeDiscountUsed?: boolean;
     createdAt: string | Date;
     customerCode?: string;
   };
@@ -121,9 +122,9 @@ export default async function CustomerPassPage({ params }: PassPageProps) {
               </div>
 
               <div className="rounded-2xl bg-white/15 p-3.5 text-center backdrop-blur-sm">
-                <p className="text-xs text-white/80 font-medium">نسبة الخصم</p>
+                <p className="text-xs text-white/80 font-medium">خصم أول طلب</p>
                 <p className="text-xl md:text-2xl font-black text-white mt-1">
-                  {customer.discountPercent ?? 0}%
+                  {customer.welcomeDiscountUsed ? "اتستخدم" : `${customer.discountPercent ?? 0}%`}
                 </p>
               </div>
 
@@ -150,13 +151,13 @@ export default async function CustomerPassPage({ params }: PassPageProps) {
         {/* زر الطلب السريع */}
         <div className="rounded-3xl bg-surface border border-line p-6 text-center space-y-4">
           <p className="text-ink-2 text-sm">
-            استخدم كود العضوية الخاص بك <strong className="text-brand-600 font-mono">{displayCode}</strong> عند إتمام الطلب للحصول على نقاطك وخصوماتك فوراً!
+            استخدم كود العضوية الخاص بك <strong className="text-brand-600 font-mono">{displayCode}</strong> عند إتمام الطلب عشان نقاطك تتجمع على كل طلب يتسلّم.
           </p>
           <Link
             href="/"
             className="inline-block w-full rounded-2xl bg-amber-500 py-4 font-extrabold text-neutral-950 shadow-lg hover:bg-amber-400 transition-all"
           >
-            اطلب الآن واستخدم خصمك 
+            {customer.welcomeDiscountUsed ? "اطلب الآن" : "اطلب الآن واستخدم خصم أول طلب"}
           </Link>
         </div>
       </div>

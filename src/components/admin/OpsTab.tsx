@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import TimedOfferCard from "@/components/admin/TimedOfferCard";
+import BackupCard from "@/components/admin/BackupCard";
 import { OFFICIAL_ZONES, etaLabel } from "@/lib/zones-list";
 import {
   saveZonesAndPromoAction,
@@ -408,6 +409,8 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
           </div>
         </form>
       </div>
+
+      {bundle?.role !== "staff" && <BackupCard onRestored={onReload} />}
     </div>
   );
 }

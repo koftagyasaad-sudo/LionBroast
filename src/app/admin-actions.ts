@@ -1,8 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
-import { eq, desc, inArray, sql } from "drizzle-orm";
+import { eq, desc, inArray, sql, gte, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -13,11 +13,11 @@ import {
   orders,
   orderLines,
 } from "@/db/schema";
-import { requireAdmin, rateLimit, clientIp, getSession, staffPasscodeHash, UnauthorizedError } from "@/lib/auth";
+import { requireAdmin, rateLimit, clientIp, getSession, hashStaffPasscode, verifyStaffPasscode, UnauthorizedError } from "@/lib/auth";
 import { readStaffAccounts, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
 import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
-import { readItemsLight, readSettingsLight, settingImageSql } from "@/db/light";
+import { readItemsLight, readSettingImage, readSettingsLight, settingImageSql } from "@/db/light";
 import { isOwnItemImageRef, settingImageRefs } from "@/lib/image-urls";
 import { parseSizes } from "@/lib/sizes";
 import { OFFICIAL_MENU } from "@/lib/menu-seed";
@@ -43,6 +43,8 @@ function fail(error: unknown, fallback: string): Fail {
 }
 
 function refreshSite() {
+  // the offer popup data (/api/offer) is cached until a save: drop it now so the next visitor gets the new one
+  revalidateTag("offer", { expire: 0 });
   revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath("/menu");
@@ -119,19 +121,111 @@ async function requirePerm(perm: StaffPerm): Promise<void> {
 // ===========================================================================
 // 1. Dashboard bundle
 // ===========================================================================
+/** The dashboard loads this many days of orders; older ones come in pages ("load older"). */
+const RECENT_ORDER_DAYS = 30;
+const OLDER_PAGE = 200;
+/** Loyalty points: the welcome bonus stored on the customer + 1 point for every 10 EGP of delivered orders. */
+const EGP_PER_POINT = 10;
+
+type OrderRow = typeof orders.$inferSelect;
+
+/** Orders (+ their lines) in the shape the dashboard uses. */
+async function shapeOrders(rows: OrderRow[], zoneNames: Map<string, string>) {
+  const ids = rows.map((o) => o.id);
+  const lines = ids.length ? await db.select().from(orderLines).where(inArray(orderLines.orderId, ids)) : [];
+  const linesByOrder = new Map<number, typeof lines>();
+  for (const l of lines) {
+    const arr = linesByOrder.get(l.orderId) || [];
+    arr.push(l);
+    linesByOrder.set(l.orderId, arr);
+  }
+  return rows.map((o) => ({
+    id: String(o.id),
+    orderNumber: o.orderNumber,
+    customerName: o.customerName,
+    primaryPhone: o.customerPhone,
+    customerPhone: o.customerPhone,
+    secondaryPhone: null,
+    address: o.address,
+    mapsLink: null,
+    deliveryZone: (o.zoneId && zoneNames.get(o.zoneId)) || "",
+    items: (linesByOrder.get(o.id) || []).map((l) => ({
+      id: l.id,
+      nameAr: l.nameAr,
+      price: l.price,
+      quantity: l.quantity,
+      qty: l.quantity,
+      unitPrice: l.price,
+    })),
+    subtotal: o.subtotal,
+    deliveryFee: o.deliveryFee,
+    // older orders did not store the discount: it is whatever is missing between the parts and the total
+    discount: o.discountAmount > 0 ? o.discountAmount : Math.max(0, Math.round(o.subtotal + o.deliveryFee - o.totalAmount)),
+    total: o.totalAmount,
+    totalAmount: o.totalAmount,
+    status: String(o.status || "pending").toUpperCase(),
+    notes: o.notes,
+    orderType: o.orderType || "delivery",
+    paymentMethod: o.paymentMethod || "cash",
+    handledBy: o.handledBy || null,
+    createdAt: (o.createdAt ?? new Date()).toISOString(),
+    updatedAt: (o.createdAt ?? new Date()).toISOString(),
+  }));
+}
+
+async function zoneNameMap() {
+  const zs = await db.select({ id: deliveryZones.id, nameAr: deliveryZones.nameAr }).from(deliveryZones);
+  return new Map(zs.map((z) => [z.id, z.nameAr]));
+}
+
 export async function adminGetAllAction() {
   try {
     const { role, staff: staffAcc } = await requireStaffOrAdmin();
     const perms = cleanPerms(staffAcc?.perms);
 
-    const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const since = new Date(Date.now() - RECENT_ORDER_DAYS * 24 * 3600_000);
+
+    const [allCats, allItems, allZones, allSettings, allCustomers, recentOrders, [totals], topRows, perPhone, [older]] = await Promise.all([
       db.select().from(categories).orderBy(categories.sortOrder),
       readItemsLight(),
       db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder),
       readSettingsLight(),
       db.select().from(customers).orderBy(desc(customers.id)),
-      db.select().from(orders).orderBy(desc(orders.id)),
-      db.select().from(orderLines),
+      db.select().from(orders).where(gte(orders.createdAt, since)).orderBy(desc(orders.id)),
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          revenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} <> 'cancelled'), 0)::float`,
+          active: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+          pending: sql<number>`(count(*) filter (where ${orders.status} = 'pending'))::int`,
+          todayRevenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} <> 'cancelled' and ${orders.createdAt} >= ${startOfDay}), 0)::float`,
+          todayOrders: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled' and ${orders.createdAt} >= ${startOfDay}))::int`,
+        })
+        .from(orders),
+      db
+        .select({
+          name: orderLines.nameAr,
+          qty: sql<number>`sum(${orderLines.quantity})::int`,
+          revenue: sql<number>`sum(${orderLines.price} * ${orderLines.quantity})::float`,
+        })
+        .from(orderLines)
+        .innerJoin(orders, eq(orders.id, orderLines.orderId))
+        .where(ne(orders.status, "cancelled"))
+        .groupBy(orderLines.nameAr)
+        .orderBy(sql`2 desc`)
+        .limit(5),
+      // per customer: orders placed (not cancelled) and money from delivered orders, for the CRM and loyalty points
+      db
+        .select({
+          phone: orders.customerPhone,
+          count: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+          spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
+        })
+        .from(orders)
+        .groupBy(orders.customerPhone),
+      db.select({ n: sql<number>`count(*)::int` }).from(orders).where(lt(orders.createdAt, since)),
     ]);
 
     const settingsMap: Record<string, unknown> = {};
@@ -148,68 +242,19 @@ export async function adminGetAllAction() {
       settingsMap[s.key] = val;
     }
 
-    const zoneById = new Map(allZones.map((z) => [z.id, z]));
-    const linesByOrder = new Map<number, typeof allLines>();
-    for (const l of allLines) {
-      const arr = linesByOrder.get(l.orderId) || [];
-      arr.push(l);
-      linesByOrder.set(l.orderId, arr);
-    }
-
-    const ordersOut = allOrders.map((o) => ({
-      id: String(o.id),
-      orderNumber: o.orderNumber,
-      customerName: o.customerName,
-      primaryPhone: o.customerPhone,
-      customerPhone: o.customerPhone,
-      secondaryPhone: null,
-      address: o.address,
-      mapsLink: null,
-      deliveryZone: (o.zoneId && zoneById.get(o.zoneId)?.nameAr) || "",
-      items: (linesByOrder.get(o.id) || []).map((l) => ({
-        id: l.id,
-        nameAr: l.nameAr,
-        price: l.price,
-        quantity: l.quantity,
-        qty: l.quantity,
-        unitPrice: l.price,
-      })),
-      subtotal: o.subtotal,
-      deliveryFee: o.deliveryFee,
-      total: o.totalAmount,
-      totalAmount: o.totalAmount,
-      status: String(o.status || "pending").toUpperCase(),
-      notes: o.notes,
-      orderType: o.orderType || "delivery",
-      paymentMethod: o.paymentMethod || "cash",
-      handledBy: o.handledBy || null,
-      createdAt: (o.createdAt ?? new Date()).toISOString(),
-      updatedAt: (o.createdAt ?? new Date()).toISOString(),
-    }));
-
-    const activeOrders = ordersOut.filter((o) => o.status !== "CANCELLED");
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-    const today = activeOrders.filter((o) => new Date(o.createdAt) >= startOfDay);
-
-    const topMap = new Map<string, { name: string; qty: number; revenue: number }>();
-    for (const o of activeOrders) {
-      for (const l of o.items) {
-        const cur = topMap.get(l.nameAr) || { name: l.nameAr, qty: 0, revenue: 0 };
-        cur.qty += l.quantity;
-        cur.revenue += l.price * l.quantity;
-        topMap.set(l.nameAr, cur);
-      }
-    }
+    const ordersOut = await shapeOrders(recentOrders, new Map(allZones.map((z) => [z.id, z.nameAr])));
 
     const stats = {
-      revenue: activeOrders.reduce((a, o) => a + o.total, 0),
-      ordersCount: ordersOut.length,
+      revenue: totals.revenue,
+      orders: totals.count,
+      totalOrders: totals.count,
+      ordersCount: totals.count,
+      avgOrder: totals.active > 0 ? Math.round(totals.revenue / totals.active) : 0,
       customersCount: allCustomers.length,
-      todayRevenue: today.reduce((a, o) => a + o.total, 0),
-      todayOrders: today.length,
-      pendingCount: ordersOut.filter((o) => o.status === "PENDING").length,
-      topItems: [...topMap.values()].sort((a, b) => b.qty - a.qty).slice(0, 5),
+      todayRevenue: totals.todayRevenue,
+      todayOrders: totals.todayOrders,
+      pendingCount: totals.pending,
+      topItems: topRows.map((r) => ({ name: r.name, qty: r.qty, revenue: r.revenue })),
     };
 
     const itemsOut = allItems.map((i) => ({
@@ -230,29 +275,37 @@ export async function adminGetAllAction() {
       isActive: true,
     }));
 
-    const customersOut = allCustomers.map((c) => ({
-      id: String(c.id),
-      code: c.code,
-      customerCode: c.code,
-      name: c.name || c.fullName || "",
-      primaryPhone: c.primaryPhone || c.phone || "",
-      phone: c.phone || c.primaryPhone || "",
-      secondaryPhone: null,
-      street: c.address || c.primaryAddress || "",
-      building: null,
-      flat: null,
-      landmark: null,
-      zoneId: null,
-      createdAt: (c.createdAt ?? new Date()).toISOString(),
-      updatedAt: (c.updatedAt ?? new Date()).toISOString(),
-      zone: null,
-      ordersCount: c.totalOrders,
-      totalOrders: c.totalOrders,
-      ltv: c.totalSpent,
-      totalSpent: c.totalSpent,
-      loyaltyPoints: c.loyaltyPoints,
-      discountPercent: c.discountPercent,
-    }));
+    const byPhone = new Map(perPhone.map((r) => [r.phone, r]));
+    const customersOut = allCustomers.map((c) => {
+      const phone = c.phone || c.primaryPhone || "";
+      const st = byPhone.get(phone);
+      const ordersCount = st?.count ?? 0;
+      const spent = Math.round(st?.spent ?? 0);
+      return {
+        id: String(c.id),
+        code: c.code,
+        customerCode: c.code,
+        name: c.name || c.fullName || "",
+        primaryPhone: c.primaryPhone || c.phone || "",
+        phone: c.phone || c.primaryPhone || "",
+        secondaryPhone: null,
+        street: c.address || c.primaryAddress || "",
+        building: null,
+        flat: null,
+        landmark: null,
+        zoneId: null,
+        createdAt: (c.createdAt ?? new Date()).toISOString(),
+        updatedAt: (c.updatedAt ?? new Date()).toISOString(),
+        zone: null,
+        ordersCount,
+        totalOrders: ordersCount,
+        ltv: spent,
+        totalSpent: spent,
+        loyaltyPoints: (c.loyaltyPoints || 0) + Math.floor(spent / EGP_PER_POINT),
+        // the welcome discount only applies to the first order
+        discountPercent: ordersCount > 0 ? 0 : c.discountPercent,
+      };
+    });
 
     const bundle = {
       stats,
@@ -265,6 +318,7 @@ export async function adminGetAllAction() {
       frontend: settingsMap,
       customers: customersOut,
       orders: ordersOut,
+      olderOrders: older?.n ?? 0,
     };
 
     if (role === "staff") {
@@ -283,6 +337,7 @@ export async function adminGetAllAction() {
         frontend: has("frontend") || has("ops") ? settingsMap : {},
         customers: has("customers") ? customersOut : [],
         orders: ordersOut.map(({ handledBy: _h, ...rest }) => rest),
+        olderOrders: older?.n ?? 0,
         staffEnabled: true,
       };
       return { success: true as const, ok: true as const, data: staffBundle, ...staffBundle };
@@ -301,6 +356,20 @@ export async function adminGetAllAction() {
       res.error = why ? `${res.error} — ${why.slice(0, 300)}` : `${res.error} — ${error.message.slice(0, 200)}`;
     }
     return res;
+  }
+}
+
+/** "Load older" in the orders tab: the next page of orders older than `beforeId`. */
+export async function adminOlderOrdersAction(beforeId: string | number) {
+  try {
+    const who = await requireStaffOrAdmin();
+    const id = z.coerce.number().int().positive().parse(beforeId);
+    const rows = await db.select().from(orders).where(lt(orders.id, id)).orderBy(desc(orders.id)).limit(OLDER_PAGE);
+    let out = await shapeOrders(rows, await zoneNameMap());
+    if (who.role === "staff") out = out.map((o) => ({ ...o, handledBy: null }));
+    return { success: true as const, ok: true as const, orders: out, more: rows.length === OLDER_PAGE };
+  } catch (error) {
+    return { ...fail(error, "تعذر تحميل الطلبات الأقدم"), orders: [], more: false };
   }
 }
 
@@ -476,7 +545,8 @@ Return ONLY a JSON array, no markdown:
 [{"categoryName":"Arabic category name","nameAr":"Arabic dish name","nameEn":"English name if present","descriptionAr":"ingredients if present","price":120}]`;
 
     let rawText = "";
-    for (const model of ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-2.0-flash-lite"]) {
+    // Gemini 2.0 was shut down in June 2026: the "-latest" aliases follow Google's current models, the fixed names are fallbacks
+    for (const model of ["gemini-flash-latest", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash"]) {
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: "POST",
@@ -866,32 +936,6 @@ export async function adminSetOrderStatusAction(orderId: string | number, status
   }
 }
 
-/** Lightweight poll used by the dashboard to notice new orders (owner or orders-staff). */
-export async function adminLatestOrderAction() {
-  try {
-    await requireStaffOrAdmin();
-    const [latest] = await db
-      .select({
-        id: orders.id,
-        orderNumber: orders.orderNumber,
-        customerName: orders.customerName,
-        totalAmount: orders.totalAmount,
-        orderType: orders.orderType,
-      })
-      .from(orders)
-      .orderBy(desc(orders.id))
-      .limit(1);
-    const pendingRows = await db.select({ id: orders.id }).from(orders).where(eq(orders.status, "pending"));
-    return {
-      success: true as const,
-      latest: latest ?? null,
-      pendingCount: pendingRows.length,
-    };
-  } catch (error) {
-    return fail(error, "تعذر فحص الطلبات الجديدة");
-  }
-}
-
 export async function adminDeleteOrderAction(orderId: string | number) {
   try {
     await requireAdmin();
@@ -960,21 +1004,22 @@ export async function saveStaffAccountAction(input: { id?: string; name: string;
     const list = await readStaffAccounts();
     const admin = (process.env.ADMIN_PASSCODE || "").trim();
     if (pass) {
-      if (pass.length < 6 || pass.length > 64) throw new Error("كلمة السر لازم تكون من 6 حروف/أرقام على الأقل");
+      if (pass.length < 8 || pass.length > 64) throw new Error("كلمة السر لازم تكون 8 حروف/أرقام على الأقل");
       if (pass === admin) throw new Error("لازم تكون مختلفة عن كلمة سر المالك");
-      const h = staffPasscodeHash(pass);
-      if (list.some((a) => a.hash === h && a.id !== input?.id)) throw new Error("كلمة السر دي مستخدمة مع موظف تاني، اختار واحدة مختلفة");
+      for (const a of list) {
+        if (a.id !== input?.id && (await verifyStaffPasscode(pass, a.hash))) throw new Error("كلمة السر دي مستخدمة مع موظف تاني، اختار واحدة مختلفة");
+      }
     }
     if (input?.id) {
       const acc = list.find((a) => a.id === input.id);
       if (!acc) throw new Error("الموظف مش موجود");
       acc.name = name;
       acc.perms = cleanPerms(input?.perms);
-      if (pass) acc.hash = staffPasscodeHash(pass);
+      if (pass) acc.hash = await hashStaffPasscode(pass);
     } else {
       if (!pass) throw new Error("اكتب كلمة سر للموظف");
       if (list.length >= 20) throw new Error("الحد الأقصى 20 موظف");
-      list.push({ id: Math.random().toString(36).slice(2, 10), name, hash: staffPasscodeHash(pass), perms: cleanPerms(input?.perms) });
+      list.push({ id: Math.random().toString(36).slice(2, 10), name, hash: await hashStaffPasscode(pass), perms: cleanPerms(input?.perms) });
     }
     await writeStaffAccounts(list);
     revalidatePath("/admin");
@@ -993,5 +1038,196 @@ export async function deleteStaffAccountAction(id: string) {
     return { success: true as const, ok: true as const };
   } catch (error) {
     return fail(error, "فشل حذف حساب الموظف");
+  }
+}
+
+// ===========================================================================
+// 9. Backup / restore of the menu, zones and site settings (owner only)
+//    Done in parts so no single request or response gets near the 4.5 MB limit:
+//    the text first, then the pictures a few at a time.
+// ===========================================================================
+const BACKUP_FORMAT = "lionbroast-backup-1";
+const IMAGE_BATCH_BYTES = 3_000_000;
+const SETTING_IMG_REF = /^\/api\/img\?t=s&k=([\w\-]+)(?:&p=([\w.%\-]*))?&v=\w+$/;
+
+/** Part 1: everything except the pictures, plus the list of pictures to fetch. */
+export async function adminBackupAction() {
+  try {
+    await requireAdmin();
+    const [cats, items, zones, sets] = await Promise.all([
+      db.select().from(categories).orderBy(categories.sortOrder),
+      readItemsLight(),
+      db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder),
+      readSettingsLight(),
+    ]);
+    const settingsOut: Record<string, string> = {};
+    const settingRefs: string[] = [];
+    for (const s of sets) {
+      if (HIDDEN_SETTING_KEYS.has(s.key)) continue;
+      settingsOut[s.key] = s.value;
+      for (const r of settingImageRefs(s.value)) settingRefs.push(r.ref);
+    }
+    const itemRefs = items.filter((i) => isOwnItemImageRef(i.imageUrl)).map((i) => i.id);
+    return {
+      success: true as const,
+      ok: true as const,
+      backup: { format: BACKUP_FORMAT, createdAt: new Date().toISOString(), categories: cats, items, zones, settings: settingsOut },
+      pending: { items: itemRefs, settings: [...new Set(settingRefs)] },
+    };
+  } catch (error) {
+    return { ...fail(error, "تعذر تجهيز النسخة الاحتياطية"), backup: null, pending: { items: [], settings: [] } };
+  }
+}
+
+/** Part 2 (repeated): pictures for the given refs, up to ~3 MB per call. Returns what it could not fit. */
+export async function adminBackupImagesAction(input: { items?: string[]; settings?: string[] }) {
+  try {
+    await requireAdmin();
+    const itemIds = (input?.items ?? []).map(String).slice(0, 500);
+    const refs = (input?.settings ?? []).map(String).slice(0, 500);
+    const itemImages: Record<string, string> = {};
+    const settingImages: Record<string, string> = {};
+    let used = 0;
+    const left = { items: [] as string[], settings: [] as string[] };
+    for (const id of itemIds) {
+      if (used >= IMAGE_BATCH_BYTES) {
+        left.items.push(id);
+        continue;
+      }
+      const [row] = await db.select({ img: menuItems.imageUrl }).from(menuItems).where(eq(menuItems.id, id)).limit(1);
+      if (row?.img && row.img.startsWith("data:image/")) {
+        itemImages[id] = row.img;
+        used += row.img.length;
+      }
+    }
+    for (const ref of refs) {
+      if (used >= IMAGE_BATCH_BYTES) {
+        left.settings.push(ref);
+        continue;
+      }
+      const m = SETTING_IMG_REF.exec(ref);
+      if (!m) continue;
+      const img = await readSettingImage(m[1], decodeURIComponent(m[2] || ""));
+      if (img) {
+        settingImages[ref] = img;
+        used += img.length;
+      }
+    }
+    return { success: true as const, ok: true as const, itemImages, settingImages, left };
+  } catch (error) {
+    return { ...fail(error, "تعذر تحميل صور النسخة الاحتياطية"), itemImages: {}, settingImages: {}, left: { items: [], settings: [] } };
+  }
+}
+
+const restoreSchema = z.object({
+  format: z.literal(BACKUP_FORMAT),
+  categories: z.array(z.object({ id: z.string().min(1).max(100), nameAr: z.string().max(120), nameEn: z.string().max(120), sortOrder: z.number().int() })).max(200),
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        categoryId: z.string().min(1).max(100),
+        nameAr: z.string().max(160),
+        nameEn: z.string().max(160),
+        descriptionAr: z.string().max(1000).nullable(),
+        descriptionEn: z.string().max(1000).nullable(),
+        price: z.number().min(0).max(100_000),
+        imageUrl: z.string().max(2000).nullable(),
+        badge: z.string().max(60).nullable(),
+        sortOrder: z.number().int(),
+        isAvailable: z.number().int(),
+        sizes: z.string().max(5000).nullable(),
+      }),
+    )
+    .max(1000),
+  zones: z.array(z.object({ id: z.string().min(1).max(100), nameAr: z.string().max(160), nameEn: z.string().max(160), fee: z.number().min(0).max(10_000), estimatedMinutes: z.number().int(), sortOrder: z.number().int() })).max(100),
+  settings: z.record(z.string(), z.string().max(200_000)),
+});
+
+/**
+ * Restore part 1: the menu, zones and settings text. Items/categories/zones that are not in the backup are removed
+ * (zones used by old orders stay). Pictures keep their current version until part 2 writes the backed-up ones.
+ */
+export async function adminRestoreAction(input: unknown) {
+  try {
+    await requireAdmin();
+    const b = restoreSchema.parse(input);
+    if (b.categories.length === 0 || b.items.length === 0) throw new Error("الملف مفيهوش منيو");
+    const catIds = b.categories.map((c) => c.id);
+    for (const c of b.items) if (!catIds.includes(c.categoryId)) throw new Error("الملف فيه صنف من غير قسم");
+
+    for (const c of b.categories) {
+      await db.insert(categories).values(c).onConflictDoUpdate({ target: categories.id, set: { nameAr: c.nameAr, nameEn: c.nameEn, sortOrder: c.sortOrder } });
+    }
+    for (const it of b.items) {
+      // an image that lives in the database comes back in part 2; until then the current one (if any) stays
+      const keepImage = isOwnItemImageRef(it.imageUrl);
+      const values = { ...it, imageUrl: keepImage ? null : it.imageUrl };
+      const { id: _id, imageUrl, ...rest } = values;
+      await db
+        .insert(menuItems)
+        .values(values)
+        .onConflictDoUpdate({ target: menuItems.id, set: keepImage ? rest : { ...rest, imageUrl } });
+    }
+    const itemIds = b.items.map((i) => i.id);
+    await db.delete(menuItems).where(sql`${menuItems.id} not in (${sql.join(itemIds.map((i) => sql`${i}`), sql`, `)})`);
+    await db.delete(categories).where(sql`${categories.id} not in (${sql.join(catIds.map((i) => sql`${i}`), sql`, `)})`).catch(() => undefined);
+
+    for (const zn of b.zones) {
+      await db.insert(deliveryZones).values(zn).onConflictDoUpdate({ target: deliveryZones.id, set: { nameAr: zn.nameAr, nameEn: zn.nameEn, fee: zn.fee, estimatedMinutes: zn.estimatedMinutes, sortOrder: zn.sortOrder } });
+    }
+    const zoneIds = new Set(b.zones.map((z) => z.id));
+    for (const row of await db.select({ id: deliveryZones.id }).from(deliveryZones)) {
+      if (!zoneIds.has(row.id)) await db.delete(deliveryZones).where(eq(deliveryZones.id, row.id)).catch(() => undefined);
+    }
+
+    // settings go through the normal save path: image URLs are swapped for the stored images inside the database
+    // (JSON values go in as objects, like the dashboard sends them, so long ones are not cut)
+    const plain: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(b.settings)) {
+      let val: unknown = v;
+      if (v.startsWith("{") || v.startsWith("[")) {
+        try {
+          val = JSON.parse(v);
+        } catch {
+          /* keep as text */
+        }
+      }
+      plain[k] = val;
+    }
+    await writeSettings(plain);
+
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل استرجاع النسخة الاحتياطية");
+  }
+}
+
+/** Restore part 2 (repeated): the pictures from the backup file, a few at a time. */
+export async function adminRestoreImagesAction(input: { itemImages?: Record<string, string>; settingImages?: Record<string, string> }) {
+  try {
+    await requireAdmin();
+    const okImg = (v: unknown): v is string => typeof v === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(v) && v.length <= 3_500_000;
+    for (const [id, img] of Object.entries(input?.itemImages ?? {})) {
+      if (!okImg(img)) continue;
+      await db.update(menuItems).set({ imageUrl: img }).where(eq(menuItems.id, String(id)));
+    }
+    for (const [ref, img] of Object.entries(input?.settingImages ?? {})) {
+      const m = SETTING_IMG_REF.exec(ref);
+      if (!m || !okImg(img) || HIDDEN_SETTING_KEYS.has(m[1])) continue;
+      const path = decodeURIComponent(m[2] || "");
+      if (!path) {
+        await setSetting(m[1], img);
+      } else {
+        await db.execute(
+          sql`update settings set value = jsonb_set(value::jsonb, string_to_array(${path}, '.'), to_jsonb(${img}::text), true)::text where key = ${m[1]} and left(value, 1) in ('{', '[')`,
+        );
+      }
+    }
+    refreshSite();
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "فشل استرجاع صور النسخة الاحتياطية");
   }
 }

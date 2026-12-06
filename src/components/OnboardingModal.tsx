@@ -28,6 +28,8 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
 
   const [step, setStep] = useState<Step>("form");
   const [busy, setBusy] = useState(false);
+  // hidden from people; bots that fill every field get rejected by the server
+  const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [doneCode, setDoneCode] = useState("");
   const [form, setForm] = useState({
@@ -91,6 +93,7 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
       const res = await saveCustomerAction({
         name: form.name.trim(),
         primaryPhone: normalizeEgyptPhone(form.primaryPhone),
+        website,
       });
       if (!res.ok || !res.code) throw new Error("save failed");
       const memberCode: string = res.code;
@@ -181,6 +184,7 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
                       <User className="size-3.5 text-brand-500" /> {t.onboarding.name}
                     </label>
                     <input className={field} value={form.name} onChange={set("name")} placeholder={t.onboarding.namePh} />
+                    <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
                     {errors.name && <p className={errCls}>{errors.name}</p>}
                   </div>
 

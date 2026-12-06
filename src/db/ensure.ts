@@ -62,6 +62,8 @@ const ALTERS: string[] = [
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_type text NOT NULL DEFAULT 'delivery'`,
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method text NOT NULL DEFAULT 'cash'`,
   `ALTER TABLE orders ADD COLUMN IF NOT EXISTS handled_by text`,
+  `ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount real NOT NULL DEFAULT 0`,
+  `CREATE INDEX IF NOT EXISTS orders_customer_phone_idx ON orders (customer_phone)`,
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS order_id integer`,
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS item_id text`,
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS name_ar text NOT NULL DEFAULT ''`,
@@ -69,9 +71,20 @@ const ALTERS: string[] = [
   `ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS quantity integer NOT NULL DEFAULT 1`,
 ];
 
+/** Bump whenever CREATE/ALTERS change: a database already at this version skips all of the statements above. */
+export const SCHEMA_VERSION = "2026-12-06.2";
+const VERSION_KEY = "__schema_version";
+
 export async function runEnsure(connect: () => Promise<PoolClient>): Promise<void> {
   const client = await connect();
   try {
+    // one tiny read instead of ~65 schema statements (and their table locks) on every server start
+    try {
+      const r = await client.query("SELECT value FROM settings WHERE key = $1", [VERSION_KEY]);
+      if (r.rows[0]?.value === SCHEMA_VERSION) return;
+    } catch {
+      /* no settings table yet → full run below */
+    }
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(7771001)");
 
@@ -90,6 +103,10 @@ export async function runEnsure(connect: () => Promise<PoolClient>): Promise<voi
 
     for (const sql of CREATE) await client.query(sql);
     for (const sql of ALTERS) await client.query(sql);
+    await client.query(
+      "INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+      [VERSION_KEY, SCHEMA_VERSION],
+    );
     await client.query("COMMIT");
   } catch (e) {
     await client.query("ROLLBACK").catch(() => undefined);

@@ -29,6 +29,8 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
+  // hidden from people; bots that fill every field get rejected by the server
+  const [website, setWebsite] = useState("");
   const [customerCode, setCustomerCode] = useState("");
   const [points, setPoints] = useState(50);
   const [copied, setCopied] = useState(false);
@@ -63,7 +65,7 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
     setFormError(null);
     try {
       // The server creates (or finds) the member and issues the code and welcome benefits.
-      const res = await saveCustomerAction({ name: name.trim(), phone: phone.trim() });
+      const res = await saveCustomerAction({ name: name.trim(), phone: phone.trim(), website });
       if (!res.ok || !res.code) {
         setFormError(res.error || "تعذر إنشاء البطاقة. حاول مرة أخرى.");
         return;
@@ -151,11 +153,12 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
                   سجّل واستلم كارت الـ QR فوراً!
                 </h3>
                 <p className="text-xs text-ink-2 mt-1 max-w-xs mx-auto leading-relaxed">
-                  احصل على 50 نقطة ترحيبية وخصومات حصرية على جميع وجباتك في دسوق.
+                  احصل على 50 نقطة ترحيبية وخصم 10% على أول طلب ليك.
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3.5 text-right">
+                <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
                 <div>
                   <label className="block text-[11px] font-bold text-ink-2 mb-1 mr-1">
                     الاسم بالكامل:
@@ -273,7 +276,7 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
                     <Flame className="size-3 text-red-500" />
                     <span>خصم الولاء</span>
                   </div>
-                  <span className="text-sm font-black text-emerald-400">10% خصم فوري</span>
+                  <span className="text-sm font-black text-emerald-400">10% على أول طلب</span>
                 </div>
               </div>
 
