@@ -43,6 +43,21 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
     return () => clearInterval(timer);
   }, [currentSlides.length]);
 
+  // Load the NEXT slide's picture while the current one is on screen, so the switch never waits for a download
+  // (it is the picture that would be shown 6.5 s later anyway: same bytes, just earlier).
+  useEffect(() => {
+    if (typeof window === "undefined" || currentSlides.length < 2) return;
+    const nx = currentSlides[(current + 1) % currentSlides.length];
+    if (!nx) return;
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+    const src = (nx.poster && isMobile && nx.mobileImage) || nx.image;
+    if (!src) return;
+    const img = new window.Image();
+    img.decoding = "async";
+    img.src = src;
+    void img.decode?.().catch(() => {});
+  }, [current, currentSlides]);
+
   const slide = currentSlides[current] || currentSlides[0];
   const next = () => setCurrent((p) => (p + 1) % currentSlides.length);
   const prev = () => setCurrent((p) => (p - 1 + currentSlides.length) % currentSlides.length);
@@ -61,7 +76,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
           <div className={`relative size-full overflow-hidden md:rounded-[3.6rem] ${slide.poster && slide.mobileImage ? "max-md:!h-auto max-md:aspect-[1080/1285]" : ""}`}>
             {/* picture layer */}
             <div className="absolute inset-0 overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600">
-              <AnimatePresence mode="wait">
+              <AnimatePresence initial={false}>
                 {slide.cutout && !slide.poster ? (
                   <motion.div key={`c${current}`} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
                     <span className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none whitespace-nowrap text-center text-[7rem] font-black leading-none tracking-tighter text-white/10 md:text-[13rem]">
