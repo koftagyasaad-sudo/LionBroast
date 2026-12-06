@@ -62,7 +62,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
             {/* picture layer */}
             <div className="absolute inset-0 overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600">
               <AnimatePresence mode="wait">
-                {slide.cutout ? (
+                {slide.cutout && !slide.poster ? (
                   <motion.div key={`c${current}`} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
                     <span className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none whitespace-nowrap text-center text-[7rem] font-black leading-none tracking-tighter text-white/10 md:text-[13rem]">
                       BROAST
