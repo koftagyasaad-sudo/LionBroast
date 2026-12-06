@@ -114,6 +114,7 @@ export default function TimedOffer() {
 
   if (skip || !offer) return null;
 
+  const hasImg = Boolean(offer.image);
   const total = Math.max(0, Math.floor(left / 1000));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
@@ -136,37 +137,39 @@ export default function TimedOffer() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 260, damping: 24 }}
-            className="relative w-full max-w-sm overflow-hidden rounded-[2rem] border-[3px] border-brand-500 bg-white p-6 text-center shadow-[0_30px_80px_-20px_rgba(255,106,0,0.6)] dark:bg-surface"
+            className="relative w-full max-w-sm overflow-hidden rounded-[2rem] border-[3px] border-brand-500 bg-white text-center shadow-[0_30px_80px_-20px_rgba(255,106,0,0.6)] dark:bg-surface"
           >
             <button onClick={close} aria-label="إغلاق" className="absolute end-3 top-3 z-10 grid size-8 place-items-center rounded-full bg-white/85 text-ink-2 shadow transition hover:text-ink">
               <X className="size-4" />
             </button>
             {offer.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={offer.image} alt={offer.title} className="-mx-6 -mt-6 mb-4 h-44 w-[calc(100%+3rem)] max-w-none object-cover" />
+              <img src={offer.image} alt={offer.title} className="block aspect-[4/5] w-full object-cover" />
             )}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-500 px-3 py-1 text-[11px] font-extrabold text-white">
+            {/* with a picture: the picture fills the card and the text sits in a compact strip at the bottom (90% opaque white = 10% see-through) */}
+            <div className={hasImg ? "absolute inset-x-0 bottom-0 bg-white/90 px-3 pb-2.5 pt-2 backdrop-blur-[2px] dark:bg-surface/90" : "p-6"}>
+            <span className={`inline-flex items-center gap-1.5 rounded-full bg-brand-500 font-extrabold text-white ${hasImg ? "px-2 py-0.5 text-[9px]" : "px-3 py-1 text-[11px]"}`}>
               <Clock className="size-3.5" />
               عرض لفترة محدودة
             </span>
-            <h3 className="heading mt-4 text-2xl text-ink">{offer.title}</h3>
-            {offer.text && <p className="mt-2 text-sm font-semibold leading-relaxed text-ink-2">{offer.text}</p>}
+            <h3 className={`heading text-ink ${hasImg ? "mt-1 text-base leading-tight" : "mt-4 text-2xl"}`}>{offer.title}</h3>
+            {offer.text && <p className={`font-semibold leading-snug text-ink-2 ${hasImg ? "line-clamp-1 text-[11px]" : "mt-2 text-sm leading-relaxed"}`}>{offer.text}</p>}
 
             {offer.price > 0 && (
-              <p className="mt-3 text-3xl font-extrabold text-brand-600">
+              <p className={`font-extrabold text-brand-600 ${hasImg ? "text-base" : "mt-3 text-3xl"}`}>
                 {offer.price} <span className="text-base">ج</span>
               </p>
             )}
 
-            <div className="mt-5 flex items-center justify-center gap-2" dir="ltr" aria-live="off">
+            <div className={`flex items-center justify-center gap-2 ${hasImg ? "mt-1.5" : "mt-5"}`} dir="ltr" aria-live="off">
               {[
                 [pad(h), "ساعة"],
                 [pad(m), "دقيقة"],
                 [pad(s), "ثانية"],
               ].map(([v, l], i) => (
-                <div key={i} className="w-[4.2rem] rounded-2xl bg-gradient-to-b from-brand-400 to-brand-600 py-2 text-white shadow-lg">
-                  <div className="text-2xl font-extrabold tabular-nums leading-none">{v}</div>
-                  <div className="mt-1 text-[10px] font-bold opacity-90">{l}</div>
+                <div key={i} className={`rounded-2xl bg-gradient-to-b from-brand-400 to-brand-600 text-white shadow-lg ${hasImg ? "w-12 rounded-lg py-0.5" : "w-[4.2rem] py-2"}`}>
+                  <div className={`font-extrabold tabular-nums leading-none ${hasImg ? "text-base" : "text-2xl"}`}>{v}</div>
+                  <div className={`font-bold opacity-90 ${hasImg ? "text-[8px]" : "mt-1 text-[10px]"}`}>{l}</div>
                 </div>
               ))}
             </div>
@@ -194,11 +197,12 @@ export default function TimedOffer() {
                   router.push(offer.link || "/menu");
                 }
               }}
-              className="btn btn-primary btn-lg mt-6 w-full"
+              className={`btn btn-primary w-full ${hasImg ? "mt-2 !min-h-0 !py-2 !text-sm" : "btn-lg mt-6"}`}
             >
               {offer.price > 0 && <ShoppingBasket className="size-5" strokeWidth={2} />}
               {offer.price > 0 ? `${offer.btnText} — ${offer.price} ج` : offer.btnText}
             </button>
+            </div>
           </motion.div>
         </div>
       )}
