@@ -1,7 +1,8 @@
-import { sql } from "drizzle-orm";
+import { notInArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { menuItems, settings } from "@/db/schema";
 import { itemImageFromMeta, lightSettingValue } from "@/lib/image-urls";
+import { HIDDEN_SETTING_KEYS } from "@/lib/staff";
 
 /**
  * Reads that never pull image bytes out of the database.
@@ -48,7 +49,10 @@ export async function readItemsLight() {
   return finishItemRows(rows);
 }
 
-/** All settings; embedded images are cut out in SQL and replaced by short /api/img URLs. */
+/**
+ * All public settings; embedded images are cut out in SQL and replaced by short /api/img URLs.
+ * Private keys (staff passcode hashes) are never read here: these rows end up in public pages.
+ */
 export async function readSettingsLight(): Promise<{ key: string; value: string }[]> {
   const rows = await db
     .select({
@@ -56,6 +60,7 @@ export async function readSettingsLight(): Promise<{ key: string; value: string 
       value: sql<string>`regexp_replace(${settings.value}, ${'data:image/[^"]*'}, '__IMG__', 'g')`.as("light_value"),
       ver: sql<string | null>`case when position('data:image/' in ${settings.value}) > 0 then substr(md5(${settings.value}), 1, 10) else null end`.as("img_ver"),
     })
-    .from(settings);
+    .from(settings)
+    .where(notInArray(settings.key, [...HIDDEN_SETTING_KEYS]));
   return rows.map((r) => ({ key: r.key, value: lightSettingValue(r.key, r.value, r.ver) }));
 }
