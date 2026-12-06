@@ -11,7 +11,7 @@ import {
 } from "@/db/schema";
 import { eq, asc, desc, inArray } from "drizzle-orm";
 import { randomInt, randomUUID } from "node:crypto";
-import { externalizeSettingValue } from "@/lib/image-urls";
+import { readItemsLight, readSettingsLight } from "@/db/light";
 
 // =========================================================================
 // 1. استعلامات صفحة المنيو وقوائم الطعام (حل خطأ getMenuData نهائياً)
@@ -23,7 +23,7 @@ function withSizes<T extends { sizes?: unknown }>(row: T) {
 export async function getCategoriesWithItems() {
   try {
     const cats = await db.select().from(categories).orderBy(asc(categories.sortOrder));
-    const items = await db.select().from(menuItems).orderBy(asc(menuItems.sortOrder));
+    const items = await readItemsLight();
 
     return cats.map((cat) => ({
       ...cat,
@@ -37,7 +37,7 @@ export async function getCategoriesWithItems() {
 
 export async function getMenuItems() {
   try {
-    return (await db.select().from(menuItems).orderBy(asc(menuItems.sortOrder))).map(withSizes);
+    return (await readItemsLight()).map(withSizes);
   } catch (err) {
     console.error("getMenuItems error:", err);
     return [];
@@ -302,13 +302,12 @@ export function newId(): string {
 // =========================================================================
 export async function getFrontendSettings() {
   try {
-    const rows = await db.select().from(settings);
+    // الصور بتتشال جوه الداتابيز نفسها وبتتحول لروابط قصيرة، فمفيش ميجابايتات بتتنقل مع كل صفحة
+    const rows = await readSettingsLight();
     const map: Record<string, any> = {};
 
     for (let i = 0; i < rows.length; i++) {
-      const { key } = rows[i];
-      // الصور المخزنة كـ base64 بتتحول لروابط قصيرة (الصفحات العامة بس) عشان الصفحة متتقلش
-      const value = externalizeSettingValue(key, rows[i].value);
+      const { key, value } = rows[i];
       try {
         if (value && (value.startsWith("{") || value.startsWith("["))) {
           map[key] = JSON.parse(value);
@@ -389,7 +388,11 @@ export async function getFrontendSettings() {
 // =========================================================================
 export async function getPromo() {
   try {
-    const rows = await db.select().from(settings);
+    // only the few promo keys (this runs on every /api/offer call) — never the whole settings table
+    const rows = await db
+      .select()
+      .from(settings)
+      .where(inArray(settings.key, ["promo", "promo_enabled", "bulletin_enabled", "promo_text_ar", "bulletin_text_ar", "promo_code"]));
     const map: Record<string, string> = {};
     for (let i = 0; i < rows.length; i++) {
       map[rows[i].key] = rows[i].value;

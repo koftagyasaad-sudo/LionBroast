@@ -7,11 +7,13 @@ import { getPromo } from "@/db/queries";
 export const dynamic = "force-dynamic";
 
 /**
- * Public, tiny and never cached: the running timed offer (if any) plus the server clock,
- * so every visitor sees the same end time no matter what their own clock says.
+ * Public and tiny: the running timed offer (if any) plus the server clock, so every visitor sees the same
+ * end time no matter what their own clock says. The CDN keeps one copy for 30 s so a crowd of visitors
+ * (each polling every minute) costs the database one read per 30 s, not one per visit. The clients add the
+ * response's `Age` to `now`, so the countdown stays exact even when the copy is a few seconds old.
  */
 export async function GET() {
-  const headers = { "Cache-Control": "no-store" };
+  const headers = { "Cache-Control": "public, s-maxage=30" };
   try {
     const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "timed_offer")).limit(1);
     const now = Date.now();
@@ -35,6 +37,6 @@ export async function GET() {
     const promoActive = Boolean(promo && promo.enabled !== false && (promo.textAr || promo.title));
     return NextResponse.json({ offer, promo: promoActive, now }, { headers });
   } catch {
-    return NextResponse.json({ offer: null, promo: false, now: Date.now() }, { headers });
+    return NextResponse.json({ offer: null, promo: false, now: Date.now() }, { headers: { "Cache-Control": "no-store" } });
   }
 }

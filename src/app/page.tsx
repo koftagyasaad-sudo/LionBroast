@@ -18,7 +18,7 @@ import ClientBoot from "@/components/ClientBoot";
 import { Sparkles, Megaphone, ArrowLeft } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
-import { externalizeSettingValue } from "@/lib/image-urls";
+import { readItemsLight, readSettingsLight } from "@/db/light";
 
 // Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
 export const revalidate = 300;
@@ -27,14 +27,14 @@ export const revalidate = 300;
 export default async function HomePage() {
   const [rawCats, rawItems, rawZones, rawSettings] = await Promise.all([
     db.select().from(categories).orderBy(categories.sortOrder).catch(() => []),
-    db.select().from(menuItems).orderBy(menuItems.sortOrder).catch(() => []),
+    readItemsLight().catch(() => []),
     db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder).catch(() => []),
-    db.select().from(settings).catch(() => []),
+    readSettingsLight().catch(() => []),
   ]);
 
   const settingsMap: Record<string, any> = {};
   rawSettings.forEach((s: any) => {
-    settingsMap[s.key] = externalizeSettingValue(s.key, s.value);
+    settingsMap[s.key] = s.value;
   });
   // الشرائح بتتخزن كنص JSON؛ نحوّلها لمصفوفة عشان الهيرو يعرضها زي الداش بورد بالظبط
   settingsMap.heroSlides = resolveHeroSlides(settingsMap.heroSlides ?? settingsMap.hero_slides ?? null);

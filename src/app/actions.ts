@@ -172,7 +172,7 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       }
     }
 
-    const dbItems = ids.length > 0 ? await db.select().from(menuItems).where(inArray(menuItems.id, ids)) : [];
+    const dbItems = ids.length > 0 ? await db.select({ id: menuItems.id, nameAr: menuItems.nameAr, price: menuItems.price, sizes: menuItems.sizes, isAvailable: menuItems.isAvailable }).from(menuItems).where(inArray(menuItems.id, ids)) : [];
     if (dbItems.length !== ids.length) {
       return { ok: false, success: false, error: "بعض الأصناف لم تعد متاحة. حدّث السلة وحاول مرة أخرى." };
     }

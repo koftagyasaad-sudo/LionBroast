@@ -45,7 +45,8 @@ export default function TimedOffer() {
     try {
       const res = await fetch("/api/offer", { cache: "no-store" });
       const j = await res.json();
-      offset.current = Number(j.now) - Date.now();
+      // the CDN may hand out a copy that is a few seconds old: add its age so the countdown stays exact
+      offset.current = Number(j.now) + (Number(res.headers.get("age")) || 0) * 1000 - Date.now();
       const o: Offer | null = j.offer ?? null;
       offerRef.current = o;
       setOffer(o);

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 import type { StaffAccount } from "@/lib/auth";
@@ -13,7 +13,7 @@ export const HIDDEN_SETTING_KEYS = new Set([KEY, LEGACY]);
 /** All orders-staff accounts (the old single staff passcode shows up as one account). */
 export async function readStaffAccounts(): Promise<StaffAccount[]> {
   try {
-    const rows = await db.select().from(settings);
+    const rows = await db.select().from(settings).where(inArray(settings.key, [KEY, LEGACY]));
     const list: StaffAccount[] = [];
     const raw = rows.find((r) => r.key === KEY)?.value;
     if (raw) {

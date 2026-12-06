@@ -73,7 +73,7 @@ export default function TimedOfferCard({ raw, image, onSaved }: { raw: unknown; 
   const [mode, setMode] = useState<"duration" | "until">("duration");
   const [until, setUntil] = useState<string>(() => toLocalInput(Date.now() + 2 * 3600_000));
   const [price, setPrice] = useState<string>(init.price ? String(init.price) : "");
-  const hadImage = typeof image === "string" && image.startsWith("data:image");
+  const hadImage = typeof image === "string" && (image.startsWith("data:image") || image.startsWith("/api/img"));
   const [img, setImg] = useState<string | null | undefined>(undefined); // undefined = keep what is saved, null = remove
   const shownImg = img === undefined ? (hadImage ? (image as string) : null) : img;
   const [endsAt, setEndsAt] = useState<number>(init.endsAt || 0);

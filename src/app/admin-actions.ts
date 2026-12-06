@@ -17,6 +17,8 @@ import { requireAdmin, rateLimit, clientIp, getSession, staffPasscodeHash, Unaut
 import { readStaffAccounts, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
 import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
+import { readItemsLight, readSettingsLight } from "@/db/light";
+import { isOwnItemImageRef, restoreSettingImages } from "@/lib/image-urls";
 import { parseSizes } from "@/lib/sizes";
 import { OFFICIAL_MENU } from "@/lib/menu-seed";
 
@@ -124,9 +126,9 @@ export async function adminGetAllAction() {
 
     const [allCats, allItems, allZones, allSettings, allCustomers, allOrders, allLines] = await Promise.all([
       db.select().from(categories).orderBy(categories.sortOrder),
-      db.select().from(menuItems).orderBy(menuItems.sortOrder),
+      readItemsLight(),
       db.select().from(deliveryZones).orderBy(deliveryZones.sortOrder),
-      db.select().from(settings),
+      readSettingsLight(),
       db.select().from(customers).orderBy(desc(customers.id)),
       db.select().from(orders).orderBy(desc(orders.id)),
       db.select().from(orderLines),
@@ -383,7 +385,9 @@ export async function upsertMenuItemAction(input: Record<string, unknown>) {
       descriptionAr: input?.descriptionAr ?? input?.description,
     });
 
-    const imageUrl = data.image ? safeUrl(data.image) || null : null;
+    // The dashboard works with short image URLs now; getting one back means "image not changed".
+    const keepImage = isOwnItemImageRef(data.image);
+    const imageUrl = data.image && !keepImage ? safeUrl(data.image) || null : null;
     const categoryId = await resolveCategoryId(data.categoryId);
     const sizes = parseSizes(data.sizes);
     const values = {
@@ -393,7 +397,7 @@ export async function upsertMenuItemAction(input: Record<string, unknown>) {
       descriptionAr: data.descriptionAr || null,
       sizes: sizes.length ? JSON.stringify(sizes) : null,
       price: sizes.length ? Math.min(...sizes.map((x) => x.price)) : Math.round(data.price * 100) / 100,
-      imageUrl,
+      ...(keepImage && data.id ? {} : { imageUrl }),
       badge: data.badge || null,
       ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
       isAvailable: toInt01(data.isAvailable, 1),
@@ -802,7 +806,12 @@ async function writeSettings(data: Record<string, unknown>) {
   if (entries.length > 120) throw new Error("عدد الإعدادات كبير جداً");
   for (const [key, value] of entries) {
     if (!SETTING_KEY.test(key) || HIDDEN_SETTING_KEYS.has(key)) continue;
-    const str = cleanSettingValue(key, value);
+    let str = cleanSettingValue(key, value);
+    // short image URLs coming back from the dashboard → original images (never store a URL over an image)
+    str = await restoreSettingImages(str, async (k) => {
+      const r = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, k)).limit(1);
+      return r[0]?.value ?? null;
+    });
     if (str.length > 3_500_000) throw new Error("حجم البيانات كبير جداً");
     await setSetting(key, str);
   }
