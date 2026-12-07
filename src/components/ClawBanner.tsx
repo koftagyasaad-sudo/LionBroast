@@ -6,25 +6,36 @@ import { stripEmoji } from "@/lib/text";
 
 /** One tapered, slightly curved gash. Starts wide outside the edge and narrows to a point inside. */
 function gash(x1: number, y1: number, x2: number, y2: number, bend: number, w: number) {
-  const cx = (x1 + x2) / 2;
-  const cy = (y1 + y2) / 2 + bend;
-  return `M${x1} ${y1 - w / 2} Q${cx} ${cy - w * 0.32} ${x2} ${y2} Q${cx} ${cy + w * 0.32} ${x1} ${y1 + w / 2} Z`;
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  const mx = (x1 + x2) / 2 + nx * bend;
+  const my = (y1 + y2) / 2 + ny * bend;
+  const a = [x1 + (nx * w) / 2, y1 + (ny * w) / 2];
+  const b = [x1 - (nx * w) / 2, y1 - (ny * w) / 2];
+  const c1 = [mx + nx * w * 0.3, my + ny * w * 0.3];
+  const c2 = [mx - nx * w * 0.3, my - ny * w * 0.3];
+  return `M${a[0]} ${a[1]} Q${c1[0]} ${c1[1]} ${x2} ${y2} Q${c2[0]} ${c2[1]} ${b[0]} ${b[1]} Z`;
 }
 
-// viewBox 1000 x 400, stretched over the banner
-const LEFT = [
-  gash(-20, 62, 175, 118, -10, 30),
-  gash(-20, 148, 190, 196, -8, 36),
-  gash(-20, 234, 182, 270, -6, 32),
-  gash(-20, 312, 150, 336, -4, 22),
+// viewBox 1000 x 400, stretched over the banner: claws rip in from the top edge and from the bottom edge
+const TOP = [
+  gash(70, -20, 110, 52, 4, 30),
+  gash(260, -20, 320, 62, -4, 36),
+  gash(470, -20, 520, 48, 4, 28),
+  gash(690, -20, 760, 66, -4, 36),
+  gash(880, -20, 920, 50, 4, 28),
 ];
-const RIGHT = [
-  gash(1020, 84, 830, 40, 8, 26),
-  gash(1020, 168, 812, 120, 8, 34),
-  gash(1020, 252, 820, 210, 6, 32),
-  gash(1020, 330, 852, 300, 4, 22),
+const BOTTOM = [
+  gash(120, 420, 170, 350, -4, 30),
+  gash(330, 420, 390, 338, 4, 36),
+  gash(540, 420, 590, 352, -4, 28),
+  gash(740, 420, 810, 336, 4, 36),
+  gash(930, 420, 960, 352, -4, 26),
 ];
-const ALL = [...LEFT, ...RIGHT];
+const ALL = [...TOP, ...BOTTOM];
 
 const ROUGH = `<filter id='r' x='-10%' y='-10%' width='120%' height='120%'><feTurbulence type='fractalNoise' baseFrequency='0.09' numOctaves='2' seed='4' result='n'/><feDisplacementMap in='SourceGraphic' in2='n' scale='9' xChannelSelector='R' yChannelSelector='G'/></filter>`;
 
@@ -44,16 +55,15 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
   const link = String(settings.promoBtnLink || settings.promo_btn_link || "/menu");
 
   return (
-    <section className="px-3 py-8 md:px-6" dir="rtl">
+    <section className="py-8 md:px-6" dir="rtl">
       <Reveal>
-        <div className="mx-auto max-w-6xl drop-shadow-[0_24px_30px_rgba(120,50,0,0.18)] dark:drop-shadow-[0_30px_36px_rgba(170,60,0,0.45)]">
+        <div className="mx-auto max-w-6xl drop-shadow-[0_26px_34px_rgba(170,60,0,0.4)]">
           <div
-            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#fffaf3] via-[#ffeedb] to-[#ffdfc0] text-[#2a1203] dark:from-[#3a1304] dark:via-[#2a0d03] dark:to-[#150702] dark:text-white"
+            className="relative overflow-hidden bg-gradient-to-b from-[#FFA63F] via-[#FF6A00] to-[#B83A00] text-white md:rounded-[2rem]"
             style={{ WebkitMaskImage: MASK_URL, maskImage: MASK_URL, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}
           >
-            {/* fire glow from the bottom + warm light from the top corner */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_at_50%_110%,rgba(255,150,60,0.35),rgba(255,106,0,0)_70%)] dark:bg-[radial-gradient(ellipse_at_50%_110%,rgba(255,106,0,0.55),rgba(255,106,0,0)_70%)]" />
-            <div className="pointer-events-none absolute -top-24 start-1/4 size-80 rounded-full bg-amber-400/15 blur-3xl" />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1/2 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(255,236,190,0.55),rgba(255,236,190,0)_65%)]" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-[radial-gradient(ellipse_at_50%_120%,rgba(90,20,0,0.5),rgba(90,20,0,0)_70%)]" />
 
             {/* glowing, torn rims around each claw mark */}
             <svg aria-hidden viewBox="0 0 1000 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full">
@@ -66,67 +76,50 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
                   <feGaussianBlur stdDeviation="7" />
                 </filter>
               </defs>
-              <g className="dark:hidden">
-                <g filter="url(#claw-blur)" fill="none" stroke="rgba(60,20,4,0.35)" strokeWidth="22">
-                  {ALL.map((d) => (
-                    <path key={`ls${d}`} d={d} />
-                  ))}
-                </g>
-                <g filter="url(#claw-r)" fill="none">
-                  {ALL.map((d) => (
-                    <path key={`lk${d}`} d={d} stroke="rgba(48,16,2,0.95)" strokeWidth="5" />
-                  ))}
-                  {ALL.map((d) => (
-                    <path key={`lh${d}`} d={d} stroke="rgba(120,50,10,0.6)" strokeWidth="1.5" transform="translate(0 -4)" />
-                  ))}
-                </g>
+              <g filter="url(#claw-blur)" fill="none" stroke="rgba(70,20,0,0.5)" strokeWidth="20">
+                {ALL.map((d) => (
+                  <path key={`s${d}`} d={d} />
+                ))}
               </g>
-              <g className="hidden dark:block">
-              <g filter="url(#claw-blur)" fill="none" stroke="rgba(255,106,0,0.75)" strokeWidth="24">
-                  {ALL.map((d) => (
-                    <path key={`s${d}`} d={d} />
-                  ))}
-                </g>
-                <g filter="url(#claw-r)" fill="none">
-                  {ALL.map((d) => (
-                    <path key={`k${d}`} d={d} stroke="rgba(255,150,40,0.95)" strokeWidth="5" />
-                  ))}
-                  {ALL.map((d) => (
-                    <path key={`h${d}`} d={d} stroke="rgba(255,226,170,0.85)" strokeWidth="1.5" transform="translate(0 -4)" />
-                  ))}
-                </g>
+              <g filter="url(#claw-r)" fill="none">
+                {ALL.map((d) => (
+                  <path key={`k${d}`} d={d} stroke="rgba(110,35,0,0.95)" strokeWidth="5" />
+                ))}
+                {ALL.map((d) => (
+                  <path key={`h${d}`} d={d} stroke="rgba(255,214,150,0.9)" strokeWidth="1.8" transform="translate(0 -3)" />
+                ))}
               </g>
             </svg>
 
-            <div className="relative z-10 mx-auto max-w-2xl space-y-4 px-[17%] py-10 text-center md:px-6 md:py-14">
-              <div className="mx-auto grid size-14 place-items-center rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 text-[#4a1604] shadow-[0_0_34px_rgba(251,191,36,0.55)] ring-2 ring-amber-100/60 md:size-16">
+            <div className="relative z-10 mx-auto max-w-2xl space-y-4 px-6 py-24 text-center md:py-24">
+              <div className="mx-auto grid size-14 place-items-center rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 text-[#4a1604] shadow-[0_8px_24px_rgba(90,20,0,0.45)] ring-2 ring-amber-100/70 md:size-16">
                 <Crown className="size-7 md:size-8" strokeWidth={2} />
               </div>
-              <span className="inline-flex items-center rounded-full border border-[#4a1604]/40 bg-[#4a1604]/5 px-4 py-1.5 text-[11px] font-extrabold tracking-wide text-[#4a1604] dark:border-amber-300/50 dark:bg-amber-300/10 dark:text-amber-200 md:text-xs">
+              <span className="inline-flex items-center rounded-full border border-white/60 bg-white/15 px-4 py-1.5 text-[11px] font-extrabold tracking-wide text-white md:text-xs">
                 {badge}
               </span>
-              <h2 className="heading text-xl text-[#2a1203] dark:text-white dark:[text-shadow:0_4px_28px_rgba(255,106,0,0.55)] sm:text-3xl md:text-4xl">{title}</h2>
-              <p className="text-xs font-medium leading-relaxed text-[#2a1203]/80 dark:text-white/80 sm:text-sm md:text-base">{sub}</p>
+              <h2 className="heading text-xl text-white [text-shadow:0_3px_18px_rgba(90,20,0,0.55)] sm:text-3xl md:text-4xl">{title}</h2>
+              <p className="text-xs font-medium leading-relaxed text-white/90 sm:text-sm md:text-base">{sub}</p>
 
-              <ul className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-bold text-[#2a1203] dark:text-white/90 md:text-xs">
+              <ul className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-bold text-white md:text-xs">
                 {[
                   { Icon: BadgePercent, text: "خصم على أول طلب" },
                   { Icon: Star, text: "نقاط ولاء على كل طلب" },
                   { Icon: Bike, text: "توصيل سريع لحد بيتك" },
                 ].map(({ Icon, text }) => (
-                  <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 ring-1 ring-[#4a1604]/20 dark:bg-white/10 dark:ring-white/20">
-                    <Icon className="size-3.5 text-brand-600 dark:text-amber-300" strokeWidth={2} />
+                  <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5 ring-1 ring-white/40">
+                    <Icon className="size-3.5 text-amber-200" strokeWidth={2} />
                     {text}
                   </li>
                 ))}
               </ul>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                <Link href={link} className="btn btn-primary btn-lg shadow-[0_14px_34px_-10px_rgba(255,106,0,0.9)]">
+                <Link href={link} className="btn btn-lg bg-white text-[#B83A00] shadow-[0_14px_30px_-10px_rgba(90,20,0,0.7)] hover:bg-amber-50">
                   <UtensilsCrossed className="size-4" strokeWidth={1.9} />
                   {btn}
                 </Link>
-                <VipPassButton className="btn btn-lg border border-[#4a1604]/40 bg-white/70 text-[#4a1604] hover:bg-white dark:btn-glass-dark dark:border-amber-300/50 dark:bg-transparent dark:text-amber-100" />
+                <VipPassButton className="btn btn-lg border border-white/70 bg-white/10 text-white hover:bg-white/20" />
               </div>
             </div>
           </div>
