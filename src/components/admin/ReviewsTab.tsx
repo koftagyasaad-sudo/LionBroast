@@ -4,10 +4,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, FileSpreadsheet, MessageCircle, RotateCcw, SkipForward, Trash2, Upload } from "lucide-react";
 import { isEgyptMobile, normalizeEgyptPhone, waLink } from "@/lib/utils";
 
-type Row = { key: string; name: string; order: string; phone: string; valid: boolean };
+type Row = { key: string; name: string; order: string; phone: string; valid: boolean; branch: string; status: string; items: string };
 
 const DEFAULT_TEMPLATE =
-  "أهلاً {الاسم} 🦁\nشكراً إنك طلبت من بروست الأسد (طلب {الطلب}).\nرأيك يهمنا جداً، قيّم تجربتك من هنا في دقيقة:\n{الرابط}";
+  "أهلاً {الاسم} 🦁\nشكراً إنك طلبت من {الفرع}.\nرأيك يهمنا جداً، قيّم تجربتك من هنا في دقيقة:\n{الرابط}";
 const LS = "lion-review-template";
 
 function readSaved(): { template?: string; link?: string } {
@@ -16,6 +16,32 @@ function readSaved(): { template?: string; link?: string } {
   } catch {
     return {};
   }
+}
+
+/** Branch names in the restaurant system are in English; show a friendly Arabic name in the message. */
+function branchName(b: string) {
+  const t = b.toLowerCase();
+  if (t.includes("koftagi")) return "الكفتجي";
+  if (t.includes("asad")) return "بروست الأسد";
+  return b;
+}
+
+/** First valid Egyptian mobile found in a cell (handles +20, spaces, dashes and several numbers in one cell). */
+function firstPhone(cell: string): string {
+  const flat = cell.replace(/[\s\-().]/g, "");
+  const m = flat.match(/(?:\+?20|0)?1[0125]\d{8}/);
+  if (!m) return "";
+  const d = m[0].replace(/^\+?20/, "");
+  return d.startsWith("0") ? d : `0${d}`;
+}
+
+/** Reports from the order system start with a few title lines: find the real header row. */
+function findHeaderRow(rows: string[][]): number {
+  const re = /phone|mobile|موبايل|تليفون|هاتف|customer|عميل|name|اسم/i;
+  for (let i = 0; i < Math.min(rows.length, 30); i++) {
+    if (rows[i].filter(Boolean).length >= 3 && rows[i].some((c) => re.test(c))) return i;
+  }
+  return 0;
 }
 
 const guess = (headers: string[], words: string[]) => {
@@ -49,6 +75,11 @@ export default function ReviewsTab() {
   const [cPhone, setCPhone] = useState("");
   const [cName, setCName] = useState("");
   const [cOrder, setCOrder] = useState("");
+  const [cBranch, setCBranch] = useState("");
+  const [cStatus, setCStatus] = useState("");
+  const [cItems, setCItems] = useState("");
+  const [branchSel, setBranchSel] = useState("");
+  const [skipStatus, setSkipStatus] = useState<string[]>([]);
   const [template, setTemplate] = useState(() => readSaved().template || DEFAULT_TEMPLATE);
   const [link, setLink] = useState(() => readSaved().link || "");
   const [done, setDone] = useState<Record<string, "sent" | "skip">>({});
@@ -74,46 +105,77 @@ export default function ReviewsTab() {
         setErr("الشيت فاضي أو فيه صف واحد بس. لازم الصف الأول يكون عناوين الأعمدة.");
         return;
       }
-      const h = clean[0];
+      const hi = findHeaderRow(clean);
+      const h = clean[hi].map((x, i) => x || `عمود ${i + 1}`);
+      const body = clean.slice(hi + 1);
       setFileName(f.name);
       setHeaders(h);
-      setRaw(clean.slice(1));
-      setCPhone(guess(h, ["موبايل", "تليفون", "هاتف", "رقم", "phone", "mobile", "tel"]));
-      setCName(guess(h, ["اسم", "عميل", "name", "customer"]));
-      setCOrder(guess(h, ["طلب", "order", "اوردر", "أوردر"]));
+      setRaw(body);
+      setCPhone(guess(h, ["موبايل", "تليفون", "هاتف", "phone", "mobile", "tel"]));
+      setCName(guess(h, ["عميل", "اسم", "name", "customer"]));
+      setCOrder(guess(h, ["رقم الطلب", "order no", "order id", "order number", "اوردر", "أوردر"]));
+      setCBranch(guess(h, ["branch", "فرع"]));
+      setCItems(guess(h, ["items", "أصناف", "اصناف"]));
+      const stIdx = h.findIndex((_, ci) => body.some((row) => /ممتاز|مغلق|لم يرد/.test(row[ci] ?? "")));
+      setCStatus(stIdx >= 0 ? String(stIdx) : "");
+      setBranchSel("");
+      setSkipStatus([]);
       setDone({});
     } catch {
       setErr("ماقدرتش أقرا الملف. ارفع ملف Excel (xlsx) أو CSV.");
     }
   };
 
-  const rows: Row[] = useMemo(() => {
-    if (cPhone === "") return [];
-    const seen = new Set<string>();
+  const branches = useMemo(() => (cBranch === "" ? [] : Array.from(new Set(raw.map((r) => r[Number(cBranch)] ?? "").filter(Boolean)))), [raw, cBranch]);
+  const statuses = useMemo(() => (cStatus === "" ? [] : Array.from(new Set(raw.map((r) => r[Number(cStatus)] ?? "").filter(Boolean)))), [raw, cStatus]);
+
+  const { rows, noPhone, skipped } = useMemo(() => {
     const out: Row[] = [];
+    let noPhone = 0;
+    let skipped = 0;
+    if (cPhone === "") return { rows: out, noPhone, skipped };
+    const seen = new Set<string>();
     for (const r of raw) {
-      let phone = normalizeEgyptPhone(String(r[Number(cPhone)] ?? ""));
-      if (/^1[0125]\d{8}$/.test(phone)) phone = `0${phone}`; // Excel drops the leading zero, or +20 was used
-      const valid = isEgyptMobile(phone);
-      const k = valid ? phone : `bad-${out.length}`;
-      if (valid && seen.has(phone)) continue;
-      seen.add(phone);
+      const branch = cBranch !== "" ? String(r[Number(cBranch)] ?? "") : "";
+      if (branchSel && branch !== branchSel) continue;
+      const status = cStatus !== "" ? String(r[Number(cStatus)] ?? "") : "";
+      const cell = String(r[Number(cPhone)] ?? "");
+      if (!cell.trim()) {
+        noPhone++;
+        continue;
+      }
+      const phone = firstPhone(cell);
+      if (phone && seen.has(phone)) continue;
+      if (status && skipStatus.includes(status)) {
+        skipped++;
+        continue;
+      }
+      if (phone) seen.add(phone);
+      const nm = cName !== "" ? String(r[Number(cName)] ?? "").trim() : "";
       out.push({
-        key: k,
-        phone,
-        valid,
-        name: cName !== "" ? String(r[Number(cName)] ?? "") : "",
+        key: phone || `bad-${out.length}`,
+        phone: phone || cell,
+        valid: Boolean(phone),
+        name: /^[\d\s+]*$/.test(nm) ? "" : nm,
         order: cOrder !== "" ? String(r[Number(cOrder)] ?? "") : "",
+        branch,
+        status,
+        items: cItems !== "" ? String(r[Number(cItems)] ?? "") : "",
       });
     }
-    return out;
-  }, [raw, cPhone, cName, cOrder]);
+    return { rows: out, noPhone, skipped };
+  }, [raw, cPhone, cName, cOrder, cBranch, cStatus, cItems, branchSel, skipStatus]);
 
-  const msgFor = (r: Row) =>
-    template
+  const msgFor = (r: Row) => {
+    let t = template;
+    if (!r.order) t = t.replace(/\s*\(?طلب\s*\{الطلب\}\)?/g, "");
+    return t
       .replaceAll("{الاسم}", r.name || "يا فندم")
-      .replaceAll("{الطلب}", r.order || "")
+      .replaceAll("{الطلب}", r.order)
+      .replaceAll("{الفرع}", branchName(r.branch) || "مطعمنا")
+      .replaceAll("{الأصناف}", r.items)
       .replaceAll("{الرابط}", link.trim());
+  };
 
   const todo = rows.filter((r) => r.valid && !done[r.key]);
   const valids = rows.filter((r) => r.valid).length;
@@ -150,18 +212,56 @@ export default function ReviewsTab() {
         )}
         {err && <p className="text-xs font-bold text-red-500">{err}</p>}
         {headers.length > 0 && (
+          <>
           <div className="grid gap-3 sm:grid-cols-3">
             <Pick headers={headers} label="عمود رقم الموبايل (مطلوب)" v={cPhone} set={setCPhone} />
             <Pick headers={headers} label="عمود الاسم" v={cName} set={setCName} optional />
             <Pick headers={headers} label="عمود رقم الطلب" v={cOrder} set={setCOrder} optional />
+            <Pick headers={headers} label="عمود الفرع" v={cBranch} set={setCBranch} optional />
+            <Pick headers={headers} label="عمود الأصناف" v={cItems} set={setCItems} optional />
+            <Pick headers={headers} label="عمود حالة اتصال سابقة" v={cStatus} set={setCStatus} optional />
           </div>
+          {branches.length > 1 && (
+            <label className="block text-[11px] font-bold text-ink-2">
+              ابعت لفرع واحد بس (عشان رابط التقييم يبقى للفرع ده)
+              <select className={`${BOX} mt-1`} value={branchSel} onChange={(e) => setBranchSel(e.target.value)}>
+                <option value="">كل الفروع</option>
+                {branches.map((b) => (
+                  <option key={b} value={b}>
+                    {branchName(b)} ({b})
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {statuses.length > 0 && (
+            <div className="text-[11px] font-bold text-ink-2">
+              استبعد اللي حالتهم:
+              <div className="mt-1.5 flex flex-wrap gap-2">
+                {statuses.map((st) => {
+                  const on = skipStatus.includes(st);
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setSkipStatus((v) => (on ? v.filter((x) => x !== st) : [...v, st]))}
+                      className={`rounded-full border px-3 py-1 transition ${on ? "border-red-400 bg-red-500/10 text-red-500" : "border-line"}`}
+                    >
+                      {st}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          </>
         )}
       </div>
 
       <div className="glass space-y-3 rounded-3xl p-6">
         <h3 className="text-sm font-extrabold">2) اكتب الرسالة</h3>
         <p className="text-[11px] text-ink-2">
-          تقدر تستخدم: <code>{"{الاسم}"}</code> <code>{"{الطلب}"}</code> <code>{"{الرابط}"}</code>
+          تقدر تستخدم: <code>{"{الاسم}"}</code> <code>{"{الفرع}"}</code> <code>{"{الأصناف}"}</code> <code>{"{الطلب}"}</code> <code>{"{الرابط}"}</code>
         </p>
         <textarea className={`${box} min-h-32`} value={template} onChange={(e) => setTemplate(e.target.value)} />
         <input className={box} dir="ltr" value={link} onChange={(e) => setLink(e.target.value)} placeholder="رابط التقييم (جوجل ماب أو صفحة تقييم)" />
@@ -191,6 +291,12 @@ export default function ReviewsTab() {
               </button>
             </div>
           </div>
+          {(noPhone > 0 || skipped > 0) && (
+            <p className="text-[11px] font-bold text-ink-2">
+              {noPhone > 0 && `${noPhone} طلب من غير رقم موبايل اتجاهل. `}
+              {skipped > 0 && `${skipped} اتستبعدوا بسبب حالتهم.`}
+            </p>
+          )}
           {rows.some((r) => !r.valid) && <p className="text-[11px] font-bold text-red-500">{rows.filter((r) => !r.valid).length} رقم مش صحيح (اتجاهلوا). الأرقام المكررة اتدمجت.</p>}
           <ul className="max-h-[28rem] divide-y divide-line overflow-y-auto rounded-2xl border border-line">
             {rows.map((r) => (
