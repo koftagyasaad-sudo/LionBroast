@@ -8,7 +8,6 @@ import { resolveHeroSlides } from "@/lib/hero-defaults";
 import MarqueeStrip from "@/components/MarqueeStrip";
 import BestSellers from "@/components/BestSellers";
 import ZonesSection from "@/components/ZonesSection";
-import { BranchInfo } from "@/components/LocationBlock";
 import Reveal from "@/components/motion/Reveal";
 import SandwichSection from "@/components/SandwichSection";
 import Footer from "@/components/Footer";
@@ -118,9 +117,6 @@ export default async function HomePage() {
 
       {/* 3.05 مميزات صغيرة جنب بعض تحت الشريط */}
       <TrustSection settings={settingsMap} />
-
-      {/* 3.1 تفاصيل الفرع والتواصل — تحت الشريط مباشرة */}
-      <BranchInfo frontend={settingsMap} settings={settingsMap} />
 
       {/* 4. إعلان الواجهة المؤقت */}
       {isPromoVisible && (

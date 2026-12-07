@@ -10,6 +10,7 @@ import { isEgyptMobile, normalizeEgyptPhone, waLink } from "@/lib/utils";
 import { OUT_OF_RANGE } from "@/lib/constants";
 import { stripEmoji } from "@/lib/text";
 import { pinDessouk } from "@/lib/zones-list";
+import ZonePicker from "@/components/ZonePicker";
 import type { ZoneDTO } from "@/lib/types";
 
 interface Done {
@@ -348,15 +349,22 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
             <Bike className="size-3.5 text-brand-600" strokeWidth={1.9} />
             منطقة التوصيل
           </label>
-          <select className={input} value={form.zoneId} onChange={set("zoneId")}>
-            <option value="">اختر المنطقة</option>
-            {pinDessouk(zones).map((z) => (
-              <option key={z.id} value={z.id}>
-                {stripEmoji(z.nameAr)} — {Number(z.fee ?? z.price ?? 0)} ج.م
-              </option>
-            ))}
-            <option value={OUT_OF_RANGE}>منطقتي مش في القائمة (هنرد عليك بالسعر)</option>
-          </select>
+          <ZonePicker
+            className={input}
+            invalid={Boolean(errors.zoneId)}
+            value={form.zoneId}
+            onChange={(id) => {
+              setForm((f) => ({ ...f, zoneId: id }));
+              setErrors((e) => ({ ...e, zoneId: "" }));
+            }}
+            options={pinDessouk(zones).map((z) => ({
+              id: z.id,
+              name: stripEmoji(z.nameAr),
+              fee: Number(z.fee ?? z.price ?? 0),
+              eta: typeof z.estimatedMinutes === "number" ? `${z.estimatedMinutes} دقيقة` : z.estimatedMinutes ? String(z.estimatedMinutes) : undefined,
+            }))}
+            extra={{ id: OUT_OF_RANGE, label: "منطقتي مش في القائمة (هنرد عليك بالسعر)" }}
+          />
           {errors.zoneId && <p className={err}>{errors.zoneId}</p>}
           {outOfRange && (
             <div className="mt-2">

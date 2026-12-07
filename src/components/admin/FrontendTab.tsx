@@ -338,12 +338,12 @@ export default function FrontendTab(props: any) {
       )}
 
       {(dirty || saving || saved) && (
-        <div className="fixed inset-x-0 bottom-4 z-[80] flex justify-center px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[80] flex justify-center px-4">
           <button
             data-nosave
             onClick={handleSave}
             disabled={saving || uploadingIdx !== null}
-            className="glow-brand flex items-center gap-2 rounded-full bg-brand-500 px-6 py-3 text-sm font-black text-white shadow-2xl transition active:scale-95 disabled:opacity-60"
+            className="glow-brand pointer-events-auto flex items-center gap-2 rounded-full bg-brand-500 px-6 py-3 text-sm font-black text-white shadow-2xl transition active:scale-95 disabled:opacity-60"
           >
             {saving ? <Loader2 className="size-4 animate-spin" /> : saved ? <Check className="size-4" /> : <Save className="size-4" />}
             <span>{saving ? "جاري الحفظ..." : saved ? "تم الحفظ" : "حفظ التعديلات"}</span>

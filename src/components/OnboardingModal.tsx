@@ -10,6 +10,7 @@ import { saveCustomerAction } from "@/app/actions";
 import { OUT_OF_RANGE } from "@/lib/constants";
 import type { ZoneDTO } from "@/lib/types";
 import { QRCodeSVG } from "qrcode.react";
+import ZonePicker from "@/components/ZonePicker";
 
 type Step = "form" | "done";
 
@@ -209,15 +210,23 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
                     <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-ink-2">
                       <MapPin className="size-3.5 text-brand-500" /> {t.onboarding.zone}
                     </label>
-                    <select className={field} value={form.zoneId} onChange={set("zoneId")}>
-                      <option value="">{t.onboarding.zonePh}</option>
-                      {zones.map((z) => (
-                        <option key={z.id} value={z.id}>
-                          {isAr ? z.nameAr : z.nameEn} — {z.price} {t.misc.currency}
-                        </option>
-                      ))}
-                      <option value={OUT_OF_RANGE}>{t.onboarding.outRange}</option>
-                    </select>
+                    <ZonePicker
+                      className={field}
+                      invalid={Boolean(errors.zoneId)}
+                      dir={isAr ? "rtl" : "ltr"}
+                      title={t.onboarding.zone}
+                      placeholder={t.onboarding.zonePh}
+                      currency={t.misc.currency}
+                      value={form.zoneId}
+                      onChange={(id) => {
+                        setForm((f) => ({ ...f, zoneId: id }));
+                        setErrors((e) => ({ ...e, zoneId: "" }));
+                      }}
+                      options={zones.map((z) => ({ id: z.id, name: isAr ? z.nameAr : z.nameEn || z.nameAr, fee: Number(z.price ?? z.fee ?? 0) }))}
+                      extra={{ id: OUT_OF_RANGE, label: t.onboarding.outRange }}
+                      searchPlaceholder={isAr ? "اكتب اسم منطقتك" : "Type your area"}
+                      emptyText={isAr ? "مفيش منطقة بالاسم ده" : "No area with that name"}
+                    />
                     {errors.zoneId && <p className={errCls}>{errors.zoneId}</p>}
                     {form.zoneId === OUT_OF_RANGE && (
                       <p className="mt-1.5 rounded-xl border border-cheese-400/40 bg-cheese-400/10 px-3 py-2 text-[11px] font-semibold text-cheese-400">
