@@ -24,9 +24,9 @@ export default function LionHandFan({ items, spicy, setSpicy, onAdd }: Props) {
   };
 
   return (
-    <div className="select-none" dir="ltr">
+    <div className="-mx-3 select-none md:mx-0" dir="ltr">
       <div
-        className="relative mx-auto h-[27rem] w-full max-w-3xl touch-pan-y overflow-hidden sm:h-[28rem]"
+        className="relative mx-auto grid w-full max-w-4xl touch-pan-y justify-items-center overflow-hidden py-4 [container-type:inline-size]"
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") go(a + 1);
@@ -57,7 +57,7 @@ export default function LionHandFan({ items, spicy, setSpicy, onAdd }: Props) {
               dir="rtl"
               onClick={() => !active && go(i)}
               aria-hidden={ab > 2}
-              className="absolute left-1/2 top-6 w-[16rem] -ml-[8rem] origin-[50%_170%] overflow-hidden rounded-[1.75rem] border border-line bg-surface text-ink shadow-[0_18px_40px_-14px_rgba(120,50,0,0.45)] transition-[transform,opacity,filter] duration-500 ease-[cubic-bezier(.2,.8,.2,1)] sm:w-[17rem] sm:-ml-[8.5rem]"
+              className="col-start-1 row-start-1 w-[min(calc(100cqw-1rem),32rem)] origin-[50%_190%] overflow-hidden rounded-[1.75rem] border border-line bg-surface text-ink shadow-[0_18px_40px_-14px_rgba(120,50,0,0.45)] transition-[transform,opacity,filter] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
               style={{
                 transform: `rotate(${o * 9}deg) scale(${active ? 1 : 0.94})`,
                 zIndex: 20 - ab,
@@ -67,7 +67,7 @@ export default function LionHandFan({ items, spicy, setSpicy, onAdd }: Props) {
                 cursor: active ? "default" : "pointer",
               }}
             >
-              <div className="relative h-44 bg-gradient-to-br from-brand-400 to-brand-600">
+              <div className="relative aspect-[5/4] md:aspect-[16/10] bg-gradient-to-br from-brand-400 to-brand-600">
                 {img ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={img} alt={name} className="size-full object-cover" draggable={false} />
@@ -80,15 +80,15 @@ export default function LionHandFan({ items, spicy, setSpicy, onAdd }: Props) {
                   #{i + 1} الأكثر طلباً
                 </span>
               </div>
-              <div className="px-4 pb-4 pt-3 text-center">
+              <div className="px-4 pb-3.5 pt-2.5 text-center">
                 {active ? (
                   <Link href={`/menu?i=${item.id}`} className="block">
-                    <h3 className="text-base font-extrabold leading-snug">{name}</h3>
+                    <h3 className="text-sm font-extrabold leading-snug">{name}</h3>
                   </Link>
                 ) : (
-                  <h3 className="text-base font-extrabold leading-snug">{name}</h3>
+                  <h3 className="text-sm font-extrabold leading-snug">{name}</h3>
                 )}
-                {desc && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-2">{desc}</p>}
+                {desc && <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-ink-2">{desc}</p>}
                 {item.spicyOption && active && (
                   <div className="mt-2 inline-flex rounded-full bg-ink/5 p-1 text-[11px] font-extrabold">
                     {[
@@ -110,7 +110,7 @@ export default function LionHandFan({ items, spicy, setSpicy, onAdd }: Props) {
                 )}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <div>
-                    <span className="text-xl font-extrabold text-brand-600">{price}</span>
+                    <span className="text-lg font-extrabold text-brand-600">{price}</span>
                     <span className="ms-1 text-[11px] font-semibold text-ink-2">ج.م</span>
                   </div>
                   {active && (
@@ -119,7 +119,7 @@ export default function LionHandFan({ items, spicy, setSpicy, onAdd }: Props) {
                         e.stopPropagation();
                         onAdd(item);
                       }}
-                      className="inline-flex items-center gap-1 rounded-full bg-brand-500 px-4 py-2 text-xs font-extrabold text-white shadow-md transition active:scale-95"
+                      className="inline-flex items-center gap-1 rounded-full bg-brand-500 px-4 py-1.5 text-xs font-extrabold text-white shadow-md transition active:scale-95"
                     >
                       <Plus className="size-3.5" strokeWidth={2.5} />
                       أضف
