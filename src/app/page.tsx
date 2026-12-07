@@ -116,6 +116,9 @@ export default async function HomePage() {
         <MarqueeStrip marqueeAr={marqueeText} text={marqueeText} speed={String(settingsMap.marqueeSpeed || "normal")} />
       )}
 
+      {/* 3.05 مميزات صغيرة جنب بعض تحت الشريط */}
+      <TrustSection settings={settingsMap} />
+
       {/* 3.1 تفاصيل الفرع والتواصل — تحت الشريط مباشرة */}
       <BranchInfo frontend={settingsMap} settings={settingsMap} />
 
@@ -153,7 +156,7 @@ export default async function HomePage() {
       {/* 6. الأكثر مبيعاً */}
       {bestItems.length > 0 && (
         <section id="best">
-          <BestSellers categories={catsWithItems} items={bestItems} data={bestItems} />
+          <BestSellers categories={catsWithItems} items={bestItems} data={bestItems} bestIds={settingsMap.bestItemIds} />
         </section>
       )}
 
@@ -164,9 +167,6 @@ export default async function HomePage() {
       <section id="zones">
         <ZonesSection zones={zonesList} deliveryZones={zonesList} settings={settingsMap} />
       </section>
-
-      {/* 9. ليه بروست الأسد — من الداش بورد */}
-      <TrustSection settings={settingsMap} />
 
       {/* 10. الفوتر */}
       <Footer frontend={settingsMap} settings={settingsMap} />

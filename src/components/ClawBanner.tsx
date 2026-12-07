@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { UtensilsCrossed } from "lucide-react";
+import { BadgePercent, Bike, Crown, Star, UtensilsCrossed } from "lucide-react";
+import VipPassButton from "@/components/VipPassButton";
 import Reveal from "@/components/motion/Reveal";
 import { stripEmoji } from "@/lib/text";
 
@@ -47,10 +48,14 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
       <Reveal>
         <div className="mx-auto max-w-6xl drop-shadow-[0_30px_36px_rgba(170,60,0,0.45)]">
           <div
-            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white"
+            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#3a1304] via-[#2a0d03] to-[#150702] text-white"
             style={{ WebkitMaskImage: MASK_URL, maskImage: MASK_URL, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}
           >
-            {/* torn, darkened rims around each gash */}
+            {/* fire glow from the bottom + warm light from the top corner */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_at_50%_110%,rgba(255,106,0,0.55),rgba(255,106,0,0)_70%)]" />
+            <div className="pointer-events-none absolute -top-24 start-1/4 size-80 rounded-full bg-amber-400/15 blur-3xl" />
+
+            {/* glowing, torn rims around each claw mark */}
             <svg aria-hidden viewBox="0 0 1000 400" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 size-full">
               <defs>
                 <filter id="claw-r" x="-10%" y="-10%" width="120%" height="120%">
@@ -58,36 +63,54 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
                   <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" />
                 </filter>
                 <filter id="claw-blur">
-                  <feGaussianBlur stdDeviation="6" />
+                  <feGaussianBlur stdDeviation="7" />
                 </filter>
               </defs>
-              <g filter="url(#claw-blur)" fill="none" stroke="rgba(70,14,0,0.55)" strokeWidth="22">
+              <g filter="url(#claw-blur)" fill="none" stroke="rgba(255,106,0,0.75)" strokeWidth="24">
                 {ALL.map((d) => (
                   <path key={`s${d}`} d={d} />
                 ))}
               </g>
               <g filter="url(#claw-r)" fill="none">
                 {ALL.map((d) => (
-                  <path key={`k${d}`} d={d} stroke="rgba(60,10,0,0.85)" strokeWidth="7" />
+                  <path key={`k${d}`} d={d} stroke="rgba(255,150,40,0.95)" strokeWidth="5" />
                 ))}
                 {ALL.map((d) => (
-                  <path key={`h${d}`} d={d} stroke="rgba(255,214,170,0.55)" strokeWidth="1.6" transform="translate(0 -5)" />
+                  <path key={`h${d}`} d={d} stroke="rgba(255,226,170,0.85)" strokeWidth="1.5" transform="translate(0 -4)" />
                 ))}
               </g>
             </svg>
-            {/* sheen */}
-            <div className="pointer-events-none absolute -top-24 start-1/3 size-80 rounded-full bg-white/15 blur-3xl" />
 
             <div className="relative z-10 mx-auto max-w-2xl space-y-4 px-[17%] py-10 text-center md:px-6 md:py-14">
-              <span className="inline-flex items-center rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-[11px] font-bold backdrop-blur md:text-xs">
+              <div className="mx-auto grid size-14 place-items-center rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 text-[#4a1604] shadow-[0_0_34px_rgba(251,191,36,0.55)] ring-2 ring-amber-100/60 md:size-16">
+                <Crown className="size-7 md:size-8" strokeWidth={2} />
+              </div>
+              <span className="inline-flex items-center rounded-full border border-amber-300/50 bg-amber-300/10 px-4 py-1.5 text-[11px] font-extrabold tracking-wide text-amber-200 md:text-xs">
                 {badge}
               </span>
-              <h2 className="heading text-xl sm:text-3xl md:text-4xl">{title}</h2>
-              <p className="text-xs font-medium leading-relaxed text-white/90 sm:text-sm md:text-base">{sub}</p>
-              <Link href={link} className="btn btn-lg bg-white text-brand-700 shadow-lg hover:bg-brand-50">
-                <UtensilsCrossed className="size-4" strokeWidth={1.9} />
-                {btn}
-              </Link>
+              <h2 className="heading text-xl text-white [text-shadow:0_4px_28px_rgba(255,106,0,0.55)] sm:text-3xl md:text-4xl">{title}</h2>
+              <p className="text-xs font-medium leading-relaxed text-white/80 sm:text-sm md:text-base">{sub}</p>
+
+              <ul className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-bold text-white/90 md:text-xs">
+                {[
+                  { Icon: BadgePercent, text: "خصم على أول طلب" },
+                  { Icon: Star, text: "نقاط ولاء على كل طلب" },
+                  { Icon: Bike, text: "توصيل سريع لحد بيتك" },
+                ].map(({ Icon, text }) => (
+                  <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20">
+                    <Icon className="size-3.5 text-amber-300" strokeWidth={2} />
+                    {text}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <Link href={link} className="btn btn-primary btn-lg shadow-[0_14px_34px_-10px_rgba(255,106,0,0.9)]">
+                  <UtensilsCrossed className="size-4" strokeWidth={1.9} />
+                  {btn}
+                </Link>
+                <VipPassButton className="btn btn-glass-dark btn-lg border-amber-300/50 text-amber-100" />
+              </div>
             </div>
           </div>
         </div>

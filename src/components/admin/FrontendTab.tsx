@@ -59,6 +59,8 @@ function compressImage(file: File, maxWidth = 900, quality = 0.65): Promise<stri
 }
 
 import { resolveHeroSlides } from "@/lib/hero-defaults";
+import { parseBestIds } from "@/lib/best-picks";
+import BestPicker from "@/components/admin/BestPicker";
 import { normalizeMapsUrl } from "@/lib/utils";
 import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
 import { TRUST_ICONS, TRUST_ICON_AR, resolveFeatureCards, resolveTrustPills, type FeatureCard, type TrustPill } from "@/lib/trust-defaults";
@@ -169,6 +171,7 @@ export default function FrontendTab(props: any) {
   const [trustEnabled, setTrustEnabled] = useState(String(initialData.trustEnabled ?? "true") !== "false");
   const [pills, setPills] = useState<TrustPill[]>(() => resolveTrustPills(initialData.trustPills));
   const [cards, setCards] = useState<FeatureCard[]>(() => resolveFeatureCards(initialData.featureCards));
+  const [bestIds, setBestIds] = useState<string[]>(() => parseBestIds(initialData.bestItemIds));
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -256,6 +259,7 @@ export default function FrontendTab(props: any) {
         trustEnabled: trustEnabled ? "true" : "false",
         trustPills: pills.filter((p) => p.text.trim()),
         featureCards: cards.filter((c) => c.title.trim()),
+        bestItemIds: bestIds,
       };
 
       const res = await saveFrontendSettingsAction(payload);
@@ -346,6 +350,17 @@ export default function FrontendTab(props: any) {
           </button>
         </div>
       )}
+
+      {/* أصناف "اختيارات الأسود المفضلة" */}
+      <BestPicker
+        items={(props?.data?.menuItems ?? props?.data?.items ?? []) as any[]}
+        categories={(props?.data?.categories ?? []) as any[]}
+        value={bestIds}
+        onChange={(ids) => {
+          setBestIds(ids);
+          setDirty(true);
+        }}
+      />
 
       {/* كارت العرض المؤقت */}
       <div className="glass space-y-4 rounded-[2rem] p-6 md:p-8">

@@ -3,7 +3,7 @@
 import { Clock, MapPin, MessageCircle, Navigation, PhoneCall } from "lucide-react";
 import Reveal from "@/components/motion/Reveal";
 import { stripEmoji } from "@/lib/text";
-import { normalizeMapsUrl, waLink } from "@/lib/utils";
+import { formatPhoneDisplay, normalizeMapsUrl, waLink } from "@/lib/utils";
 
 interface LocationBlockProps {
   frontend?: any;
@@ -110,6 +110,11 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
   const cell =
     "rounded-3xl border border-line bg-white/80 p-5 shadow-sm backdrop-blur-md transition duration-300 hover:-translate-y-1 hover:border-brand-300/60 dark:border-white/15 dark:bg-[#7c2d12]/45 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] dark:hover:border-brand-300/50 dark:hover:bg-[#7c2d12]/60";
   const tile = "grid size-10 place-items-center rounded-2xl bg-brand-500/15 text-brand-600 ring-1 ring-brand-300/40 dark:bg-brand-500/25 dark:text-brand-200 dark:ring-brand-300/30";
+  // clear, solid buttons: same height and weight everywhere in this block
+  const btnBase =
+    "inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl text-[13px] font-extrabold shadow-md transition duration-200 hover:-translate-y-0.5 active:scale-[0.98]";
+  const btnLight =
+    "border border-brand-500/40 bg-white text-brand-700 hover:bg-brand-50 dark:border-white/30 dark:bg-white/10 dark:text-white dark:hover:bg-white/20";
   const embers = [8, 17, 26, 38, 47, 58, 66, 74, 83, 91];
 
   return (
@@ -148,54 +153,68 @@ export function BranchInfo({ frontend, settings }: LocationBlockProps) {
               <p className="mx-auto mt-1 max-w-xl text-[11px] font-medium leading-relaxed text-ink-2 sm:text-xs dark:text-white/60">{lead}</p>
             </div>
 
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              <div className={cell}>
+            <div className="mt-8 grid items-stretch gap-4 md:grid-cols-3">
+              {/* العنوان */}
+              <div className={`${cell} flex flex-col`}>
                 <div className="mb-3 flex items-center gap-3">
                   <span className={tile}>
                     <MapPin className="size-[18px]" strokeWidth={1.75} />
                   </span>
                   <h3 className="text-sm font-extrabold">العنوان واللوكيشن</h3>
                 </div>
-                <p className="text-xs font-semibold leading-relaxed text-ink-2 dark:text-white/80">{stripEmoji(c.address)}</p>
-                <a href={c.branchMapsUrl} target="_blank" rel="noopener noreferrer" className="btn btn-glass btn-sm mt-3">
-                  <Navigation className="size-3.5" strokeWidth={1.9} />
-                  الموقع على الخريطة
-                </a>
+                <p className="text-sm font-semibold leading-relaxed text-ink-2 dark:text-white/80">{stripEmoji(c.address)}</p>
+                <div className="mt-auto pt-5">
+                  <a href={c.branchMapsUrl} target="_blank" rel="noopener noreferrer" className={`${btnBase} ${btnLight}`}>
+                    <Navigation className="size-4" strokeWidth={2} />
+                    الموقع على الخريطة
+                  </a>
+                </div>
               </div>
 
-              <div className={cell}>
+              {/* المواعيد */}
+              <div className={`${cell} flex flex-col`}>
                 <div className="mb-3 flex items-center gap-3">
                   <span className={tile}>
                     <Clock className="size-[18px]" strokeWidth={1.75} />
                   </span>
                   <h3 className="text-sm font-extrabold">مواعيد العمل</h3>
                 </div>
-                <p className="text-xs font-semibold leading-relaxed text-ink-2 dark:text-white/80">{stripEmoji(c.workingHours)}</p>
-                <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
-                  <span className="size-1.5 animate-pulse-dot rounded-full bg-emerald-400" />
-                  مفتوح الآن لخدمتكم
-                </span>
+                <p className="text-sm font-semibold leading-relaxed text-ink-2 dark:text-white/80">{stripEmoji(c.workingHours)}</p>
+                <div className="mt-auto pt-5">
+                  <span className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500/15 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-300 dark:ring-emerald-300/25">
+                    <span className="size-2 animate-pulse-dot rounded-full bg-emerald-400" />
+                    مفتوح الآن لخدمتكم
+                  </span>
+                </div>
               </div>
 
-              <div className={`${cell} ring-1 ring-brand-400/40`}>
-                <div className="mb-3 flex items-center gap-3">
-                  <span className={tile}>
+              {/* أرقام الدليفري: الكارت الرئيسي */}
+              <div className="relative flex flex-col overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_22px_44px_-18px_rgba(234,88,12,0.75)] ring-1 ring-white/25">
+                <div className="pointer-events-none absolute -start-10 -top-12 size-40 rounded-full bg-white/20 blur-3xl" />
+                <div className="relative mb-3 flex items-center gap-3">
+                  <span className="grid size-10 place-items-center rounded-2xl bg-white/20 text-white ring-1 ring-white/35">
                     <PhoneCall className="size-[18px]" strokeWidth={1.75} />
                   </span>
-                  <h3 className="text-sm font-extrabold">أرقام الدليفري والطلبات</h3>
+                  <div className="leading-tight">
+                    <h3 className="text-sm font-extrabold">أرقام الدليفري والطلبات</h3>
+                    <p className="text-[11px] font-semibold text-white/80">اضغط على الرقم للاتصال</p>
+                  </div>
                 </div>
-                <a href={`tel:${c.hotline}`} dir="ltr" className="block text-2xl font-extrabold tracking-wide text-brand-600 transition hover:text-brand-700 dark:text-brand-200 dark:hover:text-white">
-                  {c.hotline}
+                <a
+                  href={`tel:${c.hotline}`}
+                  dir="ltr"
+                  className="relative block rounded-2xl bg-black/20 px-3 py-3 text-center text-[1.7rem] font-black leading-none tracking-[0.08em] text-white tabular-nums ring-1 ring-white/20 transition hover:bg-black/30 sm:text-3xl md:text-[1.6rem] lg:text-[1.85rem]"
+                >
+                  {formatPhoneDisplay(c.hotline)}
                 </a>
-                <p className="mt-1 text-[11px] font-semibold text-ink-2 dark:text-white/70">توصيل سريع ساخن لحد باب بيتك في دسوق والقرى المجاورة.</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="btn btn-sm relative isolate bg-white text-brand-700 shadow-lg ring-1 ring-brand-300/60 transition hover:scale-[1.04] hover:bg-brand-50 dark:ring-0">
-                    <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-brand-400/35 dark:bg-white/40" />
-                    <MessageCircle className="size-3.5" strokeWidth={1.9} />
-                    اطلب على واتساب
+                <p className="relative mt-2 text-center text-[11px] font-semibold text-white/85">توصيل سريع ساخن لحد باب بيتك في دسوق والقرى المجاورة.</p>
+                <div className="relative mt-auto grid grid-cols-2 gap-2 pt-4">
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className={`${btnBase} !px-2 bg-[#25D366] text-white ring-1 ring-white/40 hover:bg-[#1fb957]`}>
+                    <MessageCircle className="size-4 shrink-0" strokeWidth={2} />
+                    واتساب
                   </a>
-                  <a href={`tel:${c.hotline}`} className="btn btn-primary btn-sm">
-                    <PhoneCall className="size-3.5" strokeWidth={1.9} />
+                  <a href={`tel:${c.hotline}`} className={`${btnBase} !px-2 bg-white text-brand-700 ring-1 ring-white/60 hover:bg-brand-50`}>
+                    <PhoneCall className="size-4 shrink-0" strokeWidth={2} />
                     اتصل الآن
                   </a>
                 </div>

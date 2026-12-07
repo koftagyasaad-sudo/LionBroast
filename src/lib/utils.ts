@@ -85,6 +85,17 @@ export function waNumber(number: string): string {
   return d;
 }
 
+/** Display only: 01034419424 -> "0103 441 9424", 0248813666 -> "02 4881 3666". Anything else is shown as typed. */
+export function formatPhoneDisplay(raw: unknown): string {
+  const original = String(raw ?? "").trim();
+  let d = original.replace(/[^\d]/g, "");
+  if (d.startsWith("0020")) d = "0" + d.slice(4);
+  else if (/^20\d{10}$/.test(d)) d = "0" + d.slice(2);
+  if (/^01\d{9}$/.test(d)) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  if (/^0[2-9]\d{8}$/.test(d)) return `${d.slice(0, 2)} ${d.slice(2, 6)} ${d.slice(6)}`;
+  return original;
+}
+
 export function waLink(number: string, message?: string): string {
   const base = `https://wa.me/${waNumber(number)}`;
   return message ? `${base}?text=${encodeURIComponent(message)}` : base;

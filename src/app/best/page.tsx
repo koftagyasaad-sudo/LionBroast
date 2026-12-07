@@ -13,7 +13,7 @@ export default async function BestPage() {
   return (
     <StoreChrome zones={zonesList} promo={promo} settings={settings}>
       <div className="pb-20 pt-24">
-        <BestSellers categories={cats} items={items} data={items} expanded />
+        <BestSellers categories={cats} items={items} data={items} expanded bestIds={settings?.bestItemIds} />
       </div>
     </StoreChrome>
   );

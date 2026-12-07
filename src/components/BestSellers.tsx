@@ -7,6 +7,7 @@ import { useApp } from "@/store/app-store";
 import { toCartItem } from "@/lib/cart";
 import { stripEmoji } from "@/lib/text";
 import { parseSizes } from "@/lib/sizes";
+import { pickBestItems } from "@/lib/best-picks";
 import SectionHead from "@/components/SectionHead";
 import Reveal from "@/components/motion/Reveal";
 import Tilt from "@/components/motion/Tilt";
@@ -16,9 +17,11 @@ interface BestSellersProps {
   items?: any[];
   data?: any[];
   expanded?: boolean;
+  /** the `bestItemIds` setting from the dashboard (empty = first four items, as before) */
+  bestIds?: unknown;
 }
 
-export default function BestSellers({ categories = [], items = [], data = [], expanded = false }: BestSellersProps) {
+export default function BestSellers({ categories = [], items = [], data = [], expanded = false, bestIds }: BestSellersProps) {
   const [more, setMore] = useState(expanded);
   const [spicy, setSpicy] = useState<Record<string, boolean>>({});
   const addItem = useApp((s) => s.addItem);
@@ -31,7 +34,7 @@ export default function BestSellers({ categories = [], items = [], data = [], ex
         ? data
         : safeCats.flatMap((c) => (Array.isArray(c?.items) ? c.items : []));
 
-  const displayItems = safeItems.slice(0, 4);
+  const displayItems = pickBestItems(safeItems, bestIds);
   if (displayItems.length === 0) return null;
 
   const handleAdd = (item: any) => {
