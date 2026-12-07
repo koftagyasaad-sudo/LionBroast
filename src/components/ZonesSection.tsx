@@ -30,7 +30,7 @@ export default function ZonesSection({ zones, deliveryZones, settings, expanded 
   ];
 
   const list = pinDessouk(rawList && rawList.length > 0 ? rawList : defaultZones);
-  const COLLAPSED = 6;
+  const COLLAPSED = 2;
   const [open, setOpen] = useState(expanded);
   const [q, setQ] = useState("");
   const [other, setOther] = useState("");
@@ -77,7 +77,7 @@ export default function ZonesSection({ zones, deliveryZones, settings, expanded 
         </div>
 
         <div className="glass-strong space-y-4 rounded-[1.75rem] p-4 md:p-6">
-          {rows.length > COLLAPSED && (
+          {open && rows.length > COLLAPSED && (
             <div className="relative">
               <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-ink-2" />
               <input
@@ -125,13 +125,17 @@ export default function ZonesSection({ zones, deliveryZones, settings, expanded 
             </ul>
           )}
 
-          {!needle && rows.length > COLLAPSED && (
+          {rows.length > COLLAPSED && (
             <button
               type="button"
-              onClick={() => setOpen((v) => !v)}
+              onClick={() => {
+                setOpen((v) => !v);
+                setQ("");
+              }}
+              aria-expanded={open}
               className="btn btn-md btn-glass w-full text-brand-700 dark:text-brand-300"
             >
-              {open ? "إخفاء باقي المناطق" : `عرض كل المناطق (${rows.length})`}
+              {open ? "إظهار أقل" : `إظهار المزيد (${rows.length - COLLAPSED})`}
               <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} strokeWidth={2} />
             </button>
           )}
