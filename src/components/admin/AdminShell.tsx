@@ -15,6 +15,7 @@ import {
   UtensilsCrossed,
   Users,
   MonitorSmartphone,
+  MessageCircle,
 } from "lucide-react";
 import type { AdminBundle } from "@/lib/admin-types";
 import { adminGetAllAction } from "@/app/admin-actions";
@@ -25,8 +26,9 @@ import CustomersTab from "@/components/admin/CustomersTab";
 import MenuTab from "@/components/admin/MenuTab";
 import OpsTab from "@/components/admin/OpsTab";
 import FrontendTab from "@/components/admin/FrontendTab";
+import ReviewsTab from "@/components/admin/ReviewsTab";
 
-type TabKey = "overview" | "orders" | "customers" | "menu" | "frontend" | "ops";
+type TabKey = "overview" | "orders" | "customers" | "menu" | "frontend" | "ops" | "reviews";
 
 const TABS: { key: TabKey; labelAr: string; labelEn: string; icon: typeof LayoutDashboard }[] = [
   { key: "overview", labelAr: "نظرة عامة", labelEn: "Overview", icon: LayoutDashboard },
@@ -35,6 +37,7 @@ const TABS: { key: TabKey; labelAr: string; labelEn: string; icon: typeof Layout
   { key: "menu", labelAr: "إدارة وماسح المنيو", labelEn: "Menu & AI Scanner", icon: UtensilsCrossed },
   { key: "frontend", labelAr: "إعدادات الواجهة والسلايدر", labelEn: "Site & Hero Slider", icon: MonitorSmartphone },
   { key: "ops", labelAr: "المناطق والإعلانات", labelEn: "Zones & Promo", icon: Settings2 },
+  { key: "reviews", labelAr: "طلب تقييم العملاء", labelEn: "Review requests", icon: MessageCircle },
 ];
 
 export interface TabProps {
@@ -193,6 +196,7 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
                 {tab === "menu" && <MenuTab bundle={data} onReload={load} />}
                 {tab === "frontend" && <FrontendTab data={data} refresh={load} />}
                 {tab === "ops" && <OpsTab bundle={data} onReload={load} />}
+                {tab === "reviews" && <ReviewsTab />}
               </motion.div>
             </AnimatePresence>
           )}
