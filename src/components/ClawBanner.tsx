@@ -46,13 +46,13 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
   return (
     <section className="px-3 py-8 md:px-6" dir="rtl">
       <Reveal>
-        <div className="mx-auto max-w-6xl drop-shadow-[0_30px_36px_rgba(170,60,0,0.45)]">
+        <div className="mx-auto max-w-6xl drop-shadow-[0_24px_30px_rgba(120,50,0,0.18)] dark:drop-shadow-[0_30px_36px_rgba(170,60,0,0.45)]">
           <div
-            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#3a1304] via-[#2a0d03] to-[#150702] text-white"
+            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#fffaf3] via-[#ffeedb] to-[#ffdfc0] text-[#2a1203] dark:from-[#3a1304] dark:via-[#2a0d03] dark:to-[#150702] dark:text-white"
             style={{ WebkitMaskImage: MASK_URL, maskImage: MASK_URL, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}
           >
             {/* fire glow from the bottom + warm light from the top corner */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_at_50%_110%,rgba(255,106,0,0.55),rgba(255,106,0,0)_70%)]" />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-[radial-gradient(ellipse_at_50%_110%,rgba(255,150,60,0.35),rgba(255,106,0,0)_70%)] dark:bg-[radial-gradient(ellipse_at_50%_110%,rgba(255,106,0,0.55),rgba(255,106,0,0)_70%)]" />
             <div className="pointer-events-none absolute -top-24 start-1/4 size-80 rounded-full bg-amber-400/15 blur-3xl" />
 
             {/* glowing, torn rims around each claw mark */}
@@ -66,18 +66,35 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
                   <feGaussianBlur stdDeviation="7" />
                 </filter>
               </defs>
-              <g filter="url(#claw-blur)" fill="none" stroke="rgba(255,106,0,0.75)" strokeWidth="24">
-                {ALL.map((d) => (
-                  <path key={`s${d}`} d={d} />
-                ))}
+              <g className="dark:hidden">
+                <g filter="url(#claw-blur)" fill="none" stroke="rgba(60,20,4,0.35)" strokeWidth="22">
+                  {ALL.map((d) => (
+                    <path key={`ls${d}`} d={d} />
+                  ))}
+                </g>
+                <g filter="url(#claw-r)" fill="none">
+                  {ALL.map((d) => (
+                    <path key={`lk${d}`} d={d} stroke="rgba(48,16,2,0.95)" strokeWidth="5" />
+                  ))}
+                  {ALL.map((d) => (
+                    <path key={`lh${d}`} d={d} stroke="rgba(120,50,10,0.6)" strokeWidth="1.5" transform="translate(0 -4)" />
+                  ))}
+                </g>
               </g>
-              <g filter="url(#claw-r)" fill="none">
-                {ALL.map((d) => (
-                  <path key={`k${d}`} d={d} stroke="rgba(255,150,40,0.95)" strokeWidth="5" />
-                ))}
-                {ALL.map((d) => (
-                  <path key={`h${d}`} d={d} stroke="rgba(255,226,170,0.85)" strokeWidth="1.5" transform="translate(0 -4)" />
-                ))}
+              <g className="hidden dark:block">
+              <g filter="url(#claw-blur)" fill="none" stroke="rgba(255,106,0,0.75)" strokeWidth="24">
+                  {ALL.map((d) => (
+                    <path key={`s${d}`} d={d} />
+                  ))}
+                </g>
+                <g filter="url(#claw-r)" fill="none">
+                  {ALL.map((d) => (
+                    <path key={`k${d}`} d={d} stroke="rgba(255,150,40,0.95)" strokeWidth="5" />
+                  ))}
+                  {ALL.map((d) => (
+                    <path key={`h${d}`} d={d} stroke="rgba(255,226,170,0.85)" strokeWidth="1.5" transform="translate(0 -4)" />
+                  ))}
+                </g>
               </g>
             </svg>
 
@@ -85,20 +102,20 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
               <div className="mx-auto grid size-14 place-items-center rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 text-[#4a1604] shadow-[0_0_34px_rgba(251,191,36,0.55)] ring-2 ring-amber-100/60 md:size-16">
                 <Crown className="size-7 md:size-8" strokeWidth={2} />
               </div>
-              <span className="inline-flex items-center rounded-full border border-amber-300/50 bg-amber-300/10 px-4 py-1.5 text-[11px] font-extrabold tracking-wide text-amber-200 md:text-xs">
+              <span className="inline-flex items-center rounded-full border border-[#4a1604]/40 bg-[#4a1604]/5 px-4 py-1.5 text-[11px] font-extrabold tracking-wide text-[#4a1604] dark:border-amber-300/50 dark:bg-amber-300/10 dark:text-amber-200 md:text-xs">
                 {badge}
               </span>
-              <h2 className="heading text-xl text-white [text-shadow:0_4px_28px_rgba(255,106,0,0.55)] sm:text-3xl md:text-4xl">{title}</h2>
-              <p className="text-xs font-medium leading-relaxed text-white/80 sm:text-sm md:text-base">{sub}</p>
+              <h2 className="heading text-xl text-[#2a1203] dark:text-white dark:[text-shadow:0_4px_28px_rgba(255,106,0,0.55)] sm:text-3xl md:text-4xl">{title}</h2>
+              <p className="text-xs font-medium leading-relaxed text-[#2a1203]/80 dark:text-white/80 sm:text-sm md:text-base">{sub}</p>
 
-              <ul className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-bold text-white/90 md:text-xs">
+              <ul className="flex flex-wrap items-center justify-center gap-2 pt-1 text-[11px] font-bold text-[#2a1203] dark:text-white/90 md:text-xs">
                 {[
                   { Icon: BadgePercent, text: "خصم على أول طلب" },
                   { Icon: Star, text: "نقاط ولاء على كل طلب" },
                   { Icon: Bike, text: "توصيل سريع لحد بيتك" },
                 ].map(({ Icon, text }) => (
-                  <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/20">
-                    <Icon className="size-3.5 text-amber-300" strokeWidth={2} />
+                  <li key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-3 py-1.5 ring-1 ring-[#4a1604]/20 dark:bg-white/10 dark:ring-white/20">
+                    <Icon className="size-3.5 text-brand-600 dark:text-amber-300" strokeWidth={2} />
                     {text}
                   </li>
                 ))}
@@ -109,7 +126,7 @@ export default function ClawBanner({ settings }: { settings: Record<string, any>
                   <UtensilsCrossed className="size-4" strokeWidth={1.9} />
                   {btn}
                 </Link>
-                <VipPassButton className="btn btn-glass-dark btn-lg border-amber-300/50 text-amber-100" />
+                <VipPassButton className="btn btn-lg border border-[#4a1604]/40 bg-white/70 text-[#4a1604] hover:bg-white dark:btn-glass-dark dark:border-amber-300/50 dark:bg-transparent dark:text-amber-100" />
               </div>
             </div>
           </div>
