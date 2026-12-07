@@ -500,3 +500,12 @@ html.no-intro #intro{display:none}
 @keyframes il-ring{0%{opacity:.9;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
 @keyframes il-up{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.il-track,.il-flash{display:none}.il-logo,.il-name,.il-actions{animation-duration:.01s;animation-delay:0s}}
+
+/* the lion's fingers squeeze a little each time the card in his hand changes */
+@keyframes lion-grip {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(6px) scale(1.015); }
+  100% { transform: translateY(0) scale(1); }
+}
+.lion-grip { animation: lion-grip 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) { .lion-grip { animation: none; } }
