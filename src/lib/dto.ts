@@ -2,6 +2,9 @@ import { parseSizes } from "@/lib/sizes";
 import type { MenuItemDTO } from "@/lib/types";
 import { itemImageUrl } from "@/lib/image-urls";
 
+/** Sandwiches come as they are: no regular / spicy choice. */
+const SANDWICH = /سندوتش|ساندوتش|سندويتش|ساندويتش|sandwich/i;
+
 /** Drinks don't get the spicy / regular choice; everything else does. */
 const NO_SPICY = /كولا|cola|عصير|juice|مياه|water|بيبسي|pepsi|سفن|7up|صودا|soda|مشروب|drink|شاي|قهوة/i;
 
@@ -30,7 +33,7 @@ export function toItemDto(it: {
     price: it.price,
     image: itemImageUrl(String(it.id), it.imageUrl),
     sizes: parseSizes(it.sizes),
-    spicyOption: !NO_SPICY.test(`${it.nameAr} ${it.nameEn}`),
+    spicyOption: !NO_SPICY.test(`${it.nameAr} ${it.nameEn}`) && !SANDWICH.test(`${it.nameAr} ${it.nameEn} ${it.categoryId}`),
     badge: it.badge,
     sortOrder: it.sortOrder,
     isAvailable: Boolean(it.isAvailable),

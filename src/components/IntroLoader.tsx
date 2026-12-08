@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { UtensilsCrossed, ArrowLeft, Tag } from "lucide-react";
+import { UtensilsCrossed, Tag } from "lucide-react";
 
 /** A lion seen from above (bird's-eye), facing right. Legs, tail and body are animated with CSS. */
 function TopLion() {
@@ -135,15 +135,12 @@ export default function IntroLoader() {
         </div>
         <div className="il-name">بروست الأسد</div>
         {step === "main" ? (
-          <div className="il-actions">
+          <div className="il-actions" style={{ flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>
             <button onClick={() => setStep("choose")} className="btn btn-primary btn-md">
               <UtensilsCrossed className="size-4" strokeWidth={2} />
               اطلب الآن
             </button>
-            <button onClick={() => close()} className="btn btn-glass btn-md">
-              ادخل الموقع
-              <ArrowLeft className="size-4" strokeWidth={2} />
-            </button>
+            <p className="text-xs font-bold text-ink-2">طلبك بقا أسهل</p>
           </div>
         ) : (
           <div className="il-actions" style={{ flexDirection: "column", alignItems: "center" }}>
