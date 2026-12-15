@@ -44,6 +44,7 @@ const orderSchema = z.object({
         id: z.string().trim().min(1).max(80),
         size: z.string().trim().max(40).optional().default(""),
         flavor: z.enum(["", "original", "spicy"]).optional().default(""),
+        note: z.string().trim().max(120).optional().default(""),
         quantity: z.number().int().min(1).max(50),
       })
     )
@@ -61,6 +62,7 @@ export interface OrderInputItemPayload {
   id?: string | number;
   size?: string | null;
   flavor?: string | null;
+  note?: string | null;
   quantity?: number;
 }
 
@@ -149,6 +151,7 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
             id: String(i?.menuItemId ?? i?.id ?? ""),
             size: String(i?.size ?? ""),
             flavor: (["original", "spicy"].includes(String(i?.flavor)) ? String(i?.flavor) : "") as "" | "original" | "spicy",
+            note: String(i?.note ?? "").replace(/\s+/g, " ").slice(0, 120),
             quantity: Number(i?.quantity ?? 1),
           }))
         : [],
@@ -159,11 +162,12 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
     const data = parsed.data;
 
     // Merge duplicate lines (same item + same size), then price every line from the database.
-    const lineQty = new Map<string, { id: string; size: string; flavor: string; qty: number }>();
+    const lineQty = new Map<string, { id: string; size: string; flavor: string; qty: number; note: string }>();
     for (const it of data.items) {
       const key = `${it.id}|${it.size}|${it.flavor}`;
-      const cur = lineQty.get(key) || { id: it.id, size: it.size, flavor: it.flavor, qty: 0 };
+      const cur = lineQty.get(key) || { id: it.id, size: it.size, flavor: it.flavor, qty: 0, note: "" };
       cur.qty = Math.min(50, cur.qty + it.quantity);
+      if (it.note && !cur.note.includes(it.note)) cur.note = cur.note ? `${cur.note} / ${it.note}` : it.note;
       lineQty.set(key, cur);
     }
     const allLines = [...lineQty.values()];
@@ -192,10 +196,12 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
     const byId = new Map(dbItems.map((r) => [r.id, r]));
 
     const lines: { itemId: string; nameAr: string; price: number; quantity: number }[] = [];
+    const itemNotes: string[] = [];
     let subtotal = 0;
     for (const l of lineQty.values()) {
       if (l.id.startsWith("offer:") && offerRec) {
         lines.push({ itemId: l.id, nameAr: `${offerRec.title} (عرض)`, price: offerRec.price, quantity: l.qty });
+        if (l.note) itemNotes.push(`${offerRec.title} (عرض): ${l.note}`);
         subtotal += offerRec.price * l.qty;
         continue;
       }
@@ -214,6 +220,7 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       if (l.flavor === "spicy") nameAr += " - سبايسي";
       else if (l.flavor === "original") nameAr += " - عادي";
       lines.push({ itemId: row.id, nameAr, price, quantity: l.qty });
+      if (l.note) itemNotes.push(`${nameAr}: ${l.note}`);
       subtotal += price * l.qty;
     }
 
@@ -255,7 +262,7 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       deliveryFee,
       totalAmount,
       discountAmount,
-      notes: data.notes,
+      notes: [data.notes, itemNotes.length ? `ملحوظات الأصناف:\n${itemNotes.map((n) => `- ${n}`).join("\n")}` : ""].filter(Boolean).join("\n") || data.notes,
       orderType: data.orderType,
       paymentMethod: data.paymentMethod,
       idempotencyKey: idemKey || null,

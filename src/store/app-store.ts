@@ -31,6 +31,8 @@ export interface CartItem {
   flavor?: "original" | "spicy" | null;
   sizeId?: string | null;
   sizeLabel?: string | null;
+  /** free-text note the customer wrote for this line (e.g. no onions) */
+  note?: string;
 }
 
 export interface RecentOrder {
@@ -88,6 +90,7 @@ interface AppState {
   addItem: (item: Omit<CartItem, "qty">, qty: number) => void;
   setQty: (key: string, qty: number) => void;
   removeItem: (key: string) => void;
+  setNote: (key: string, note: string) => void;
   clearCart: () => void;
   pushRecentOrder: (o: RecentOrder) => void;
   pushToast: (t: Omit<Toast, "id">) => void;
@@ -149,6 +152,7 @@ export const useApp = create<AppState>()(
         set({ cart: get().cart.map((c) => (c.key === key ? { ...c, qty } : c)) });
       },
       removeItem: (key) => set({ cart: get().cart.filter((c) => c.key !== key) }),
+      setNote: (key, note) => set({ cart: get().cart.map((c) => (c.key === key ? { ...c, note: note.slice(0, 120) } : c)) }),
       clearCart: () => set({ cart: [] }),
       pushRecentOrder: (o) =>
         set({ recentOrders: [o, ...get().recentOrders.filter((r) => r.orderNumber !== o.orderNumber)].slice(0, 10) }),

@@ -5,7 +5,7 @@ import BagIcon from "@/components/BagIcon";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, Menu, Moon, Sun, UtensilsCrossed, X } from "lucide-react";
+import { BadgeCheck, House, Menu, Moon, Sun, UtensilsCrossed, X } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
   const mounted = useMounted();
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
+  const [away, setAway] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const lang = useApp((s) => s.lang);
@@ -44,7 +45,10 @@ export default function Header({ settings, frontend }: HeaderProps) {
   const brandName = stripEmoji(storeData.brandNameAr || storeData.brand_name_ar || "بروست الأسد");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      setAway(window.scrollY > 140);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -61,8 +65,16 @@ export default function Header({ settings, frontend }: HeaderProps) {
     else openOnboarding("pass");
   };
 
+  // On the menu the top bar slides away once you scroll down; the logo button + sections bar take over (see MenuExplorer).
+  const hideBar = away && Boolean(pathname?.startsWith("/menu")) && !menuOpen;
+
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6 md:pt-4">
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-300 md:px-6 md:pt-4",
+        hideBar && "pointer-events-none -translate-y-[140%]",
+      )}
+    >
       <motion.div
         animate={{ paddingTop: scrolled ? 6 : 10, paddingBottom: scrolled ? 6 : 10 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -71,13 +83,18 @@ export default function Header({ settings, frontend }: HeaderProps) {
           scrolled ? "glass-strong" : "glass",
         )}
       >
-        <Link href="/" className="group flex items-center gap-2.5 ps-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={logoUrl}
-            alt="Broast El-Assad"
-            className="size-10 rounded-full bg-white object-cover ring-1 ring-brand-500/30 transition group-hover:scale-105"
-          />
+        <Link href="/" className="group flex items-center gap-2.5 ps-1" aria-label="الرئيسية">
+          <span className="relative">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={logoUrl}
+              alt="Broast El-Assad"
+              className="size-10 rounded-full bg-white object-cover ring-1 ring-brand-500/30 transition group-hover:scale-105"
+            />
+            <span className="absolute -bottom-1 -end-1 grid size-[18px] place-items-center rounded-full bg-brand-500 text-white ring-2 ring-white">
+              <House className="size-2.5" strokeWidth={2.6} />
+            </span>
+          </span>
           <span className="hidden leading-tight sm:block">
             <span className="block text-[15px] font-extrabold tracking-tight">{brandName}</span>
             <span className="block text-[9px] font-bold uppercase tracking-[0.3em] text-brand-600">Broast El-Assad</span>

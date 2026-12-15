@@ -158,7 +158,7 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3.5 text-right">
-                <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
+                <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="pointer-events-none absolute size-0 overflow-hidden opacity-0" />
                 <div>
                   <label className="block text-[11px] font-bold text-ink-2 mb-1 mr-1">
                     الاسم بالكامل:

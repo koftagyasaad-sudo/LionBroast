@@ -162,7 +162,7 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
           >
             <button
               onClick={dismissTop}
-              className="absolute end-5 top-5 z-10 grid size-9 place-items-center rounded-full bg-surface-2 text-ink-2 transition hover:scale-110 hover:text-ink"
+              className={`absolute end-4 top-4 z-10 grid size-9 place-items-center rounded-full transition hover:scale-110 ${step === "form" ? "bg-white/25 text-white hover:bg-white/35" : "bg-surface-2 text-ink-2 hover:text-ink"}`}
               aria-label={t.misc.close}
             >
               <X className="size-4.5" />
@@ -170,12 +170,20 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
 
             {step === "form" ? (
               <>
+                <div className="-mx-6 -mt-6 mb-5 bg-gradient-to-b from-[#FFA63F] via-[#FF6A00] to-[#D44A00] px-6 pb-5 pt-6 text-center text-white">
+                  <p className="mx-auto max-w-[17rem] text-xl font-black leading-snug sm:max-w-none sm:text-2xl">
+                    {isAr ? "سجل الآن واحصل على خصم على أول أوردر" : "Sign up now and get a discount on your first order"}
+                  </p>
+                  <p className="mt-1.5 text-[11px] font-bold text-white/90">
+                    {isAr ? "سجل مرة واحدة فقط عشان تاخد كارت الولاء بخصومات قوية" : "Register just once to get your loyalty card with big discounts"}
+                  </p>
+                </div>
                 <div className="mb-5 flex items-center gap-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src="/img/mascot-lion.png" alt="Assad mascot" className="size-16 rounded-2xl object-cover ring-2 ring-brand-500/50" />
                   <div>
                     <h2 className="text-2xl font-extrabold tracking-tight">{t.onboarding.title}</h2>
-                    <p className="mt-1 text-sm leading-relaxed text-ink-2">{t.onboarding.subtitle}</p>
+                    
                   </div>
                 </div>
 
@@ -185,7 +193,7 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
                       <User className="size-3.5 text-brand-500" /> {t.onboarding.name}
                     </label>
                     <input className={field} value={form.name} onChange={set("name")} placeholder={t.onboarding.namePh} />
-                    <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-px w-px opacity-0" />
+                    <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="pointer-events-none absolute size-0 overflow-hidden opacity-0" />
                     {errors.name && <p className={errCls}>{errors.name}</p>}
                   </div>
 

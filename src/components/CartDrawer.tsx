@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Drumstick, Minus, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Drumstick, Minus, PencilLine, Plus, Trash2, UtensilsCrossed, X } from "lucide-react";
 import { cartCount, cartSubtotal, useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { stripEmoji } from "@/lib/text";
@@ -16,6 +16,7 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
   const cart = useApp((s) => s.cart);
   const setQty = useApp((s) => s.setQty);
   const removeItem = useApp((s) => s.removeItem);
+  const setNote = useApp((s) => s.setNote);
   const clearCart = useApp((s) => s.clearCart);
 
   const items = mounted ? cart : [];
@@ -73,7 +74,8 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
                 </div>
               ) : (
                 items.map((it) => (
-                  <div key={it.key} className="flex items-center gap-3 rounded-3xl border border-line bg-surface/70 p-3">
+                  <div key={it.key} className="rounded-3xl border border-line bg-surface/70 p-3">
+                  <div className="flex items-center gap-3">
                     <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-100/70 dark:bg-brand-700/20">
                       {it.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -124,6 +126,17 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
                       </button>
                     </div>
                   </div>
+                  <label className="mt-2.5 flex items-center gap-2 rounded-2xl border border-line bg-surface-2/70 px-3 focus-within:border-brand-500">
+                    <PencilLine className="size-3.5 shrink-0 text-brand-600" strokeWidth={1.9} />
+                    <input
+                      value={it.note ?? ""}
+                      onChange={(e) => setNote(it.key, e.target.value)}
+                      maxLength={120}
+                      placeholder="ملحوظة على الصنف ده (مثال: من غير بصل)"
+                      className="min-w-0 flex-1 bg-transparent py-2 text-xs font-semibold outline-none placeholder:text-ink-2/60"
+                    />
+                  </label>
+                  </div>
                 ))
               )}
             </div>
@@ -140,15 +153,19 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
                     <span>يُحسبان في الخطوة التالية</span>
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <button onClick={clearCart} className="btn btn-glass btn-lg !px-5 text-ink-2 hover:!text-red-500">
-                    تفريغ
-                  </button>
+                <div className="flex items-center gap-2">
                   <Link href="/checkout" onClick={() => setOpen(false)} className="btn btn-primary btn-lg flex-1">
                     إتمام الطلب
                     <ArrowLeft className="size-4" strokeWidth={2} />
                   </Link>
+                  <Link href="/menu" onClick={() => setOpen(false)} className="btn btn-glass btn-md shrink-0 !px-3.5 text-xs">
+                    <UtensilsCrossed className="size-3.5 text-brand-600" strokeWidth={2} />
+                    نسيت تضيف حاجة؟
+                  </Link>
                 </div>
+                <button onClick={clearCart} className="mx-auto block text-xs font-bold text-ink-2 transition hover:text-red-500">
+                  تفريغ السلة
+                </button>
               </div>
             )}
           </motion.aside>

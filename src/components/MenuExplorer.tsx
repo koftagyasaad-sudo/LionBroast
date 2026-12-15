@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Baby,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  House,
   CirclePlus,
   CookingPot,
   Crown,
@@ -23,7 +27,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useApp } from "@/store/app-store";
+import { cartCount, useApp } from "@/store/app-store";
+import BagIcon from "@/components/BagIcon";
 import { money } from "@/lib/utils";
 import type { MenuItemDTO } from "@/lib/types";
 
@@ -34,7 +39,6 @@ interface MenuExplorerProps {
 }
 
 const PREVIEW = 2;
-const VISIBLE_CATS = 3;
 
 /** Picks an icon from the category name. */
 function catIcon(name: string): LucideIcon {
@@ -129,8 +133,20 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
   const [activeCat, setActiveCat] = useState<string>("all");
   const [q, setQ] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
   const listTop = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const setCartOpen = useApp((s) => s.setCartOpen);
+  const cartLines = useApp((s) => s.cart);
+  const logo = "/img/logo-sm.webp";
+
+  // Same threshold as the site header: past it, the header slides away and this bar moves to the very top.
+  useEffect(() => {
+    const on = () => setCompact(window.scrollY > 140);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   // /menu?c=<id> opens that section directly; otherwise start at the top of the page.
   useEffect(() => {
@@ -168,19 +184,24 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
     .map((c: any) => ({ ...c, shown: c.items.filter(matches) }))
     .filter((c: any) => c.shown.length > 0);
 
-  const front = cats.slice(0, VISIBLE_CATS);
-  const rest = cats.slice(VISIBLE_CATS);
-  const activeInRest = rest.find((c: any) => c.id === activeCat);
-
   const pick = (id: string) => {
     setActiveCat(id);
-    setMoreOpen(false);
     requestAnimationFrame(() => listTop.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
+  // keep the chosen section visible inside the swipe bar
+  useEffect(() => {
+    const el = strip.current?.querySelector<HTMLElement>('[data-on="1"]');
+    el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [activeCat]);
+
+  const nudge = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * 220, behavior: "smooth" });
+
   const pill = (on: boolean) =>
-    `shrink-0 rounded-full px-3.5 py-2 text-xs font-extrabold transition ${
-      on ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-8px_rgba(234,88,12,0.85)]" : "bg-surface/80 text-ink hover:bg-brand-500/10"
+    `shrink-0 snap-center whitespace-nowrap rounded-full px-4 py-2 text-xs font-extrabold transition ${
+      on
+        ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-8px_rgba(234,88,12,0.85)] ring-2 ring-brand-300"
+        : "border border-line bg-surface text-ink hover:bg-brand-500/10"
     }`;
 
   return (
@@ -216,59 +237,76 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
         </div>
       </div>
 
-      {/* sticky category bar: a few sections + the rest in a dropdown */}
-      <div className="sticky top-[4.6rem] z-30 md:top-24">
-        <div className="relative flex items-center gap-1.5 rounded-full border border-line bg-surface/95 p-1.5 shadow-[0_10px_30px_-16px_rgba(120,45,0,.45)] backdrop-blur">
-          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
-            <button onClick={() => pick("all")} className={pill(activeCat === "all")}>
-              <LayoutGrid className="-mt-0.5 me-1 inline size-3.5" strokeWidth={2} />
-              الكل
-            </button>
-            {front.map((c: any) => (
-              <button key={c.id} onClick={() => pick(c.id)} className={pill(activeCat === c.id)}>
-                {c.nameAr}
-              </button>
-            ))}
-          </div>
-          {rest.length > 0 && (
-            <button onClick={() => setMoreOpen((v) => !v)} className={`${pill(Boolean(activeInRest))} flex items-center gap-1`} aria-expanded={moreOpen}>
-              <span className="max-w-24 truncate">{activeInRest ? activeInRest.nameAr : "أقسام أكتر"}</span>
-              <ChevronDown className={`size-3.5 transition ${moreOpen ? "rotate-180" : ""}`} strokeWidth={2.4} />
-            </button>
-          )}
-
-          <AnimatePresence>
-            {moreOpen && (
+      {/* sticky bar: home (logo) button + all sections in one swipeable strip */}
+      <div className={`sticky z-30 transition-[top] duration-300 ${compact ? "top-2 md:top-3" : "top-[4.6rem] md:top-24"}`}>
+        <div className="flex items-center gap-2">
+          <AnimatePresence initial={false}>
+            {compact && (
               <motion.div
-                initial={{ opacity: 0, y: -8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                transition={{ duration: 0.2 }}
-                className="absolute inset-x-0 top-full mt-2 grid border border-line bg-surface grid-cols-2 gap-1.5 rounded-[1.6rem] p-2 shadow-2xl sm:grid-cols-3"
+                key="home"
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.6 }}
+                transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                className="shrink-0"
               >
-                {rest.map((c: any) => {
-                  const Icon = catIcon(`${c.nameAr} ${c.nameEn || ""}`);
-                  const on = activeCat === c.id;
-                  return (
-                    <button
-                      key={c.id}
-                      onClick={() => pick(c.id)}
-                      className={`flex items-center gap-2 rounded-2xl px-3 py-2.5 text-start text-xs font-extrabold transition ${on ? "bg-brand-500 text-white" : "hover:bg-brand-500/10"}`}
-                    >
-                      <Icon className={`size-4 shrink-0 ${on ? "" : "text-brand-600"}`} strokeWidth={1.9} />
-                      <span className="truncate">{c.nameAr}</span>
-                      <span className={`ms-auto text-[10px] ${on ? "text-white/80" : "text-ink-2"}`}>{c.items.length}</span>
-                    </button>
-                  );
-                })}
+                <Link href="/" aria-label="الرئيسية" className="relative block">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={logo} alt="" className="size-12 rounded-full bg-white object-cover shadow-[0_10px_24px_-10px_rgba(120,45,0,.6)] ring-2 ring-brand-500/40" />
+                  <span className="absolute -bottom-0.5 -end-0.5 grid size-5 place-items-center rounded-full bg-brand-500 text-white ring-2 ring-white">
+                    <House className="size-3" strokeWidth={2.6} />
+                  </span>
+                </Link>
               </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="relative flex min-w-0 flex-1 items-center rounded-full border border-line bg-surface/95 shadow-[0_10px_30px_-16px_rgba(120,45,0,.45)] backdrop-blur">
+            <button onClick={() => nudge(1)} className="ms-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="يمين">
+              <ChevronRight className="size-4" strokeWidth={2.4} />
+            </button>
+            <div ref={strip} className="flex min-w-0 flex-1 snap-x items-center gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button data-on={activeCat === "all" ? "1" : undefined} onClick={() => pick("all")} className={pill(activeCat === "all")}>
+                <LayoutGrid className="-mt-0.5 me-1 inline size-3.5" strokeWidth={2} />
+                الكل
+              </button>
+              {cats.map((c: any) => (
+                <button key={c.id} data-on={activeCat === c.id ? "1" : undefined} onClick={() => pick(c.id)} className={pill(activeCat === c.id)}>
+                  {c.nameAr}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => nudge(-1)} className="me-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="شمال">
+              <ChevronLeft className="size-4" strokeWidth={2.4} />
+            </button>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {compact && (
+              <motion.button
+                key="cart"
+                initial={{ opacity: 0, scale: 0.6 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.6 }}
+                transition={{ type: "spring", stiffness: 420, damping: 28 }}
+                onClick={() => setCartOpen(true)}
+                className="icon-btn icon-btn-primary relative shrink-0"
+                aria-label="السلة"
+              >
+                <BagIcon className="size-[21px]" />
+                {cartCount(cartLines) > 0 && (
+                  <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-5 text-bg ring-2 ring-bg">
+                    {cartCount(cartLines)}
+                  </span>
+                )}
+              </motion.button>
             )}
           </AnimatePresence>
         </div>
       </div>
 
       {/* sections */}
-      <div ref={listTop} className="scroll-mt-36 space-y-9">
+      <div ref={listTop} className="scroll-mt-28 space-y-9">
         <AnimatePresence mode="popLayout">
           {visibleCats.map((c: any) => {
             const Icon = catIcon(`${c.nameAr} ${c.nameEn || ""}`);
@@ -296,11 +334,9 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
                   <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[10px] font-bold text-ink-2">{c.shown.length}</span>
                   <span className="h-px flex-1 bg-gradient-to-l from-transparent via-line to-line" />
                   {!single && more > 0 && (
-                    <button
-                      className="flex shrink-0 items-center gap-1 text-xs font-extrabold text-brand-600"
-                    >
-                      {open ? "أقل" : "الكل"}
-                      <ChevronDown className={`size-3.5 transition ${open ? "rotate-180" : "-rotate-90"}`} />
+                    <button className="flex shrink-0 items-center gap-1 rounded-full bg-brand-500 px-3 py-1 text-xs font-extrabold text-white shadow-[0_8px_16px_-8px_rgba(234,88,12,.9)]">
+                      {open ? "أقل" : `+${more} صنف`}
+                      <ChevronDown className={`size-3.5 transition ${open ? "rotate-180" : ""}`} />
                     </button>
                   )}
                 </div>
@@ -316,10 +352,14 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
                 {!single && more > 0 && (
                   <button
                     onClick={() => setExpanded((e) => ({ ...e, [c.id]: !e[c.id] }))}
-                    className="mx-auto mt-3 flex items-center gap-1.5 rounded-full border border-brand-500/25 px-5 py-2 text-xs font-extrabold text-brand-700 transition hover:bg-brand-500/10 dark:text-brand-300"
+                    className={`mx-auto mt-4 flex items-center gap-2 rounded-full px-8 py-3 text-sm font-black transition active:scale-95 ${
+                      open
+                        ? "border-2 border-brand-500 bg-surface text-brand-700"
+                        : "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_14px_28px_-12px_rgba(234,88,12,.95)] ring-4 ring-brand-500/15"
+                    }`}
                   >
                     {open ? "عرض أقل" : `عرض المزيد (${more})`}
-                    <ChevronDown className={`size-4 transition ${open ? "rotate-180" : ""}`} />
+                    <ChevronDown className={`size-4 ${open ? "rotate-180" : "animate-bounce"}`} strokeWidth={2.6} />
                   </button>
                 )}
               </motion.section>

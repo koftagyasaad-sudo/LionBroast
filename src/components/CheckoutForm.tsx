@@ -124,7 +124,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         address: addressText,
         deliveryZoneId: isDelivery && zone ? zone.id : undefined,
         notes: form.notes.trim(),
-        items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", flavor: i.flavor ?? "", quantity: i.qty })),
+        items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", flavor: i.flavor ?? "", note: i.note ?? "", quantity: i.qty })),
       };
       // Same key for the same order content (survives a refresh), a new key if anything changed.
       const sig = JSON.stringify(orderPayload);
@@ -162,7 +162,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         return;
       }
       const lines = items
-        .map((i, n) => `${n + 1}. ${stripEmoji(i.nameAr)}${i.sizeLabel ? ` (${i.sizeLabel})` : ""}${i.flavor === "spicy" ? " - سبايسي" : i.flavor === "original" ? " - عادي" : ""} × ${i.qty}`)
+        .map((i, n) => `${n + 1}. ${stripEmoji(i.nameAr)}${i.sizeLabel ? ` (${i.sizeLabel})` : ""}${i.flavor === "spicy" ? " - سبايسي" : i.flavor === "original" ? " - عادي" : ""} × ${i.qty}${i.note?.trim() ? `\n   ملحوظة: ${i.note.trim()}` : ""}`)
         .join("\n");
       const waText = [
         `*طلب جديد - بروست الأسد*`,
@@ -272,7 +272,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         tabIndex={-1}
         autoComplete="off"
         aria-hidden="true"
-        className="absolute -left-[9999px] h-px w-px opacity-0"
+        className="pointer-events-none absolute size-0 overflow-hidden opacity-0"
       />
       <div className="glass-strong space-y-5 rounded-[2rem] p-6 md:p-8">
         <div>
@@ -406,10 +406,6 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
           </div>
         )}
 
-        <div>
-          <label className="mb-1.5 block text-xs font-bold text-ink-2">ملاحظات (اختياري)</label>
-          <input className={input} value={form.notes} onChange={set("notes")} placeholder="مثال: من غير بصل" maxLength={500} />
-        </div>
       </div>
 
       <aside className="glass-strong h-fit space-y-4 rounded-[2rem] p-6 lg:sticky lg:top-28">
@@ -429,6 +425,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
                 {stripEmoji(i.nameAr)}
                 {i.flavor === "spicy" && <span className="ms-1 text-[10px] font-bold text-red-600">سبايسي</span>}
                 {i.flavor === "original" && <span className="ms-1 text-[10px] font-bold text-ink-2">عادي</span>} <span className="text-ink-2">× {i.qty}</span>
+                {i.note?.trim() && <span className="mt-0.5 block truncate text-[10px] font-semibold text-brand-700">ملحوظة: {i.note.trim()}</span>}
               </span>
               <span className="font-extrabold">{Math.round(i.unitPrice * i.qty * 100) / 100}</span>
             </div>
@@ -444,6 +441,10 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
             <span>التوصيل</span>
             <span className="font-bold text-ink">{!isDelivery ? "بدون" : outOfRange ? "يُحدد بعد المراجعة" : zone ? `${fee} ج.م` : "—"}</span>
           </div>
+          <div className="pt-1">
+            <label className="mb-1 block text-[11px] font-bold text-ink-2">ملاحظات على الطلب (اختياري)</label>
+            <textarea className={`${input} min-h-16 resize-none !py-2.5 text-xs`} value={form.notes} onChange={set("notes")} placeholder="مثال: الدليفري يرن عند الباب" maxLength={500} />
+          </div>
           <div className="flex justify-between border-t border-line pt-3 text-base font-extrabold">
             <span>الإجمالي</span>
             <span className="text-brand-600">{subtotal + (outOfRange ? 0 : fee)} ج.م{outOfRange ? " + توصيل" : ""}</span>
@@ -453,9 +454,14 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
 
         {serverError && <p className="rounded-2xl bg-red-500/10 p-3 text-xs font-bold text-red-600">{serverError}</p>}
 
-        <button type="submit" disabled={busy || items.length === 0} className="btn btn-primary btn-lg w-full">
-          {busy ? "جاري الإرسال..." : "تأكيد الطلب"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="submit" disabled={busy || items.length === 0} className="btn btn-primary btn-lg min-w-0 flex-1">
+            {busy ? "جاري الإرسال..." : "تأكيد الطلب"}
+          </button>
+          <Link href="/menu" className="btn btn-glass btn-md shrink-0 !px-3.5 text-xs">
+            نسيت تضيف حاجة؟
+          </Link>
+        </div>
       </aside>
     </form>
   );
