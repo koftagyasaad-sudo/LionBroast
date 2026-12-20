@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import IntroLoader from "@/components/IntroLoader";
 import TimedOffer from "@/components/TimedOffer";
 import ClientBoot from "@/components/ClientBoot";
+import ClickFeedback from "@/components/ClickFeedback";
 import Toaster from "@/components/Toaster";
 import ScrollProgress from "@/components/motion/ScrollProgress";
 import SiteBackground from "@/components/motion/SiteBackground";
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <IntroLoader />
         <SiteBackground />
         <ClientBoot />
+        <ClickFeedback />
         <ScrollProgress />
         {children}
         <Toaster />

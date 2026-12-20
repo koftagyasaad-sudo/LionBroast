@@ -5,7 +5,8 @@ import BagIcon from "@/components/BagIcon";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, House, Menu, Moon, Sun, UtensilsCrossed, X } from "lucide-react";
+import { BadgeCheck, House, Menu, Moon, Sun, UtensilsCrossed, Volume2, VolumeX, X } from "lucide-react";
+import { tapFeedback } from "@/lib/feedback";
 import { useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,12 @@ export default function Header({ settings, frontend }: HeaderProps) {
   const customer = useApp((s) => s.customer);
   const setLang = useApp((s) => s.setLang);
   const setTheme = useApp((s) => s.setTheme);
+  const fxMuted = useApp((s) => s.fxMuted);
+  const setFxMuted = useApp((s) => s.setFxMuted);
+  const toggleFx = () => {
+    if (fxMuted) tapFeedback();
+    setFxMuted(!fxMuted);
+  };
   const setCartOpen = useApp((s) => s.setCartOpen);
   const setPassOpen = useApp((s) => s.setPassOpen);
   const openOnboarding = useApp((s) => s.openOnboarding);
@@ -165,6 +172,10 @@ export default function Header({ settings, frontend }: HeaderProps) {
             )}
           </button>
 
+          <button onClick={toggleFx} className="icon-btn hidden !size-10 sm:inline-flex" aria-label="الصوت والاهتزاز" title={mounted && fxMuted ? "تشغيل صوت الضغط" : "كتم صوت الضغط"}>
+            {mounted && fxMuted ? <VolumeX className="size-[18px]" strokeWidth={1.75} /> : <Volume2 className="size-[18px]" strokeWidth={1.75} />}
+          </button>
+
           <button onClick={openPass} className="icon-btn hidden !w-auto gap-1.5 px-3.5 text-xs font-bold sm:inline-flex">
             <BadgeCheck className="size-4 text-brand-600" strokeWidth={1.75} />
             <span>بطاقة VIP</span>
@@ -213,6 +224,13 @@ export default function Header({ settings, frontend }: HeaderProps) {
                 {l.label}
               </Link>
             ))}
+            <button
+              onClick={toggleFx}
+              className="flex w-full items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold hover:bg-brand-500/10 sm:hidden"
+            >
+              {mounted && fxMuted ? <VolumeX className="size-4" strokeWidth={1.75} /> : <Volume2 className="size-4" strokeWidth={1.75} />}
+              {mounted && fxMuted ? "تشغيل صوت واهتزاز الضغط" : "كتم صوت واهتزاز الضغط"}
+            </button>
             <button
               onClick={() => {
                 setMenuOpen(false);

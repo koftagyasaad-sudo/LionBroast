@@ -53,6 +53,8 @@ interface AppState {
   /* persisted */
   lang: Lang;
   theme: Theme;
+  /** true = no click sound / vibration */
+  fxMuted: boolean;
   onboarded: boolean; // modal was completed or skipped once
   customer: CustomerProfile | null;
   customerCode: string | null;
@@ -77,6 +79,7 @@ interface AppState {
   openItemDialog: (item: MenuItemDTO) => void;
   closeItemDialog: () => void;
   setTheme: (t: Theme) => void;
+  setFxMuted: (m: boolean) => void;
   setCartOpen: (v: boolean) => void;
   openOnboarding: (reason: AppState["onboardingReason"]) => void;
   closeOnboarding: () => void;
@@ -104,6 +107,7 @@ export const useApp = create<AppState>()(
     (set, get) => ({
       lang: "ar",
       theme: "light",
+      fxMuted: false,
       onboarded: false,
       customer: null,
       customerCode: null,
@@ -126,6 +130,7 @@ export const useApp = create<AppState>()(
 
       setLang: (lang) => set({ lang }),
       setTheme: (theme) => set({ theme }),
+      setFxMuted: (fxMuted) => set({ fxMuted }),
       setCartOpen: (cartOpen) => set({ cartOpen }),
       openOnboarding: (reason) => set({ onboardingOpen: true, onboardingReason: reason }),
       closeOnboarding: () => set({ onboardingOpen: false }),
@@ -176,6 +181,7 @@ export const useApp = create<AppState>()(
       partialize: (s) => ({
         lang: s.lang,
         theme: s.theme,
+        fxMuted: s.fxMuted,
         onboarded: s.onboarded,
         customer: s.customer,
         customerCode: s.customerCode,
