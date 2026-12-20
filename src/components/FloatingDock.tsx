@@ -155,16 +155,17 @@ export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsa
           )}
         </AnimatePresence>
 
-        {/* mini bag, above the + button, whenever the bag has something */}
+        <div className="flex items-center gap-2.5">
+        {/* bag beside the + button (always there; shows the total once it has something) */}
         <AnimatePresence>
-          {count > 0 && !expanded && (
+          {!expanded && (
             <motion.button
-              initial={{ opacity: 0, y: 16, scale: 0.7 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.7 }}
+              initial={{ opacity: 0, x: 16, scale: 0.7 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 12, scale: 0.7 }}
               transition={{ type: "spring", stiffness: 420, damping: 26 }}
               onClick={() => setCartOpen(true)}
-              className="flex items-center gap-2 rounded-full bg-ink py-2 pe-4 ps-2 text-bg shadow-2xl"
+              className={`flex items-center gap-2 rounded-full bg-ink py-2 text-bg shadow-2xl ${count > 0 ? "pe-4 ps-2" : "px-2"}`}
               aria-label="السلة"
             >
               <motion.span
@@ -175,9 +176,9 @@ export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsa
                 className="relative grid size-9 place-items-center rounded-full bg-brand-500 text-white"
               >
                 <BagIcon className="size-5" />
-                <span className="absolute -end-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-white px-1 text-[10px] font-black leading-[18px] text-brand-700">{count}</span>
+                {count > 0 && <span className="absolute -end-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-white px-1 text-[10px] font-black leading-[18px] text-brand-700">{count}</span>}
               </motion.span>
-              <span className="text-xs font-extrabold" dir="rtl">{total} ج.م</span>
+              {count > 0 && <span className="text-xs font-extrabold" dir="rtl">{total} ج.م</span>}
             </motion.button>
           )}
         </AnimatePresence>
@@ -193,6 +194,7 @@ export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsa
           </motion.span>
           {!expanded && promo.enabled && <span className="absolute -end-0.5 -top-0.5 size-3.5 animate-pulse-dot rounded-full bg-cheese-400 ring-2 ring-bg" />}
         </motion.button>
+        </div>
       </div>
 
       {/* Promo bulletin modal */}

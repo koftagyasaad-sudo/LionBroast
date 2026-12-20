@@ -27,8 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { cartCount, useApp } from "@/store/app-store";
-import BagIcon from "@/components/BagIcon";
+import { useApp } from "@/store/app-store";
 import { money } from "@/lib/utils";
 import type { MenuItemDTO } from "@/lib/types";
 
@@ -136,8 +135,6 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
   const [compact, setCompact] = useState(false);
   const listTop = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const setCartOpen = useApp((s) => s.setCartOpen);
-  const cartLines = useApp((s) => s.cart);
   const logo = "/img/logo-sm.webp";
 
   // Same threshold as the site header: past it, the header slides away and this bar moves to the very top.
@@ -237,71 +234,47 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
         </div>
       </div>
 
-      {/* sticky bar: home (logo) button + all sections in one swipeable strip */}
-      <div className={`sticky z-30 transition-[top] duration-300 ${compact ? "top-2 md:top-3" : "top-[4.6rem] md:top-24"}`}>
-        <div className="flex items-center gap-2">
-          <AnimatePresence initial={false}>
-            {compact && (
-              <motion.div
-                key="home"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.6 }}
-                transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                className="shrink-0"
-              >
-                <Link href="/" aria-label="الرئيسية" className="relative block">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={logo} alt="" className="size-12 rounded-full bg-white object-cover shadow-[0_10px_24px_-10px_rgba(120,45,0,.6)] ring-2 ring-brand-500/40" />
-                  <span className="absolute -bottom-0.5 -end-0.5 grid size-5 place-items-center rounded-full bg-brand-500 text-white ring-2 ring-white">
-                    <House className="size-3" strokeWidth={2.6} />
-                  </span>
-                </Link>
-              </motion.div>
-            )}
-          </AnimatePresence>
+      {/* sticky bar: all sections in one swipeable strip; once scrolled, the logo (home) floats above its right edge */}
+      <div className={`sticky z-30 transition-[top] duration-300 ${compact ? "top-12 md:top-14" : "top-[4.6rem] md:top-24"}`}>
+        <AnimatePresence initial={false}>
+          {compact && (
+            <motion.div
+              key="home"
+              initial={{ opacity: 0, scale: 0.6, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.6, y: 10 }}
+              transition={{ type: "spring", stiffness: 420, damping: 28 }}
+              className="absolute -top-10 start-3 z-10"
+            >
+              <Link href="/" aria-label="الرئيسية" className="relative block">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logo} alt="" className="size-12 rounded-full bg-white object-cover shadow-[0_10px_24px_-10px_rgba(120,45,0,.6)] ring-2 ring-brand-500/40" />
+                <span className="absolute -bottom-0.5 -end-0.5 grid size-5 place-items-center rounded-full bg-brand-500 text-white ring-2 ring-white">
+                  <House className="size-3" strokeWidth={2.6} />
+                </span>
+              </Link>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-          <div className="relative flex min-w-0 flex-1 items-center rounded-full border border-line bg-surface/95 shadow-[0_10px_30px_-16px_rgba(120,45,0,.45)] backdrop-blur">
-            <button onClick={() => nudge(1)} className="ms-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="يمين">
-              <ChevronRight className="size-4" strokeWidth={2.4} />
+        <div className="relative flex min-w-0 items-center rounded-full border border-line bg-surface/95 shadow-[0_10px_30px_-16px_rgba(120,45,0,.45)] backdrop-blur">
+          <button onClick={() => nudge(1)} className="ms-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="يمين">
+            <ChevronRight className="size-4" strokeWidth={2.4} />
+          </button>
+          <div ref={strip} className={`flex min-w-0 flex-1 snap-x items-center gap-1.5 overflow-x-auto px-1.5 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${compact ? "pt-3" : "pt-1.5"}`}>
+            <button data-on={activeCat === "all" ? "1" : undefined} onClick={() => pick("all")} className={pill(activeCat === "all")}>
+              <LayoutGrid className="-mt-0.5 me-1 inline size-3.5" strokeWidth={2} />
+              الكل
             </button>
-            <div ref={strip} className="flex min-w-0 flex-1 snap-x items-center gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <button data-on={activeCat === "all" ? "1" : undefined} onClick={() => pick("all")} className={pill(activeCat === "all")}>
-                <LayoutGrid className="-mt-0.5 me-1 inline size-3.5" strokeWidth={2} />
-                الكل
+            {cats.map((c: any) => (
+              <button key={c.id} data-on={activeCat === c.id ? "1" : undefined} onClick={() => pick(c.id)} className={pill(activeCat === c.id)}>
+                {c.nameAr}
               </button>
-              {cats.map((c: any) => (
-                <button key={c.id} data-on={activeCat === c.id ? "1" : undefined} onClick={() => pick(c.id)} className={pill(activeCat === c.id)}>
-                  {c.nameAr}
-                </button>
-              ))}
-            </div>
-            <button onClick={() => nudge(-1)} className="me-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="شمال">
-              <ChevronLeft className="size-4" strokeWidth={2.4} />
-            </button>
+            ))}
           </div>
-
-          <AnimatePresence initial={false}>
-            {compact && (
-              <motion.button
-                key="cart"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.6 }}
-                transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                onClick={() => setCartOpen(true)}
-                className="icon-btn icon-btn-primary relative shrink-0"
-                aria-label="السلة"
-              >
-                <BagIcon className="size-[21px]" />
-                {cartCount(cartLines) > 0 && (
-                  <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold leading-5 text-bg ring-2 ring-bg">
-                    {cartCount(cartLines)}
-                  </span>
-                )}
-              </motion.button>
-            )}
-          </AnimatePresence>
+          <button onClick={() => nudge(-1)} className="me-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="شمال">
+            <ChevronLeft className="size-4" strokeWidth={2.4} />
+          </button>
         </div>
       </div>
 
