@@ -190,7 +190,7 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
   useEffect(() => {
     const el = strip.current?.querySelector<HTMLElement>('[data-on="1"]');
     el?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-  }, [activeCat]);
+  }, [activeCat, compact]);
 
   const nudge = (dir: 1 | -1) => strip.current?.scrollBy({ left: dir * 220, behavior: "smooth" });
 
@@ -234,52 +234,53 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
         </div>
       </div>
 
-      {/* sticky bar: all sections in one swipeable strip; once scrolled, the logo (home) floats above its right edge */}
-      <div className={`sticky z-30 transition-[top] duration-300 ${compact ? "top-12 md:top-14" : "top-[4.6rem] md:top-24"}`}>
-        <AnimatePresence initial={false}>
+      {/* sections bar: sticky under the header; once scrolled it becomes a full-width header glued to the top (logo = home button on the right) */}
+      {compact && <div className="h-14" aria-hidden="true" />}
+      <div
+        className={
+          compact
+            ? "fixed inset-x-0 top-0 z-40 !mt-0 border-b border-line bg-surface shadow-[0_10px_26px_-14px_rgba(120,45,0,.55)] pt-[env(safe-area-inset-top)]"
+            : "sticky top-[4.6rem] z-30 md:top-24"
+        }
+      >
+        <div className={compact ? "mx-auto flex max-w-7xl items-center gap-2 px-3 py-1.5 md:px-8" : ""}>
           {compact && (
-            <motion.div
-              key="home"
-              initial={{ opacity: 0, scale: 0.6, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.6, y: 10 }}
-              transition={{ type: "spring", stiffness: 420, damping: 28 }}
-              className="absolute -top-10 start-3 z-10"
-            >
-              <Link href="/" aria-label="الرئيسية" className="relative block">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={logo} alt="" className="size-12 rounded-full bg-white object-cover shadow-[0_10px_24px_-10px_rgba(120,45,0,.6)] ring-2 ring-brand-500/40" />
-                <span className="absolute -bottom-0.5 -end-0.5 grid size-5 place-items-center rounded-full bg-brand-500 text-white ring-2 ring-white">
-                  <House className="size-3" strokeWidth={2.6} />
-                </span>
-              </Link>
-            </motion.div>
+            <Link href="/" aria-label="الرئيسية" className="relative block shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logo} alt="" className="size-11 rounded-full bg-white object-cover ring-2 ring-brand-500/40" />
+              <span className="absolute -bottom-0.5 -end-0.5 grid size-[18px] place-items-center rounded-full bg-brand-500 text-white ring-2 ring-white">
+                <House className="size-2.5" strokeWidth={2.6} />
+              </span>
+            </Link>
           )}
-        </AnimatePresence>
-
-        <div className="relative flex min-w-0 items-center rounded-full border border-line bg-surface/95 shadow-[0_10px_30px_-16px_rgba(120,45,0,.45)] backdrop-blur">
-          <button onClick={() => nudge(1)} className="ms-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="يمين">
-            <ChevronRight className="size-4" strokeWidth={2.4} />
-          </button>
-          <div ref={strip} className={`flex min-w-0 flex-1 snap-x items-center gap-1.5 overflow-x-auto px-1.5 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${compact ? "pt-3" : "pt-1.5"}`}>
-            <button data-on={activeCat === "all" ? "1" : undefined} onClick={() => pick("all")} className={pill(activeCat === "all")}>
-              <LayoutGrid className="-mt-0.5 me-1 inline size-3.5" strokeWidth={2} />
-              الكل
+          <div
+            className={`relative flex min-w-0 flex-1 items-center rounded-full ${
+              compact ? "" : "border border-line bg-surface/95 shadow-[0_10px_30px_-16px_rgba(120,45,0,.45)] backdrop-blur"
+            }`}
+          >
+            <button onClick={() => nudge(1)} className="ms-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="يمين">
+              <ChevronRight className="size-4" strokeWidth={2.4} />
             </button>
-            {cats.map((c: any) => (
-              <button key={c.id} data-on={activeCat === c.id ? "1" : undefined} onClick={() => pick(c.id)} className={pill(activeCat === c.id)}>
-                {c.nameAr}
+            <div ref={strip} className="flex min-w-0 flex-1 snap-x items-center gap-1.5 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button data-on={activeCat === "all" ? "1" : undefined} onClick={() => pick("all")} className={pill(activeCat === "all")}>
+                <LayoutGrid className="-mt-0.5 me-1 inline size-3.5" strokeWidth={2} />
+                الكل
               </button>
-            ))}
+              {cats.map((c: any) => (
+                <button key={c.id} data-on={activeCat === c.id ? "1" : undefined} onClick={() => pick(c.id)} className={pill(activeCat === c.id)}>
+                  {c.nameAr}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => nudge(-1)} className="me-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="شمال">
+              <ChevronLeft className="size-4" strokeWidth={2.4} />
+            </button>
           </div>
-          <button onClick={() => nudge(-1)} className="me-1 hidden size-8 shrink-0 place-items-center rounded-full text-brand-600 hover:bg-brand-500/10 md:grid" aria-label="شمال">
-            <ChevronLeft className="size-4" strokeWidth={2.4} />
-          </button>
         </div>
       </div>
 
       {/* sections */}
-      <div ref={listTop} className="scroll-mt-28 space-y-9">
+      <div ref={listTop} className="scroll-mt-20 space-y-9">
         <AnimatePresence mode="popLayout">
           {visibleCats.map((c: any) => {
             const Icon = catIcon(`${c.nameAr} ${c.nameEn || ""}`);
