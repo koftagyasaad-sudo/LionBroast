@@ -4,10 +4,17 @@ import MenuExplorer from "@/components/MenuExplorer";
 import HeroSlider from "@/components/HeroSlider";
 import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
 import { toItemDto } from "@/lib/dto";
+import { pickAddOns } from "@/lib/add-ons";
 
 // Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
 // Rebuilt right away whenever the dashboard saves; the daily rebuild is only a safety net.
 export const revalidate = 86400;
+
+export const metadata = {
+  title: "المنيو والأسعار",
+  description: "منيو بروست الأسد دسوق بالأسعار: وجبات بروست، ساندوتشات، وجبات عائلية واستربس. اطلب أونلاين دليفري أو تيك أواي.",
+  alternates: { canonical: "/menu" },
+};
 
 
 export default async function MenuPage() {
@@ -34,8 +41,8 @@ export default async function MenuPage() {
   }));
 
   return (
-    <StoreChrome zones={zonesList} promo={promo ?? undefined} settings={settings}>
-      <HeroSlider frontend={{ heroSlides: settings?.heroSlides ?? null }} />
+    <StoreChrome zones={zonesList} promo={promo ?? undefined} settings={settings} addOns={pickAddOns(cats.map((c) => ({ ...c, items: available.filter((i) => i.categoryId === c.id) })))}>
+      <HeroSlider headingTag="h2" frontend={{ heroSlides: settings?.heroSlides ?? null }} />
       <div className="mx-auto max-w-7xl px-4 pb-24 pt-4 md:px-8">
         <Suspense fallback={null}>
           <MenuExplorer categories={cats} items={available} hours={settings?.storeHours} />

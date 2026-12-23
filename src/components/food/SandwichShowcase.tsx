@@ -45,7 +45,7 @@ function Card({ i, active, wide }: { i: number; active: MotionValue<number>; wid
           src={s.cutout}
           alt={`${s.nameAr} — ${s.nameEn}`}
           draggable={false}
-          loading={i < 2 ? "eager" : "lazy"}
+          loading="lazy"
           className="relative w-full select-none drop-shadow-[0_30px_30px_rgba(120,40,0,0.35)]"
         />
       </div>

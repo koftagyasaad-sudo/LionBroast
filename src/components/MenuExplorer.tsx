@@ -29,6 +29,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/store/app-store";
 import StoreNotice from "@/components/StoreNotice";
+import ReorderStrip from "@/components/ReorderStrip";
 import { money } from "@/lib/utils";
 import type { MenuItemDTO } from "@/lib/types";
 
@@ -95,7 +96,7 @@ function MenuCard({ item }: { item: MenuItemDTO }) {
           <div className="relative grid size-full place-items-center">
             <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,.35),transparent_55%)]" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/img/lion-white.webp" alt="" className="relative size-[55%] object-contain opacity-95 drop-shadow-[0_8px_14px_rgba(80,25,0,.35)]" />
+            <img loading="lazy" src="/img/lion-white.webp" alt="" className="relative size-[55%] object-contain opacity-95 drop-shadow-[0_8px_14px_rgba(80,25,0,.35)]" />
           </div>
         )}
         {sizes.length > 1 && (
@@ -210,7 +211,7 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
         <span className="pointer-events-none absolute -end-10 -top-16 size-56 rounded-full bg-white/10" />
         <span className="pointer-events-none absolute -bottom-20 start-1/3 size-48 rounded-full bg-black/10" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/lion-white.webp" alt="" className="pointer-events-none absolute -bottom-3 end-2 w-24 opacity-25 md:end-8 md:w-40" />
+        <img loading="lazy" src="/img/lion-white.webp" alt="" className="pointer-events-none absolute -bottom-3 end-2 w-24 opacity-25 md:end-8 md:w-40" />
         <div className="relative">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold backdrop-blur">
             <UtensilsCrossed className="size-3.5" strokeWidth={2} />
@@ -237,6 +238,7 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
       </div>
 
       <StoreNotice hours={hours} />
+      <ReorderStrip items={allItems} />
 
       {/* sections bar: sticky under the header; once scrolled it becomes a full-width header glued to the top (logo = home button on the right) */}
       {compact && <div className="h-14" aria-hidden="true" />}

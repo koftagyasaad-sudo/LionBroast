@@ -6,11 +6,14 @@ import { ArrowLeft, Drumstick, Minus, PencilLine, Plus, Trash2, UtensilsCrossed,
 import { cartCount, cartSubtotal, useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { stripEmoji } from "@/lib/text";
+import { imgAt } from "@/lib/img-width";
 import BagIcon from "@/components/BagIcon";
 import StoreNotice from "@/components/StoreNotice";
+import type { AddOn } from "@/lib/add-ons";
 
 /** Slide-in cart. Reads the real store shape (unitPrice / qty / key). */
-export default function CartDrawer({ hours }: { hours?: unknown }) {
+export default function CartDrawer({ hours, addOns = [] }: { hours?: unknown; addOns?: AddOn[] }) {
+  const addItem = useApp((s) => s.addItem);
   const mounted = useMounted();
   const open = useApp((s) => s.cartOpen);
   const setOpen = useApp((s) => s.setCartOpen);
@@ -22,6 +25,8 @@ export default function CartDrawer({ hours }: { hours?: unknown }) {
 
   const items = mounted ? cart : [];
   const subtotal = cartSubtotal(items);
+  const inCart = new Set(items.map((i) => i.id));
+  const offers = items.length > 0 ? addOns.filter((a) => !inCart.has(a.id)).slice(0, 6) : [];
 
   return (
     <AnimatePresence>
@@ -80,7 +85,7 @@ export default function CartDrawer({ hours }: { hours?: unknown }) {
                     <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-100/70 dark:bg-brand-700/20">
                       {it.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={it.image} alt="" className="size-full object-cover" />
+                        <img src={imgAt(it.image, 640)} alt="" loading="lazy" className="size-full object-cover" />
                       ) : (
                         <Drumstick className="size-6 text-brand-500/70" strokeWidth={1.5} />
                       )}
@@ -139,6 +144,35 @@ export default function CartDrawer({ hours }: { hours?: unknown }) {
                   </label>
                   </div>
                 ))
+              )}
+              {offers.length > 0 && (
+                <div className="pt-1">
+                  <p className="mb-2 text-xs font-extrabold text-ink-2">كمّل وجبتك</p>
+                  <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5 pb-1">
+                    {offers.map((a) => (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() => addItem({ key: a.id, id: a.id, nameAr: a.nameAr, nameEn: a.nameEn, image: a.image, unitPrice: a.price, flavor: null, sizeLabel: null }, 1)}
+                        className="flex w-28 shrink-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface text-start transition hover:border-brand-500"
+                      >
+                        <span className="grid h-16 w-full place-items-center overflow-hidden bg-brand-100/70 dark:bg-brand-700/20">
+                          {a.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={a.image} alt="" loading="lazy" className="size-full object-cover" />
+                          ) : (
+                            <Drumstick className="size-5 text-brand-500/70" strokeWidth={1.5} />
+                          )}
+                        </span>
+                        <span className="line-clamp-1 px-2 pt-1.5 text-[11px] font-extrabold">{stripEmoji(a.nameAr)}</span>
+                        <span className="flex items-center justify-between px-2 pb-1.5 text-[11px] font-extrabold text-brand-600">
+                          {a.price} ج.م
+                          <Plus className="size-4 rounded-full bg-brand-500 p-0.5 text-white" strokeWidth={3} />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
 

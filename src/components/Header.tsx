@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { BadgeCheck, House, Menu, Moon, Sun, UtensilsCrossed, Volume2, VolumeX, X } from "lucide-react";
 import { tapFeedback } from "@/lib/feedback";
+import { imgAt } from "@/lib/img-width";
 import { useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -48,7 +49,8 @@ export default function Header({ settings, frontend }: HeaderProps) {
   const openOnboarding = useApp((s) => s.openOnboarding);
 
   const storeData = frontend || settings || {};
-  const logoUrl = storeData.logoUrl || storeData.logo_url || "/img/logo-sm.webp";
+  const logo = String(storeData.logoUrl || storeData.logo_url || "/img/logo-sm.webp");
+  const logoUrl = logo === "/img/icon-512.png" ? "/img/icon-192.png" : imgAt(logo, 256); // shown at 40 px
   const brandName = stripEmoji(storeData.brandNameAr || storeData.brand_name_ar || "بروست الأسد");
 
   useEffect(() => {

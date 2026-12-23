@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bike, CheckCircle2, ClipboardList, CookingPot, PackageCheck, RefreshCw, Wallet, X, XCircle } from "lucide-react";
+import { Bike, CheckCircle2, ClipboardList, CookingPot, PackageCheck, RefreshCw, RotateCcw, Wallet, X, XCircle } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { useDict } from "@/lib/hooks";
 import { money, timeAgo } from "@/lib/utils";
@@ -23,6 +24,7 @@ const STEP_ICONS = [ClipboardList, CheckCircle2, CookingPot, Bike, PackageCheck]
 export default function TrackerModal() {
   const open = useApp((s) => s.trackerOpen);
   const setOpen = useApp((s) => s.setTrackerOpen);
+  const router = useRouter();
   const recent = useApp((s) => s.recentOrders);
   const t = useDict();
   const lang = useApp((s) => s.lang);
@@ -99,7 +101,7 @@ export default function TrackerModal() {
             {rows.length === 0 && (
               <div className="grid place-items-center gap-3 py-12 text-center">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/img/mascot-lion.png" alt="mascot" className="size-20 rounded-2xl object-cover opacity-90" />
+                <img src="/img/icon-192.png" alt="mascot" className="size-20 rounded-2xl object-cover opacity-90" />
                 <p className="text-sm font-bold text-ink-2">{t.tracker.empty}</p>
               </div>
             )}
@@ -154,6 +156,17 @@ export default function TrackerModal() {
                         })}
                       </div>
                     )}
+                    {recent.find((r) => r.orderNumber === o.orderNumber)?.lines?.length ? (
+                      <button
+                        onClick={() => {
+                          setOpen(false);
+                          router.push(`/menu?again=${encodeURIComponent(o.orderNumber)}`);
+                        }}
+                        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-brand-500/40 bg-brand-500/10 py-2 text-xs font-extrabold text-brand-700"
+                      >
+                        <RotateCcw className="size-3.5" strokeWidth={2.4} /> {lang === "ar" ? "اطلب نفس الطلب تاني" : "Order again"}
+                      </button>
+                    ) : null}
                   </div>
                 );
               })}

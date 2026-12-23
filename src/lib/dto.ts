@@ -1,6 +1,7 @@
 import { parseSizes } from "@/lib/sizes";
 import type { MenuItemDTO } from "@/lib/types";
 import { itemImageUrl } from "@/lib/image-urls";
+import { imgAt } from "@/lib/img-width";
 
 /** Sandwiches come as they are: no regular / spicy choice. */
 const SANDWICH = /سندوتش|ساندوتش|سندويتش|ساندويتش|sandwich/i;
@@ -31,7 +32,7 @@ export function toItemDto(it: {
     descriptionAr: it.descriptionAr || undefined,
     descriptionEn: it.descriptionEn || undefined,
     price: it.price,
-    image: itemImageUrl(String(it.id), it.imageUrl),
+    image: imgAt(itemImageUrl(String(it.id), it.imageUrl), 640),
     sizes: parseSizes(it.sizes),
     spicyOption: !NO_SPICY.test(`${it.nameAr} ${it.nameEn}`) && !SANDWICH.test(`${it.nameAr} ${it.nameEn} ${it.categoryId}`),
     badge: it.badge,

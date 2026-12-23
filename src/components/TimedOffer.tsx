@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, ShoppingBasket, X } from "lucide-react";
 import { useApp } from "@/store/app-store";
+import { imgAt } from "@/lib/img-width";
 
 type Offer = { id: string; title: string; text: string; btnText: string; link: string; endsAt: number; price: number; image: string | null };
 
@@ -144,7 +145,7 @@ export default function TimedOffer() {
             </button>
             {offer.image && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={offer.image} alt={offer.title} className="block aspect-[4/5] w-full object-cover" />
+              <img src={imgAt(offer.image, 1080)} alt={offer.title} className="block aspect-[4/5] w-full object-cover" />
             )}
             {/* with a picture: the picture fills the card and the text sits in a compact strip at the bottom (90% opaque white = 10% see-through) */}
             <div className={hasImg ? "absolute inset-x-0 bottom-0 bg-white/90 px-3 pb-2.5 pt-2 backdrop-blur-[2px] dark:bg-surface/90" : "p-6"}>

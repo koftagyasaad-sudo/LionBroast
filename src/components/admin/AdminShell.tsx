@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
+  BellRing,
+  ChefHat,
+  History,
   LayoutDashboard,
   ListOrdered,
   LogOut,
@@ -20,29 +24,40 @@ import {
 import type { AdminBundle } from "@/lib/admin-types";
 import { adminGetAllAction } from "@/app/admin-actions";
 import { useApp } from "@/store/app-store";
-import OverviewTab from "@/components/admin/OverviewTab";
-import OrdersTab from "@/components/admin/OrdersTab";
-import CustomersTab from "@/components/admin/CustomersTab";
-import MenuTab from "@/components/admin/MenuTab";
-import OpsTab from "@/components/admin/OpsTab";
-import FrontendTab from "@/components/admin/FrontendTab";
-import ReviewsTab from "@/components/admin/ReviewsTab";
+import type { AdminOrder } from "@/lib/admin-types";
+import { useOrderAlerts } from "@/components/admin/useOrderAlerts";
 
-type TabKey = "overview" | "orders" | "customers" | "menu" | "frontend" | "ops" | "reviews";
+// each tab is downloaded when it is first opened
+const loading = () => <div className="h-64 animate-pulse rounded-3xl bg-ink/5" />;
+const OverviewTab = dynamic(() => import("@/components/admin/OverviewTab"), { loading });
+const LiveTab = dynamic(() => import("@/components/admin/LiveTab"), { loading });
+const OrdersTab = dynamic(() => import("@/components/admin/OrdersTab"), { loading });
+const CustomersTab = dynamic(() => import("@/components/admin/CustomersTab"), { loading });
+const MenuTab = dynamic(() => import("@/components/admin/MenuTab"), { loading });
+const OpsTab = dynamic(() => import("@/components/admin/OpsTab"), { loading });
+const FrontendTab = dynamic(() => import("@/components/admin/FrontendTab"), { loading });
+const ReviewsTab = dynamic(() => import("@/components/admin/ReviewsTab"), { loading });
+const AuditTab = dynamic(() => import("@/components/admin/AuditTab"), { loading });
+
+type TabKey = "live" | "audit" | "overview" | "orders" | "customers" | "menu" | "frontend" | "ops" | "reviews";
 
 const TABS: { key: TabKey; labelAr: string; labelEn: string; icon: typeof LayoutDashboard }[] = [
   { key: "overview", labelAr: "نظرة عامة", labelEn: "Overview", icon: LayoutDashboard },
-  { key: "orders", labelAr: "الطلبات", labelEn: "Orders", icon: ListOrdered },
+  { key: "live", labelAr: "شاشة الطلبات", labelEn: "Live orders", icon: ChefHat },
+  { key: "orders", labelAr: "أرشيف الطلبات", labelEn: "Orders", icon: ListOrdered },
   { key: "customers", labelAr: "العملاء CRM", labelEn: "Customers", icon: Users },
   { key: "menu", labelAr: "إدارة وماسح المنيو", labelEn: "Menu & AI Scanner", icon: UtensilsCrossed },
   { key: "frontend", labelAr: "إعدادات الواجهة والسلايدر", labelEn: "Site & Hero Slider", icon: MonitorSmartphone },
   { key: "ops", labelAr: "المناطق والإعلانات", labelEn: "Zones & Promo", icon: Settings2 },
   { key: "reviews", labelAr: "طلب تقييم العملاء", labelEn: "Review requests", icon: MessageCircle },
+  { key: "audit", labelAr: "سجل التعديلات", labelEn: "Change log", icon: History },
 ];
 
 export interface TabProps {
   data: AdminBundle;
   refresh: () => Promise<void> | void;
+  /** update one order on the screen without loading the whole dashboard again */
+  patchOrder: (id: string, patch: Partial<AdminOrder>) => void;
 }
 
 export default function AdminShell({ onLogout }: { onLogout: () => void }) {
@@ -56,6 +71,21 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
   const [imgError, setImgError] = useState(false);
   const theme = useApp((s) => s.theme);
   const setTheme = useApp((s) => s.setTheme);
+
+  const alerts = useOrderAlerts();
+  const patchOrder = useCallback((id: string, patch: Partial<AdminOrder>) => {
+    setData((d) => (d ? { ...d, orders: d.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) } : d));
+  }, []);
+
+  // orders seen on the live screen also join the archive and the report, without loading the dashboard again
+  const mergeOrders = useCallback((list: AdminOrder[]) => {
+    setData((d) => {
+      if (!d) return d;
+      const known = new Map(d.orders.map((o) => [o.id, o]));
+      for (const o of list) known.set(o.id, { ...known.get(o.id), ...o });
+      return { ...d, orders: [...known.values()].sort((a, b) => Number(b.id) - Number(a.id)) };
+    });
+  }, []);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -80,9 +110,9 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
 
   const isStaff = (data as any)?.role === "staff";
   const staffPerms: string[] = (data as any)?.perms ?? [];
-  const visibleTabs = isStaff ? TABS.filter((t) => t.key === "orders" || staffPerms.includes(t.key)) : TABS;
+  const visibleTabs = isStaff ? TABS.filter((t) => t.key === "orders" || t.key === "live" || staffPerms.includes(t.key)) : TABS;
   useEffect(() => {
-    if (isStaff && !visibleTabs.some((t) => t.key === tab)) setTab("orders");
+    if (isStaff && !visibleTabs.some((t) => t.key === tab)) setTab("live");
   }, [isStaff, tab, visibleTabs]);
 
   const currentLogo =
@@ -114,6 +144,11 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
             </div>
           </div>
           <div className="flex items-center gap-1.5">
+            {(alerts.waiting > 0 || alerts.offline) && (
+              <button onClick={() => setTab("live")} className="flex animate-pulse items-center gap-1.5 rounded-full bg-red-600 px-3.5 py-2 text-xs font-extrabold text-white">
+                <BellRing className="size-4" /> {alerts.offline ? "التنبيهات فصلت" : `${alerts.waiting} طلب مستني`}
+              </button>
+            )}
             <button onClick={load} className="icon-btn" aria-label="تحديث" title="تحديث">
               <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.75} />
             </button>
@@ -191,12 +226,14 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
             <AnimatePresence mode="wait">
               <motion.div key={tab} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
                 {tab === "overview" && <OverviewTab data={data} />}
-                {tab === "orders" && <OrdersTab data={data} refresh={load} />}
+                {tab === "live" && <LiveTab alerts={alerts} onChange={patchOrder} onLoaded={mergeOrders} />}
+                {tab === "orders" && <OrdersTab data={data} refresh={load} patchOrder={patchOrder} />}
                 {tab === "customers" && <CustomersTab data={data} />}
                 {tab === "menu" && <MenuTab bundle={data} onReload={load} />}
                 {tab === "frontend" && <FrontendTab data={data} refresh={load} />}
                 {tab === "ops" && <OpsTab bundle={data} onReload={load} />}
                 {tab === "reviews" && <ReviewsTab />}
+                {tab === "audit" && <AuditTab />}
               </motion.div>
             </AnimatePresence>
           )}

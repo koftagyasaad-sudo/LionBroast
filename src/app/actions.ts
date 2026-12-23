@@ -23,6 +23,7 @@ import { adminLogin, adminLogout, hashStaffPasscode, rateLimitIp } from "@/lib/a
 import { OUT_OF_RANGE } from "@/lib/constants";
 import { parseStoreHours, storeStatus } from "@/lib/store-hours";
 import { parseLoyalty } from "@/lib/loyalty";
+import { ordersChanged } from "@/lib/server/orders-pulse";
 
 const MAX_DISCOUNT_PERCENT = 30;
 
@@ -298,6 +299,7 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       throw e;
     });
     if ("ok" in placed) return placed;
+    ordersChanged();
     const { order, customer, created } = placed;
 
     return {

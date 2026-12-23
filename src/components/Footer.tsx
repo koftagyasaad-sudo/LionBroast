@@ -32,6 +32,7 @@ export default function Footer({ frontend, settings }: { frontend?: any; setting
     { href: "/best", label: "الأكثر طلباً" },
     { href: "/zones", label: "مناطق التوصيل" },
     { href: "/pass", label: "كارت الولاء VIP" },
+    { href: "/privacy", label: "سياسة الخصوصية" },
   ];
 
   const socials = SOCIALS.map((x) => ({ ...x, url: String(data[x.key] || "").trim() })).filter((x) => /^https?:\/\//i.test(x.url));

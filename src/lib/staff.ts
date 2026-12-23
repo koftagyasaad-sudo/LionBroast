@@ -1,5 +1,6 @@
 import "server-only";
 
+import { revalidateTag, unstable_cache } from "next/cache";
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
@@ -61,6 +62,7 @@ export async function readAuthState(): Promise<{ staff: StaffAccount[]; revoked:
 export async function writeStaffAccounts(list: StaffAccount[]): Promise<void> {
   await db.insert(settings).values({ key: KEY, value: JSON.stringify(list) }).onConflictDoUpdate({ target: settings.key, set: { value: JSON.stringify(list) } });
   await db.delete(settings).where(eq(settings.key, LEGACY));
+  revalidateTag("auth", { expire: 0 });
 }
 
 /** The signed-in owner / staff member behind this request, or null. */
@@ -78,4 +80,21 @@ export async function revokeSession(entry: RevokedSession): Promise<void> {
   const { revoked } = await readAuthState();
   const value = JSON.stringify([...revoked, entry].slice(-200));
   await db.insert(settings).values({ key: REVOKED, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
+  revalidateTag("auth", { expire: 0 });
+}
+
+/** What is needed to recognise a session (no full passcode hashes), cached until an account changes or someone logs out. */
+const cachedAuth = unstable_cache(
+  async () => {
+    const { staff, revoked } = await readAuthState();
+    return { staff: staff.map((a) => ({ id: a.id, name: a.name, hash: a.hash.slice(0, 16) })), revoked };
+  },
+  ["auth-state-v1"],
+  { tags: ["auth"], revalidate: 3600 },
+);
+
+/** Same check as currentSession(), without a database read. Only for the frequent "anything new?" question. */
+export async function quickSession() {
+  const { staff, revoked } = await cachedAuth();
+  return getSession(staff, revoked);
 }

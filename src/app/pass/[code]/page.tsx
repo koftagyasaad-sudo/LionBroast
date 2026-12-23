@@ -151,7 +151,7 @@ export default async function CustomerPassPage({ params }: PassPageProps) {
         {/* زر الطلب السريع */}
         <div className="rounded-3xl bg-surface border border-line p-6 text-center space-y-4">
           <p className="text-ink-2 text-sm">
-            استخدم كود العضوية الخاص بك <strong className="text-brand-600 font-mono">{displayCode}</strong> عند إتمام الطلب عشان نقاطك تتجمع على كل طلب يتسلّم.
+            استخدم كود العضوية الخاص بك <strong className="text-brand-600 font-mono">{displayCode}</strong> على جهازك عشان تستخدم نقاطك وقت الطلب. النقاط بتتجمع لوحدها على كل طلب يتسلّم بنفس رقمك.
           </p>
           <Link
             href="/"

@@ -14,13 +14,14 @@ const securityHeaders = [
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
-      "form-action 'self'",
+      "form-action 'self' https://www.facebook.com",
       // Next.js needs inline scripts/styles for hydration.
-      "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
+      // connect.facebook.net is only ever contacted when a Meta Pixel number is saved in the dashboard.
+      "script-src 'self' 'unsafe-inline' https://connect.facebook.net" + (process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"),
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https:",
-      "connect-src 'self'",
+      "connect-src 'self' https://www.facebook.com https://connect.facebook.net",
       "worker-src 'self'",
       "manifest-src 'self'",
     ].join("; "),

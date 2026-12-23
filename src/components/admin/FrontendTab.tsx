@@ -61,7 +61,7 @@ function compressImage(file: File, maxWidth = 900, quality = 0.65): Promise<stri
 import { resolveHeroSlides } from "@/lib/hero-defaults";
 import { parseBestIds } from "@/lib/best-picks";
 import BestPicker from "@/components/admin/BestPicker";
-import { normalizeMapsUrl } from "@/lib/utils";
+import { normalizeMapsUrl, latinDigits } from "@/lib/utils";
 import { SOCIALS, SocialIcon } from "@/components/SocialIcons";
 import { TRUST_ICONS, TRUST_ICON_AR, resolveFeatureCards, resolveTrustPills, type FeatureCard, type TrustPill } from "@/lib/trust-defaults";
 
@@ -164,6 +164,7 @@ export default function FrontendTab(props: any) {
     socialTiktokUrl: initialData.socialTiktokUrl || "",
     socialYoutubeUrl: initialData.socialYoutubeUrl || "",
     socialSnapchatUrl: initialData.socialSnapchatUrl || "",
+    metaPixelId: String(initialData.metaPixelId || ""),
   });
 
   const [trustEnabled, setTrustEnabled] = useState(String(initialData.trustEnabled ?? "true") !== "false");
@@ -981,6 +982,21 @@ export default function FrontendTab(props: any) {
                 </label>
               ))}
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-line p-4">
+            <h4 className="mb-1 text-sm font-extrabold">قياس إعلانات فيسبوك وانستجرام (Meta Pixel)</h4>
+            <p className="mb-3 text-[11px] leading-relaxed text-ink-2">
+              حط رقم الـ Pixel (أو الـ Dataset ID) من «مدير الأحداث» في ميتا. بعدها كل إعلان هيبان جنبه عدد الطلبات وقيمتها. سيبه فاضي لو مش عايزه، ومفيش حاجة هتتحمّل.
+            </p>
+            <input
+              dir="ltr"
+              inputMode="numeric"
+              placeholder="مثال: 123456789012345"
+              value={form.metaPixelId}
+              onChange={(e) => setForm({ ...form, metaPixelId: latinDigits(e.target.value).replace(/\D/g, "").slice(0, 20) })}
+              className={inputClass}
+            />
           </div>
         </div>
       </div>

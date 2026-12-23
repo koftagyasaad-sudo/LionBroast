@@ -21,6 +21,7 @@ import { parseStoreHours } from "@/lib/store-hours";
 import { parseLoyalty, pointsBalance } from "@/lib/loyalty";
 import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
+import { ordersChanged } from "@/lib/server/orders-pulse";
 import { readItemsLight, readSettingImage, readSettingsLight, settingImageSql } from "@/db/light";
 import { isOwnItemImageRef, settingImageRefs } from "@/lib/image-urls";
 import { parseSizes } from "@/lib/sizes";
@@ -391,6 +392,22 @@ export async function adminGetAllAction() {
       res.error = why ? `${res.error} — ${why.slice(0, 300)}` : `${res.error} — ${error.message.slice(0, 200)}`;
     }
     return res;
+  }
+}
+
+/** Orders still being worked on (last 24 hours), oldest first, for the live screen. */
+export async function adminLiveOrdersAction() {
+  try {
+    await requireStaffOrAdmin();
+    const rows = await db
+      .select()
+      .from(orders)
+      .where(sql`${orders.createdAt} > now() - interval '24 hours' and ${orders.status} in ('pending', 'confirmed', 'preparing', 'on_the_way')`)
+      .orderBy(asc(orders.id))
+      .limit(200);
+    return { success: true as const, ok: true as const, orders: await shapeOrders(rows, await zoneNameMap()) };
+  } catch (error) {
+    return { ...fail(error, "تعذر تحميل الطلبات"), orders: [] };
   }
 }
 
@@ -1030,6 +1047,7 @@ export async function adminSetOrderStatusAction(orderId: string | number, status
       .where(eq(orders.id, id))
       .returning({ n: orders.orderNumber });
     if (!row) throw new Error("الطلب ده مش موجود");
+    ordersChanged();
     await audit(who.staff?.name ?? OWNER, "حالة طلب", `${row.n} · ${STATUS_LABEL[next as (typeof ORDER_STATUSES)[number]]}`);
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -1049,6 +1067,7 @@ export async function adminSetDeliveryFeeAction(orderId: string | number, fee: n
       .where(sql`${orders.id} = ${id} and ${orders.orderType} = 'delivery' and ${orders.zoneId} is null`)
       .returning({ n: orders.orderNumber, total: orders.totalAmount });
     if (!row) throw new Error("سعر التوصيل للطلب ده متحدد من المنطقة");
+    ordersChanged();
     await audit(who.staff?.name ?? OWNER, "سعر توصيل", `${row.n} · ${value} ج.م`);
     return { success: true as const, ok: true as const, deliveryFee: value, total: row.total };
   } catch (error) {
@@ -1064,6 +1083,7 @@ export async function adminDeleteOrderAction(orderId: string | number) {
       await tx.delete(orderLines).where(inArray(orderLines.orderId, [id]));
       await tx.delete(orders).where(eq(orders.id, id));
     });
+    ordersChanged();
     await audit(OWNER, "حذف طلب", `#${id}`);
     revalidatePath("/admin");
     return { success: true as const, ok: true as const };

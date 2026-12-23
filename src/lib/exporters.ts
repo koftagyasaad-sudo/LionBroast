@@ -1,14 +1,12 @@
 "use client";
 
-import * as XLSX from "xlsx";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import type { AdminCustomer, AdminOrder } from "@/lib/admin-types";
 
 const stamp = () => new Date().toISOString().slice(0, 10);
 
 /* ------------------------------ Excel -------------------------------- */
-export function exportCustomersXlsx(customers: AdminCustomer[]) {
+export async function exportCustomersXlsx(customers: AdminCustomer[]) {
+  const XLSX = await import("xlsx");
   const rows = customers.map((c) => ({
     "Customer Code": c.customerCode,
     Name: c.name,
@@ -27,7 +25,8 @@ export function exportCustomersXlsx(customers: AdminCustomer[]) {
   XLSX.writeFile(wb, `broast-asad-customers-${stamp()}.xlsx`);
 }
 
-export function exportOrdersXlsx(orders: AdminOrder[]) {
+export async function exportOrdersXlsx(orders: AdminOrder[]) {
+  const XLSX = await import("xlsx");
   const rows = orders.map((o) => ({
     "Order No": o.orderNumber,
     Status: o.status,
@@ -49,7 +48,9 @@ export function exportOrdersXlsx(orders: AdminOrder[]) {
 }
 
 /* ------------------------------ PDF ---------------------------------- */
-function brandedDoc(title: string) {
+// these libraries are big, so they are only downloaded when a file is actually exported
+async function brandedDoc(title: string) {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
   const doc = new jsPDF();
   doc.setFillColor(15, 17, 21);
   doc.rect(0, 0, 210, 26, "F");
@@ -63,11 +64,11 @@ function brandedDoc(title: string) {
   doc.setTextColor(120);
   doc.setFontSize(8);
   doc.text(`Generated: ${new Date().toLocaleString("en-GB")}`, 196, 19, { align: "right" });
-  return doc;
+  return { doc, autoTable };
 }
 
-export function exportCustomersPdf(customers: AdminCustomer[]) {
-  const doc = brandedDoc("Customers Hub Export");
+export async function exportCustomersPdf(customers: AdminCustomer[]) {
+  const { doc, autoTable } = await brandedDoc("Customers Hub Export");
   autoTable(doc, {
     startY: 32,
     head: [["Code", "Name", "Phone 1", "Phone 2", "Zone", "Orders", "LTV (EGP)", "Joined"]],
@@ -88,8 +89,8 @@ export function exportCustomersPdf(customers: AdminCustomer[]) {
   doc.save(`broast-asad-customers-${stamp()}.pdf`);
 }
 
-export function exportOrdersPdf(orders: AdminOrder[]) {
-  const doc = brandedDoc("Orders Archive Export");
+export async function exportOrdersPdf(orders: AdminOrder[]) {
+  const { doc, autoTable } = await brandedDoc("Orders Archive Export");
   autoTable(doc, {
     startY: 32,
     head: [["Order No", "Status", "Phone", "Zone", "Qty", "Total (EGP)", "Date"]],

@@ -6,12 +6,16 @@ import { getStorePageData } from "@/lib/server/store-data";
 // Rebuilt right away whenever the dashboard saves; the daily rebuild is only a safety net.
 export const revalidate = 86400;
 
-export const metadata = { title: "مناطق وأسعار التوصيل | بروست الأسد" };
+export const metadata = {
+  title: "مناطق وأسعار التوصيل",
+  description: "أسعار ومناطق دليفري بروست الأسد في دسوق والقرى المجاورة.",
+  alternates: { canonical: "/zones" },
+};
 
 export default async function ZonesPage() {
-  const { zonesList, promo, settings } = await getStorePageData();
+  const { addOns, zonesList, promo, settings } = await getStorePageData();
   return (
-    <StoreChrome zones={zonesList} promo={promo} settings={settings}>
+    <StoreChrome zones={zonesList} promo={promo} settings={settings} addOns={addOns}>
       <div className="pb-20 pt-20">
         <ZonesSection zones={zonesList} deliveryZones={zonesList} settings={settings} expanded />
       </div>

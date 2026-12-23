@@ -6,6 +6,7 @@ import { Flame, Minus, Plus, ShoppingBag, Sparkles, X } from "lucide-react";
 import { useApp } from "@/store/app-store";
 import { toCartItem } from "@/lib/cart";
 import { stripEmoji } from "@/lib/text";
+import { imgAt } from "@/lib/img-width";
 
 /** Options dialog for items that have sizes and/or a spicy variant. */
 export default function ItemDialog() {
@@ -66,7 +67,7 @@ export default function ItemDialog() {
             <div className="relative min-h-[14rem] w-full flex-1 bg-gradient-to-br from-brand-200 to-white dark:from-brand-700/40 dark:to-surface-2">
               {item.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.image} alt={stripEmoji(item.nameAr)} className="absolute inset-0 size-full object-cover" />
+                <img src={imgAt(item.image, 1080)} style={{ backgroundImage: `url("${item.image}")`, backgroundSize: "cover", backgroundPosition: "center" }} alt={stripEmoji(item.nameAr)} className="absolute inset-0 size-full object-cover" />
               ) : (
                 <div className="relative grid size-full place-items-center overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700">
                   {/* eslint-disable-next-line @next/next/no-img-element */}

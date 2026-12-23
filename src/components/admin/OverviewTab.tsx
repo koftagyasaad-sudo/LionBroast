@@ -13,13 +13,15 @@ import {
   UtensilsCrossed,
   MapPin,
 } from "lucide-react";
-import Link from "next/link";
+import ReportCard from "@/components/admin/ReportCard";
 
 // دالة أمان هندسية تمنع خطأ toLocaleString نهائياً تحت أي ظرف
 const fmt = (n: any): string => {
   const num = Number(n);
   return isNaN(num) ? "0" : num.toLocaleString("ar-EG");
 };
+
+const STATUS_AR: Record<string, string> = { PENDING: "تم الاستلام", CONFIRMED: "تم التأكيد", PREPARING: "في الفرن", ON_THE_WAY: "في السكة", DELIVERED: "اتسلّم", CANCELLED: "ملغي" };
 
 interface OverviewTabProps {
   data: any;
@@ -104,6 +106,8 @@ export default function OverviewTab({ data }: OverviewTabProps) {
         ))}
       </div>
 
+      <ReportCard orders={orders} customers={customers} />
+
       {/* الحالة السريعة للعمليات والمنيو */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* ملخص المستودع والمنيو */}
@@ -175,14 +179,14 @@ export default function OverviewTab({ data }: OverviewTabProps) {
                         <td className="py-3">
                           <span
                             className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                              ord?.status === "completed" || ord?.status === "delivered"
+                              ord?.status === "DELIVERED"
                                 ? "bg-emerald-500/10 text-emerald-400"
-                                : ord?.status === "cancelled"
+                                : ord?.status === "CANCELLED"
                                 ? "bg-red-500/10 text-red-400"
                                 : "bg-amber-500/10 text-amber-400"
                             }`}
                           >
-                            {ord?.status || "معلق"}
+                            {STATUS_AR[ord?.status] ?? "تم الاستلام"}
                           </span>
                         </td>
                         <td className="py-3 font-mono text-ink">{fmt(ordTotal)} ج.م</td>

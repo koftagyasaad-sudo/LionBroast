@@ -147,7 +147,7 @@ export default function CustomerQRCode({ open, onClose, whatsapp }: CustomerQRCo
           <div className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-orange-500/15 border border-orange-500/30 p-2 flex items-center justify-center shadow-lg shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/img/icon-512.png"
+              src="/img/icon-192.png"
               alt="بروست الأسد"
               className="w-8 h-8 object-contain rounded-xl block"
             />

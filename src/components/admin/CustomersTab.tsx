@@ -204,6 +204,7 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
               <div className="rounded-xl bg-ink/5 p-3"><p className="text-lg font-black" dir="ltr">{fmt(open.ltv)}</p><p className="text-[10px] font-bold text-ink-2">إجمالي الشراء ج.م</p></div>
               <div className="rounded-xl bg-ink/5 p-3"><p className="text-sm font-black leading-6">{open.zone ? open.zone.nameAr : "خارج النطاق"}</p><p className="text-[10px] font-bold text-ink-2">المنطقة</p></div>
             </div>
+            <p className="mt-2 rounded-xl bg-brand-500/10 p-3 text-center text-sm font-extrabold">رصيد النقاط: {fmt(open.loyaltyPoints ?? 0)}{(open.discountPercent ?? 0) > 0 ? ` · خصم أول طلب ${open.discountPercent}%` : ""}</p>
             <div className="mt-4 space-y-2 text-sm">
               <p className="flex items-center gap-2"><Phone className="size-4 text-brand-500" /><span dir="ltr">{open.primaryPhone}{open.secondaryPhone ? ` · ${open.secondaryPhone}` : ""}</span></p>
               <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0 text-brand-500" />{[open.street, open.building, open.flat, open.landmark].filter(Boolean).join("، ") || "لا يوجد عنوان"}</p>

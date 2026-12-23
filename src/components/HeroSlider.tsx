@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import type { ReactNode } from "react";
 import { stripEmoji } from "@/lib/text";
+import { imgAt } from "@/lib/img-width";
 import Link from "next/link";
 
 /** Ingredient that floats gently and drifts at its own speed while scrolling. */
@@ -32,7 +33,7 @@ function Floater({ children, className, depth, delay }: { children: ReactNode; c
 
 import { resolveHeroSlides } from "@/lib/hero-defaults";
 
-export default function HeroSlider({ frontend, slides }: { frontend?: any; slides?: any[] }) {
+export default function HeroSlider({ frontend, slides, headingTag: Heading = "h1" }: { frontend?: any; slides?: any[]; headingTag?: "h1" | "h2" }) {
   const currentSlides = resolveHeroSlides(frontend?.heroSlides ?? frontend?.hero_slides ?? (slides && slides.length ? slides : null));
 
   const [current, setCurrent] = useState(0);
@@ -50,7 +51,7 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
     const nx = currentSlides[(current + 1) % currentSlides.length];
     if (!nx) return;
     const isMobile = window.matchMedia("(max-width: 767px)").matches;
-    const src = (nx.poster && isMobile && nx.mobileImage) || nx.image;
+    const src = isMobile ? imgAt((nx.poster && nx.mobileImage) || nx.image, 1080) : imgAt(nx.image, 1600);
     if (!src) return;
     const img = new window.Image();
     img.decoding = "async";
@@ -83,7 +84,8 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                       BROAST
                     </span>
                     <motion.img
-                      src={slide.image}
+                      src={imgAt(slide.image, 1080)}
+                      fetchPriority={current === 0 ? "high" : undefined}
                       alt={stripEmoji(slide.title)}
                       initial={{ opacity: 0, scale: 0.8, y: 50, rotate: -6 }}
                       animate={reduce ? { opacity: 1, scale: 1, y: 0, rotate: 0 } : { opacity: 1, scale: 1, y: [0, -12, 0], rotate: 0 }}
@@ -96,9 +98,9 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                   <motion.div key={`p${current}`} className="absolute inset-0" initial={{ opacity: 0, scale: 1.08 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
                     {slide.image && (
                       <picture>
-                        {slide.poster && slide.mobileImage && <source media="(max-width: 767px)" srcSet={slide.mobileImage} />}
+                        <source media="(max-width: 767px)" srcSet={imgAt((slide.poster && slide.mobileImage) || slide.image, 1080)} />
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={slide.image} alt={stripEmoji(slide.title)} className="size-full object-cover" />
+                        <img src={imgAt(slide.image, 1600)} alt={stripEmoji(slide.title)} fetchPriority={current === 0 ? "high" : undefined} className="size-full object-cover" />
                       </picture>
                     )}
                   </motion.div>
@@ -116,22 +118,22 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
             {!slide.poster && lionPieces.map((l, i) => (
               <Floater key={i} className={l.cls} depth={l.depth} delay={l.delay}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={l.src} alt="" className="size-full object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" draggable={false} />
+                <img loading="lazy" src={l.src} alt="" className="size-full object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" draggable={false} />
               </Floater>
             ))}
             {!slide.poster && (
               <>
             <Floater className="end-[19%] top-[30%] hidden w-[15%] max-w-44 md:block" depth={-130} delay={0.5}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/chicken-pieces.webp" alt="" className="size-full -rotate-12 object-contain drop-shadow-[0_18px_16px_rgba(60,20,0,0.5)]" draggable={false} />
+              <img loading="lazy" src="/img/chicken-pieces.webp" alt="" className="size-full -rotate-12 object-contain drop-shadow-[0_18px_16px_rgba(60,20,0,0.5)]" draggable={false} />
             </Floater>
             <Floater className="end-[1%] bottom-[16%] hidden w-20 md:block md:w-[13%] md:max-w-36" depth={-170} delay={0.2}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/chicken-pieces.webp" alt="" className="size-full rotate-12 -scale-x-100 object-contain drop-shadow-[0_14px_12px_rgba(60,20,0,0.5)]" draggable={false} />
+              <img loading="lazy" src="/img/chicken-pieces.webp" alt="" className="size-full rotate-12 -scale-x-100 object-contain drop-shadow-[0_14px_12px_rgba(60,20,0,0.5)]" draggable={false} />
             </Floater>
             <Floater className="start-[37%] bottom-[7%] hidden w-[8%] max-w-24 md:block" depth={-60} delay={1}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/chicken-pieces.webp" alt="" className="size-full rotate-[25deg] object-contain drop-shadow-[0_10px_10px_rgba(60,20,0,0.45)]" draggable={false} />
+              <img loading="lazy" src="/img/chicken-pieces.webp" alt="" className="size-full rotate-[25deg] object-contain drop-shadow-[0_10px_10px_rgba(60,20,0,0.45)]" draggable={false} />
             </Floater>
 
               </>
@@ -154,9 +156,9 @@ export default function HeroSlider({ frontend, slides }: { frontend?: any; slide
                       {stripEmoji(slide.badge)}
                     </span>
                   )}
-                  <h1 className="heading text-2xl sm:text-4xl md:text-6xl lg:text-7xl">
+                  <Heading className="heading text-2xl sm:text-4xl md:text-6xl lg:text-7xl">
                     <span className="text-gradient">{stripEmoji(slide.title)}</span>
-                  </h1>
+                  </Heading>
                   <p className="line-clamp-2 text-[11px] leading-relaxed text-ink-2 md:line-clamp-none md:text-base">{stripEmoji(slide.subtitle)}</p>
                 </motion.div>
               </AnimatePresence>

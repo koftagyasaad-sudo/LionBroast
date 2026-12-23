@@ -1,5 +1,6 @@
 import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
 import { toItemDto } from "@/lib/dto";
+import { pickAddOns } from "@/lib/add-ons";
 
 /** Everything the inner store pages need: menu, zones, promo and site settings. */
 export async function getStorePageData() {
@@ -27,5 +28,5 @@ export async function getStorePageData() {
       estimatedMinutes: `${z.estimatedMinutes} دقيقة`,
     }));
   }
-  return { cats, items: available, zonesList, promo: promo ?? undefined, settings: s };
+  return { addOns: pickAddOns(cats), cats, items: available, zonesList, promo: promo ?? undefined, settings: s };
 }

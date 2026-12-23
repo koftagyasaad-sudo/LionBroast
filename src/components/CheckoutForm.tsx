@@ -9,9 +9,12 @@ import { useMounted } from "@/lib/hooks";
 import { isEgyptMobile, normalizeEgyptPhone, waLink } from "@/lib/utils";
 import { OUT_OF_RANGE } from "@/lib/constants";
 import { stripEmoji } from "@/lib/text";
+import { imgAt } from "@/lib/img-width";
 import { pinDessouk } from "@/lib/zones-list";
 import ZonePicker from "@/components/ZonePicker";
 import StoreNotice from "@/components/StoreNotice";
+import UsePoints from "@/components/UsePoints";
+import { pixelOn, track } from "@/lib/pixel";
 import type { ZoneDTO } from "@/lib/types";
 
 interface Done {
@@ -39,7 +42,8 @@ const TYPE_AR: Record<OrderType, string> = { delivery: "دليفري", takeaway:
 const PAY_AR: Record<Pay, string> = { cash: "كاش", wallet: "محفظة إلكترونية", instapay: "انستا باي" };
 const err = "mt-1 text-[11px] font-bold text-red-500";
 
-export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDTO[]; whatsapp: string; hours?: unknown }) {
+export default function CheckoutForm({ zones, whatsapp, hours, loyalty }: { zones: ZoneDTO[]; whatsapp: string; hours?: unknown; loyalty?: unknown }) {
+  const [points, setPoints] = useState({ points: 0, value: 0 });
   const customerCode = useApp((s) => s.customerCode);
   const mounted = useMounted();
   const cart = useApp((s) => s.cart);
@@ -129,7 +133,7 @@ export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDT
         items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", flavor: i.flavor ?? "", note: i.note ?? "", quantity: i.qty })),
       };
       // Same key for the same order content (survives a refresh), a new key if anything changed.
-      const sig = JSON.stringify(orderPayload);
+      const sig = JSON.stringify([orderPayload, points.value > 0]);
       let idempotencyKey = "";
       try {
         const saved = JSON.parse(sessionStorage.getItem("order-idem") || "null");
@@ -145,7 +149,7 @@ export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDT
       let res: Awaited<ReturnType<typeof submitOrderAction>> | null = null;
       for (let attempt = 0; attempt < 3 && !res; attempt++) {
         try {
-          res = await submitOrderAction({ ...orderPayload, idempotencyKey, website, passCode: customerCode ?? undefined });
+          res = await submitOrderAction({ ...orderPayload, idempotencyKey, website, passCode: customerCode ?? undefined, usePoints: points.value > 0 });
         } catch {
           if (attempt < 2) await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
         }
@@ -178,6 +182,7 @@ export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDT
         lines,
         `المجموع: ${res.subtotal ?? subtotal} ج.م`,
         Number(res.discountAmount) > 0 ? `خصم أول طلب: -${res.discountAmount} ج.م` : "",
+        Number(res.pointsDiscount) > 0 ? `خصم ${res.pointsUsed} نقطة: -${res.pointsDiscount} ج.م` : "",
         isDelivery && !outOfRange ? `التوصيل: ${res.deliveryFee ?? fee} ج.م` : "",
         `الإجمالي: ${res.totalAmount} ج.م`,
         form.notes.trim() ? `ملاحظات: ${form.notes.trim()}` : "",
@@ -192,11 +197,15 @@ export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDT
         total: Number(res.totalAmount ?? 0),
         createdAt: new Date().toISOString(),
         zone: zone ? zone.nameAr : "",
+        // the timed offer cannot be ordered again later
+        lines: items.filter((i) => !i.id.startsWith("offer:")).map((i) => ({ id: i.id, size: i.sizeLabel, flavor: i.flavor, qty: i.qty, note: i.note, nameAr: i.nameAr })),
       });
+      track("Purchase", { currency: "EGP", value: Number(res.totalAmount ?? 0), num_items: items.length, content_type: "product", content_ids: items.map((i) => i.id) }, res.orderNumber);
       if (res.passCode) setCustomerCode(res.passCode);
       clearCart();
       setDone({ orderNumber: res.orderNumber, total: Number(res.totalAmount ?? 0), passCode: res.passCode ?? "", waText });
       window.scrollTo({ top: 0, behavior: "smooth" });
+      if (pixelOn()) await new Promise((r) => setTimeout(r, 350)); // let the ad measurement leave before the page does
       // Open WhatsApp with the order right away (the success screen keeps a button in case it's blocked).
       window.location.href = waLink(whatsapp || "201034419424", waText);
     } catch {
@@ -421,7 +430,7 @@ export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDT
               <div className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-brand-100/70 dark:bg-brand-700/20">
                 {i.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={i.image} alt="" className="size-full object-cover" />
+                  <img src={imgAt(i.image, 640)} alt="" className="size-full object-cover" />
                 ) : (
                   <Drumstick className="size-5 text-brand-500/70" strokeWidth={1.5} />
                 )}
@@ -450,9 +459,20 @@ export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDT
             <label className="mb-1 block text-[11px] font-bold text-ink-2">ملاحظات على الطلب (اختياري)</label>
             <textarea className={`${input} min-h-16 resize-none !py-2.5 text-xs`} value={form.notes} onChange={set("notes")} placeholder="مثال: الدليفري يرن عند الباب" maxLength={500} />
           </div>
+          {customerCode && (
+            <div className="pt-1">
+              <UsePoints code={customerCode} rule={loyalty} payable={subtotal} value={points.value} onChange={(p, v) => setPoints({ points: p, value: v })} />
+            </div>
+          )}
+          {points.value > 0 && (
+            <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+              <span>خصم {points.points} نقطة</span>
+              <span className="font-bold">-{points.value} ج.م</span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-line pt-3 text-base font-extrabold">
             <span>الإجمالي</span>
-            <span className="text-brand-600">{subtotal + (outOfRange ? 0 : fee)} ج.م{outOfRange ? " + توصيل" : ""}</span>
+            <span className="text-brand-600">{Math.round((subtotal - points.value + (outOfRange ? 0 : fee)) * 100) / 100} ج.م{outOfRange ? " + توصيل" : ""}</span>
           </div>
           <p className="pt-1 text-[11px] text-ink-2">خصم الترحيب لأعضاء VIP بيتطبق تلقائياً على أول طلب.</p>
         </div>

@@ -158,9 +158,9 @@ export function DenIntro({ frontend, settings }: LocationBlockProps) {
     <div className="mx-auto max-w-3xl text-center">
       <div className="mx-auto mb-4 grid size-20 place-items-center rounded-full bg-brand-500/25 ring-2 ring-brand-300/50 shadow-[0_0_40px_rgba(255,106,0,0.12)] md:size-24 dark:shadow-[0_0_70px_rgba(255,106,0,0.7)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/lion-orange.webp" alt="بروست الأسد" width={80} height={80} className="size-14 object-contain md:size-16 dark:hidden" />
+        <img loading="lazy" src="/img/lion-orange.webp" alt="بروست الأسد" width={80} height={80} className="size-14 object-contain md:size-16 dark:hidden" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/lion-white.webp" alt="" width={80} height={80} className="hidden size-14 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] md:size-16 dark:block" />
+        <img loading="lazy" src="/img/lion-white.webp" alt="" width={80} height={80} className="hidden size-14 object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.6)] md:size-16 dark:block" />
       </div>
       <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/70 px-3.5 py-1 text-[11px] font-bold text-ink backdrop-blur dark:border-white/25 dark:bg-[#7c2d12]/40 dark:text-white">
         <MapPin className="size-3.5" strokeWidth={2} />
@@ -308,7 +308,7 @@ export default function LocationBlock({ frontend, settings }: LocationBlockProps
 
             <div className="glass-dark grid size-32 shrink-0 place-items-center rounded-[1.75rem] p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/img/lion-white.webp" alt="بروست الأسد" width={100} height={100} className="size-24 object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" />
+              <img loading="lazy" src="/img/lion-white.webp" alt="بروست الأسد" width={100} height={100} className="size-24 object-contain drop-shadow-[0_8px_10px_rgba(90,30,0,0.35)]" />
             </div>
           </div>
         </div>

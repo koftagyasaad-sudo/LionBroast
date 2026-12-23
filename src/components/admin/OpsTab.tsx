@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Store,
 } from "lucide-react";
+import LoyaltyCard from "@/components/admin/LoyaltyCard";
 import HoursCard from "@/components/admin/HoursCard";
 import DataBackupCard from "@/components/admin/DataBackupCard";
 
@@ -402,6 +403,7 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
 
       {bundle?.role !== "staff" && (
         <>
+          <LoyaltyCard raw={initialSettings.loyalty} onSaved={onReload} />
           <DataBackupCard onRestored={onReload} />
           <BackupCard onRestored={onReload} />
         </>

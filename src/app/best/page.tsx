@@ -6,12 +6,16 @@ import { getStorePageData } from "@/lib/server/store-data";
 // Rebuilt right away whenever the dashboard saves; the daily rebuild is only a safety net.
 export const revalidate = 86400;
 
-export const metadata = { title: "الأكثر طلباً | بروست الأسد" };
+export const metadata = {
+  title: "الأكثر طلباً",
+  description: "أكتر وجبات وساندوتشات بيطلبها عملاء بروست الأسد في دسوق.",
+  alternates: { canonical: "/best" },
+};
 
 export default async function BestPage() {
-  const { cats, items, zonesList, promo, settings } = await getStorePageData();
+  const { addOns, cats, items, zonesList, promo, settings } = await getStorePageData();
   return (
-    <StoreChrome zones={zonesList} promo={promo} settings={settings}>
+    <StoreChrome zones={zonesList} promo={promo} settings={settings} addOns={addOns}>
       <div className="pb-20 pt-24">
         <BestSellers categories={cats} items={items} data={items} expanded bestIds={settings?.bestItemIds} />
       </div>

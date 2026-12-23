@@ -6,6 +6,7 @@ import { ArrowRight, Landmark, Loader2, MapPin, PartyPopper, Phone, QrCode, Shie
 import { useApp, type CustomerProfile } from "@/store/app-store";
 import { useDict, useIsAr } from "@/lib/hooks";
 import { isEgyptMobile, normalizeEgyptPhone } from "@/lib/utils";
+import { track } from "@/lib/pixel";
 import MemberExists from "@/components/MemberExists";
 import { saveCustomerAction } from "@/app/actions";
 import { OUT_OF_RANGE } from "@/lib/constants";
@@ -120,6 +121,7 @@ export default function OnboardingModal({ zones, whatsapp }: { zones: ZoneDTO[];
       if (!res.ok || !res.code) throw new Error(res.error || "");
       const memberCode: string = res.code;
       complete(profile, memberCode);
+      track("CompleteRegistration");
       setDoneCode(memberCode);
       setStep("done");
     } catch (e) {
@@ -191,7 +193,7 @@ export default function OnboardingModal({ zones, whatsapp }: { zones: ZoneDTO[];
                 </div>
                 <div className="mb-5 flex items-center gap-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/img/mascot-lion.png" alt="Assad mascot" className="size-16 rounded-2xl object-cover ring-2 ring-brand-500/50" />
+                  <img src="/img/icon-192.png" alt="Assad mascot" className="size-16 rounded-2xl object-cover ring-2 ring-brand-500/50" />
                   <div>
                     <h2 className="text-2xl font-extrabold tracking-tight">{t.onboarding.title}</h2>
                     
@@ -303,7 +305,7 @@ export default function OnboardingModal({ zones, whatsapp }: { zones: ZoneDTO[];
               <div className="py-4 text-center">
                 <motion.div initial={{ scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 16 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/img/mascot-lion.png" alt="Assad mascot" className="mx-auto size-24 rounded-3xl object-cover ring-4 ring-cheese-400/60" />
+                  <img src="/img/icon-192.png" alt="Assad mascot" className="mx-auto size-24 rounded-3xl object-cover ring-4 ring-cheese-400/60" />
                 </motion.div>
                 <div className="mt-4 flex items-center justify-center gap-2 text-cheese-400">
                   <PartyPopper className="size-5" />

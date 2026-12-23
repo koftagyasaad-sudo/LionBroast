@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { Lang } from "@/lib/i18n";
+import type { OrderedLine } from "@/lib/reorder";
 import type { MenuItemDTO } from "@/lib/types";
 
 export type Theme = "dark" | "light";
@@ -40,6 +41,8 @@ export interface RecentOrder {
   total: number;
   createdAt: string;
   zone: string;
+  /** what was ordered, for "order the same again" */
+  lines?: OrderedLine[];
 }
 
 export interface Toast {

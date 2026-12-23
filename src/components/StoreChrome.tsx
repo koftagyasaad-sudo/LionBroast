@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { AddOn } from "@/lib/add-ons";
 import type { ZoneDTO } from "@/lib/types";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -20,6 +21,7 @@ interface StoreChromeProps {
   promo?: Promo;
   settings?: any;
   frontend?: any;
+  addOns?: AddOn[];
 }
 
 /** Shared storefront chrome: header, footer, drawers, modals, floating dock. */
@@ -30,6 +32,7 @@ export default function StoreChrome({
   promo,
   settings,
   frontend,
+  addOns,
 }: StoreChromeProps) {
   const resolvedZones = zones.length > 0 ? zones : zonesList;
   const storeData = frontend || settings || {};
@@ -39,7 +42,7 @@ export default function StoreChrome({
       <Header settings={storeData} frontend={storeData} promo={promo} />
       <main className="min-h-screen bg-bg text-ink">{children}</main>
       <Footer settings={storeData} frontend={storeData} />
-      <StoreOverlays zones={resolvedZones} promo={promo} whatsapp={String(storeData.whatsapp || "")} hours={storeData.storeHours} />
+      <StoreOverlays zones={resolvedZones} promo={promo} whatsapp={String(storeData.whatsapp || "")} hours={storeData.storeHours} addOns={addOns} pixelId={storeData.metaPixelId} />
     </>
   );
 }

@@ -14,12 +14,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: "بروست الأسد | Broast El-Assad — طعم يليق بالأسود",
-    template: "%s | Broast El-Assad",
+    template: "%s | بروست الأسد دسوق",
   },
   description:
     "بروست الأسد — أكرسبي بروست في دسوق. دجاج طازج يومياً، تتبيلة سرية من 1998، وتوصيل سريع لحد باب البيت. Egyptian crispy broast, pressure-fried fresh, delivered hot.",
+  alternates: { canonical: "/" },
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/img/icon-512.png", apple: "/img/icon-512.png" },
+  icons: { icon: "/img/icon-192.png", apple: "/img/icon-512.png" },
   openGraph: {
     title: "بروست الأسد | Broast El-Assad",
     description: "طعم يليق بالأسود — A Taste Fit for Lions",

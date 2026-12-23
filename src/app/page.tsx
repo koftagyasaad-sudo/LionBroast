@@ -19,11 +19,46 @@ import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
 import { readItemsLight, readSettingsLight } from "@/db/light";
 import { hoursFields } from "@/db/queries";
+import { pickAddOns } from "@/lib/add-ons";
+import { SITE_URL } from "@/lib/site";
+import { closeTime, parseStoreHours } from "@/lib/store-hours";
 
 // Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
 // Rebuilt right away whenever the dashboard saves; the daily rebuild is only a safety net.
 export const revalidate = 86400;
 
+
+function restaurantJsonLd(s: Record<string, any>): string {
+  const hours = parseStoreHours(s.storeHours);
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Restaurant",
+    name: "بروست الأسد",
+    alternateName: "Broast El-Assad",
+    url: SITE_URL,
+    image: `${SITE_URL}/img/og.jpg`,
+    logo: `${SITE_URL}/img/icon-512.png`,
+    servesCuisine: ["Broast", "Fried chicken", "Sandwiches"],
+    telephone: String(s.hotline || s.whatsapp || ""),
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: String(s.addressAr || s.address_ar || "شارع الجيش - بجوار مستشفي النيل"),
+      addressLocality: "دسوق",
+      addressRegion: "كفر الشيخ",
+      addressCountry: "EG",
+    },
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: hours.open,
+      closes: closeTime(hours, new Date()),
+    },
+    hasMenu: `${SITE_URL}/menu`,
+    potentialAction: { "@type": "OrderAction", target: `${SITE_URL}/menu` },
+  };
+  // "<" cannot appear, so text typed in the dashboard can never close the script tag
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
 
 export default async function HomePage() {
   const [rawCats, rawItems, rawZones, rawSettings] = await Promise.all([
@@ -104,6 +139,8 @@ export default async function HomePage() {
 
   return (
     <main className="min-h-screen overflow-x-clip">
+      {/* what Google shows for the restaurant: address, phone, hours, menu link */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: restaurantJsonLd(settingsMap) }} />
       <ClientBoot />
 
       {/* 1. الهيدر */}
@@ -170,7 +207,7 @@ export default async function HomePage() {
       <Footer frontend={settingsMap} settings={settingsMap} />
 
       {/* السلة والنوافذ المنبثقة */}
-      <StoreOverlays zones={zonesList} promo={activePromo} whatsapp={String(settingsMap.whatsapp || "")} hours={settingsMap.storeHours} />
+      <StoreOverlays zones={zonesList} promo={activePromo} whatsapp={String(settingsMap.whatsapp || "")} hours={settingsMap.storeHours} addOns={pickAddOns(catsWithItems)} pixelId={settingsMap.metaPixelId} />
     </main>
   );
 }

@@ -73,7 +73,7 @@ export default function AdminGate() {
         {!imgError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
-            src="/img/icon-512.png"
+            src="/img/icon-192.png"
             alt="logo"
             onError={() => setImgError(true)}
             className="mx-auto size-16 rounded-full bg-white object-cover ring-1 ring-brand-500/30"

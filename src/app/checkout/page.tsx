@@ -6,7 +6,7 @@ import { getMenuData, getPromo, getFrontendSettings } from "@/db/queries";
 // so the page is cached and rebuilt whenever the dashboard saves.
 export const revalidate = 86400;
 
-export const metadata = { title: "إتمام الطلب | بروست الأسد" };
+export const metadata = { title: "إتمام الطلب", robots: { index: false } };
 
 export default async function CheckoutPage() {
   const [{ zones }, promo, settings] = await Promise.all([getMenuData(), getPromo(), getFrontendSettings()]);
@@ -23,7 +23,7 @@ export default async function CheckoutPage() {
   return (
     <StoreChrome zones={zonesList} promo={promo ?? undefined} settings={settings}>
       <div className="mx-auto max-w-5xl px-3 pb-24 pt-28 md:px-6">
-        <CheckoutForm zones={zonesList} whatsapp={String(settings?.whatsapp || "")} hours={settings?.storeHours} />
+        <CheckoutForm zones={zonesList} whatsapp={String(settings?.whatsapp || "")} hours={settings?.storeHours} loyalty={(settings as Record<string, unknown> | null)?.loyalty} />
       </div>
     </StoreChrome>
   );

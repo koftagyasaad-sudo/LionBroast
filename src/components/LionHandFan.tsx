@@ -1,5 +1,6 @@
 "use client";
 
+import { imgAt } from "@/lib/img-width";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Drumstick, Plus } from "lucide-react";
@@ -70,7 +71,7 @@ export default function LionHandFan({ items, spicy, setSpicy, onAdd }: Props) {
               <div className="relative aspect-[5/4] md:aspect-[16/10] bg-gradient-to-br from-brand-400 to-brand-600">
                 {img ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={img} alt={name} className="size-full object-cover" draggable={false} />
+                  <img src={imgAt(img, 1080)} alt={name} loading="lazy" className="size-full object-cover" draggable={false} />
                 ) : (
                   <div className="grid size-full place-items-center text-white/80">
                     <Drumstick className="size-14" strokeWidth={1.4} />

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CalendarDays, ChevronDown, UserRound, FileSpreadsheet, FileText, MapPin, Search, Send } from "lucide-react";
+import { CalendarDays, ChevronDown, UserRound, FileSpreadsheet, FileText, MapPin, Printer, Search, Send } from "lucide-react";
 import type { TabProps } from "@/components/admin/AdminShell";
 import { adminOlderOrdersAction, adminSetDeliveryFeeAction, adminSetOrderStatusAction } from "@/app/admin-actions";
 import type { AdminOrder } from "@/lib/admin-types";
@@ -10,6 +10,7 @@ import { exportOrdersPdf, exportOrdersXlsx } from "@/lib/exporters";
 import { buildWhatsAppMessage } from "@/lib/whatsapp";
 import { latinDigits, waLink } from "@/lib/utils";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
+import { printReceipt } from "@/lib/receipt";
 import StaffAccessCard from "@/components/admin/StaffAccessCard";
 
 const STATUSES = ["ALL", "PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "DELIVERED", "CANCELLED"] as const;
@@ -34,7 +35,7 @@ const STATUS_STYLE: Record<string, string> = {
   CANCELLED: "bg-red-500/15 text-red-400 border-red-500/40",
 };
 
-export default function OrdersTab({ data, refresh }: TabProps) {
+export default function OrdersTab({ data, refresh, patchOrder }: TabProps) {
   // a WhatsApp order message links here as /admin?order=LION-XXXX: show that order, opened
   const [linkedOrder] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("order") || "").trim());
   const [q, setQ] = useState(linkedOrder);
@@ -101,10 +102,16 @@ export default function OrdersTab({ data, refresh }: TabProps) {
     });
   }, [allOrders, q, status, from, to]);
 
+  // only this order changes on the screen: the dashboard is not loaded again for every status
+  const patch = (id: string, p: Partial<AdminOrder>) => {
+    patchOrder(id, p);
+    setOlder((list) => list.map((o) => (o.id === id ? { ...o, ...p } : o)));
+  };
+
   const changeStatus = async (id: string, next: string) => {
     const res = await adminSetOrderStatusAction(id, next).catch(() => null);
-    if (!res?.success) alert(res && "error" in res ? res.error : "تعذر الاتصال بالسيرفر، والحالة متغيرتش.");
-    await refresh();
+    if (!res?.success) return alert(res && "error" in res ? res.error : "تعذر الاتصال بالسيرفر، والحالة متغيرتش.");
+    patch(id, { status: next });
   };
 
   const setFee = async (o: AdminOrder) => {
@@ -112,7 +119,7 @@ export default function OrdersTab({ data, refresh }: TabProps) {
     if (given === null) return;
     const res = await adminSetDeliveryFeeAction(o.id, Number(latinDigits(given))).catch(() => null);
     if (!res?.success) return alert(res && "error" in res ? res.error : "تعذر الاتصال بالسيرفر.");
-    await refresh();
+    patch(o.id, { deliveryFee: res.deliveryFee, total: res.total, needsFee: false });
   };
 
   const isOwner = (data as any)?.role !== "staff";
@@ -305,6 +312,9 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                         >
                           <Send className="size-3.5 rtl:-scale-x-100" /> Resend to WhatsApp
                         </a>
+                        <button onClick={() => printReceipt(o)} className="ms-2 mt-3 inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[11px] font-extrabold">
+                          <Printer className="size-3.5" /> طباعة البون
+                        </button>
                       </div>
                     </div>
                     <p className="text-[10px] text-ink-2/70" dir="ltr">
