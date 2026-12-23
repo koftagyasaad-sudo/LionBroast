@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { CalendarDays, ChevronDown, UserRound, FileSpreadsheet, FileText, MapPin, Search, Send } from "lucide-react";
 import type { TabProps } from "@/components/admin/AdminShell";
-import { adminOlderOrdersAction, adminSetOrderStatusAction } from "@/app/admin-actions";
+import { adminOlderOrdersAction, adminSetDeliveryFeeAction, adminSetOrderStatusAction } from "@/app/admin-actions";
 import type { AdminOrder } from "@/lib/admin-types";
 import { exportOrdersPdf, exportOrdersXlsx } from "@/lib/exporters";
 import { buildWhatsAppMessage } from "@/lib/whatsapp";
-import { waLink } from "@/lib/utils";
+import { latinDigits, waLink } from "@/lib/utils";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
 import StaffAccessCard from "@/components/admin/StaffAccessCard";
 
@@ -102,7 +102,16 @@ export default function OrdersTab({ data, refresh }: TabProps) {
   }, [allOrders, q, status, from, to]);
 
   const changeStatus = async (id: string, next: string) => {
-    await adminSetOrderStatusAction(id, next);
+    const res = await adminSetOrderStatusAction(id, next).catch(() => null);
+    if (!res?.success) alert(res && "error" in res ? res.error : "تعذر الاتصال بالسيرفر، والحالة متغيرتش.");
+    await refresh();
+  };
+
+  const setFee = async (o: AdminOrder) => {
+    const given = window.prompt(`سعر التوصيل المتفق عليه لطلب ${o.orderNumber} (ج.م)`);
+    if (given === null) return;
+    const res = await adminSetDeliveryFeeAction(o.id, Number(latinDigits(given))).catch(() => null);
+    if (!res?.success) return alert(res && "error" in res ? res.error : "تعذر الاتصال بالسيرفر.");
     await refresh();
   };
 
@@ -206,7 +215,11 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                       <UserRound className="size-3" /> {o.handledBy}
                     </span>
                   )}
-                  <span className="hidden text-xs font-semibold text-ink-2/70 sm:block">{o.deliveryZone}</span>
+                  {o.needsFee ? (
+                    <span className="rounded-full bg-red-500/15 px-2.5 py-1 text-[10px] font-extrabold text-red-600">خارج القائمة · حدد التوصيل</span>
+                  ) : (
+                    <span className="hidden text-xs font-semibold text-ink-2/70 sm:block">{o.deliveryZone}</span>
+                  )}
                   <span className="text-sm font-extrabold text-brand-400" dir="ltr">{o.total} EGP</span>
                   <select
                     value={o.status}
@@ -243,7 +256,17 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                           {Number(o.discount) > 0 && (
                             <p className="flex justify-between text-emerald-600"><span>خصم أول طلب</span><span dir="ltr">-{o.discount} EGP</span></p>
                           )}
-                          <p className="flex justify-between"><span>Delivery</span><span dir="ltr">{o.deliveryFee} EGP</span></p>
+                          {Number(o.pointsDiscount) > 0 && (
+                            <p className="flex justify-between text-emerald-600"><span>خصم {o.pointsUsed} نقطة</span><span dir="ltr">-{o.pointsDiscount} EGP</span></p>
+                          )}
+                          <p className="flex justify-between">
+                            <span>Delivery</span>
+                            {o.needsFee ? (
+                              <button onClick={() => setFee(o)} className="rounded-full bg-red-500/15 px-2.5 py-0.5 font-extrabold text-red-600">حدد سعر التوصيل</button>
+                            ) : (
+                              <span dir="ltr">{o.deliveryFee} EGP</span>
+                            )}
+                          </p>
                           <p className="flex justify-between text-brand-400"><span>Total</span><span dir="ltr">{o.total} EGP</span></p>
                         </div>
                       </div>
@@ -268,10 +291,10 @@ export default function OrdersTab({ data, refresh }: TabProps) {
                               address: o.address,
                               mapsUrl: o.mapsLink ?? "",
                               zoneName: o.deliveryZone,
-                              outOfRange: o.deliveryFee === 0 && o.deliveryZone.includes("أخرى"),
+                              outOfRange: Boolean(o.needsFee),
                               items: o.items,
                               subtotal: o.subtotal,
-                              discount: o.discount,
+                              discount: (Number(o.discount) || 0) + (Number(o.pointsDiscount) || 0),
                               deliveryFee: o.deliveryFee,
                               total: o.total,
                               notes: o.notes,

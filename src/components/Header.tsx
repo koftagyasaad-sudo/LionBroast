@@ -34,7 +34,7 @@ export default function Header({ settings, frontend }: HeaderProps) {
   const lang = useApp((s) => s.lang);
   const theme = useApp((s) => s.theme);
   const cart = useApp((s) => s.cart) || [];
-  const customer = useApp((s) => s.customer);
+  const customer = useApp((s) => Boolean(s.customer || s.customerCode));
   const setLang = useApp((s) => s.setLang);
   const setTheme = useApp((s) => s.setTheme);
   const fxMuted = useApp((s) => s.fxMuted);

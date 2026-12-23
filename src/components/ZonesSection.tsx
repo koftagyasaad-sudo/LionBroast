@@ -60,7 +60,7 @@ export default function ZonesSection({ zones, deliveryZones, settings, expanded 
         {/* ثلاث معلومات سريعة في صف واحد */}
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {[
-            { Icon: Clock, label: "مواعيد التوصيل", value: "10 ص حتى 4 فجراً" },
+            { Icon: Clock, label: "مواعيد التوصيل", value: String(settings?.workingHoursShort || "10 صباحاً حتى 3 فجراً") },
             { Icon: Bike, label: "يبدأ التوصيل من", value: Number.isFinite(minFee) ? `${minFee} ج.م` : "—" },
             { Icon: MapPin, label: "عدد المناطق", value: `${rows.length} منطقة` },
           ].map(({ Icon, label, value }) => (

@@ -7,9 +7,10 @@ import { cartCount, cartSubtotal, useApp } from "@/store/app-store";
 import { useMounted } from "@/lib/hooks";
 import { stripEmoji } from "@/lib/text";
 import BagIcon from "@/components/BagIcon";
+import StoreNotice from "@/components/StoreNotice";
 
 /** Slide-in cart. Reads the real store shape (unitPrice / qty / key). */
-export default function CartDrawer(_props: { [key: string]: unknown }) {
+export default function CartDrawer({ hours }: { hours?: unknown }) {
   const mounted = useMounted();
   const open = useApp((s) => s.cartOpen);
   const setOpen = useApp((s) => s.setCartOpen);
@@ -143,6 +144,7 @@ export default function CartDrawer(_props: { [key: string]: unknown }) {
 
             {items.length > 0 && (
               <div className="space-y-4 border-t border-line p-5">
+                <StoreNotice hours={hours} />
                 <div className="space-y-1.5 text-sm">
                   <div className="flex justify-between text-ink-2">
                     <span>قيمة الوجبات</span>

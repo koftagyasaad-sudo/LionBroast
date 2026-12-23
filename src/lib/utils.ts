@@ -33,13 +33,16 @@ export function genOrderNumber(d: Date = new Date(), rand: () => number = Math.r
   return `BA-${yy}${mm}${dd}-${s}`;
 }
 
-/** Normalize common Egyptian phone input formats into 20XXXXXXXXXX. */
+/** Arabic (٠١٢) and Persian (۰۱۲) digits → 012. */
+export function latinDigits(raw: string): string {
+  return raw.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+/** Any common way of writing an Egyptian mobile (+20 10…, 0020…, ٠١٠…, 10…) → 01XXXXXXXXX. Other numbers: digits only. */
 export function normalizeEgyptPhone(raw: string): string {
-  let p = raw.replace(/[^\d+]/g, "");
-  if (p.startsWith("+")) p = p.slice(1);
-  if (p.startsWith("0020")) p = p.slice(2);
-  if (p.startsWith("20") && p.length === 12) p = p.slice(2);
-  return p; // expect 01XXXXXXXXX
+  const p = latinDigits(String(raw ?? "")).replace(/\D/g, "");
+  const m = /^(?:0020|20|0)?0?(1[0125]\d{8})$/.exec(p);
+  return m ? `0${m[1]}` : p;
 }
 
 export function isEgyptMobile(raw: string): boolean {
@@ -79,7 +82,7 @@ export function normalizeMapsUrl(raw: unknown): string {
 
 /** WhatsApp needs the international form: 01xxxxxxxxx -> 201xxxxxxxxx. */
 export function waNumber(number: string): string {
-  let d = String(number || "").replace(/[^\d]/g, "");
+  let d = latinDigits(String(number || "")).replace(/[^\d]/g, "");
   if (d.startsWith("0020")) d = d.slice(2);
   if (/^01\d{9}$/.test(d)) d = "2" + d;
   return d;

@@ -83,7 +83,8 @@ interface AppState {
   setCartOpen: (v: boolean) => void;
   openOnboarding: (reason: AppState["onboardingReason"]) => void;
   closeOnboarding: () => void;
-  completeOnboarding: (c: CustomerProfile, code: string) => void;
+  /** code = null keeps the details on this device without a loyalty card */
+  completeOnboarding: (c: CustomerProfile, code: string | null) => void;
   skipOnboarding: () => void;
   setCustomerCode: (code: string) => void;
   setPassOpen: (v: boolean) => void;
@@ -134,8 +135,8 @@ export const useApp = create<AppState>()(
       setCartOpen: (cartOpen) => set({ cartOpen }),
       openOnboarding: (reason) => set({ onboardingOpen: true, onboardingReason: reason }),
       closeOnboarding: () => set({ onboardingOpen: false }),
-      completeOnboarding: (customer, customerCode) =>
-        set({ customer, customerCode, onboarded: true, onboardingOpen: false }),
+      // the dialog stays open: it still has the card (or the "you already have one" step) to show
+      completeOnboarding: (customer, code) => set({ customer, customerCode: code ?? get().customerCode, onboarded: true }),
       skipOnboarding: () => set({ onboarded: true, onboardingOpen: false }),
       setCustomerCode: (customerCode) => set({ customerCode }),
       setPassOpen: (passOpen) => set({ passOpen }),

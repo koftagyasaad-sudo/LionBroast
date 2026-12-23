@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   X,
@@ -15,72 +15,89 @@ import {
   Coins,
   Flame,
   QrCode,
-  Edit2,
 } from "lucide-react";
-import { saveCustomerAction } from "@/app/actions";
+import { QRCodeSVG } from "qrcode.react";
+import { fetchCustomerPassAction, saveCustomerAction } from "@/app/actions";
+import MemberExists from "@/components/MemberExists";
+import { useApp } from "@/store/app-store";
+import { normalizeEgyptPhone } from "@/lib/utils";
 
 interface CustomerQRCodeProps {
   open: boolean;
   onClose: () => void;
+  whatsapp?: string;
 }
 
-export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
-  const [step, setStep] = useState<"loading" | "form" | "card">("loading");
+type Card = { name: string; loyaltyPoints: number; discountPercent: number };
+
+/** The code this device already has (older versions kept it under its own key). */
+function savedCode(): string {
+  const code = useApp.getState().customerCode;
+  if (code) return code;
+  try {
+    return localStorage.getItem("lion_vip_code") || "";
+  } catch {
+    return "";
+  }
+}
+
+export default function CustomerQRCode({ open, onClose, whatsapp }: CustomerQRCodeProps) {
+  const [step, setStep] = useState<"loading" | "form" | "exists" | "card">("loading");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
   // hidden from people; bots that fill every field get rejected by the server
   const [website, setWebsite] = useState("");
   const [customerCode, setCustomerCode] = useState("");
-  const [points, setPoints] = useState(50);
+  const [card, setCard] = useState<Card | null>(null);
   const [copied, setCopied] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const saveCode = useApp((s) => s.setCustomerCode);
 
-  // فحص بيانات العميل المسجلة مسبقاً عند الفتح
-  useEffect(() => {
-    if (open) {
-      if (typeof window !== "undefined") {
-        const savedCode = localStorage.getItem("lion_vip_code");
-        const savedName = localStorage.getItem("lion_vip_name");
-
-        if (savedCode && savedName) {
-          setCustomerCode(savedCode);
-          setName(savedName);
-          setStep("card");
-        } else {
-          setStep("form");
-        }
-      } else {
-        setStep("form");
-      }
+  // the real, current balance (one lookup when the card is opened)
+  const showCard = useCallback(async (code: string) => {
+    setCustomerCode(code);
+    setStep("card");
+    const res = await fetchCustomerPassAction(code).catch(() => null);
+    if (res?.ok && res.data) {
+      setCard(res.data);
+      setName(res.data.name);
     }
-  }, [open]);
+  }, []);
 
-  // تسجيل عميل جديد وتوليد الكود فوراً
+  useEffect(() => {
+    if (!open) return;
+    const code = savedCode();
+    if (!code) {
+      const profile = useApp.getState().customer;
+      setName((n) => n || profile?.name || "");
+      setPhone((p) => p || profile?.primaryPhone || "");
+      setStep("form");
+      return;
+    }
+    if (useApp.getState().customerCode !== code) saveCode(code);
+    setName(useApp.getState().customer?.name || localStorage.getItem("lion_vip_name") || "");
+    void showCard(code);
+  }, [open, saveCode, showCard]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
-
     setLoading(true);
     setFormError(null);
     try {
-      // The server creates (or finds) the member and issues the code and welcome benefits.
-      const res = await saveCustomerAction({ name: name.trim(), phone: phone.trim(), website });
+      const res = await saveCustomerAction({ name: name.trim(), phone: phone.trim(), website, passCode: customerCode || undefined });
+      if ("exists" in res && res.exists) {
+        setStep("exists");
+        return;
+      }
       if (!res.ok || !res.code) {
         setFormError(res.error || "تعذر إنشاء البطاقة. حاول مرة أخرى.");
         return;
       }
-
-      if (typeof window !== "undefined") {
-        localStorage.setItem("lion_vip_code", res.code);
-        localStorage.setItem("lion_vip_name", name.trim());
-      }
-
-      setCustomerCode(res.code);
-      setPoints(Number(res.loyaltyPoints ?? 50));
-      setStep("card");
-    } catch (err) {
-      console.error(err);
+      saveCode(res.code);
+      void showCard(res.code);
+    } catch {
       setFormError("حدث خطأ في الاتصال. حاول مرة أخرى.");
     } finally {
       setLoading(false);
@@ -209,6 +226,9 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
                     <span>{loading ? "جاري إصدار الكارت..." : "إصدار كارت الأسد VIP الآن "}</span>
                   </button>
 
+                  <button type="button" onClick={() => setStep("exists")} className="w-full py-1 text-xs font-bold text-brand-600 underline-offset-4 hover:underline">
+                    عندي بطاقة قبل كده
+                  </button>
                   <button
                     type="button"
                     onClick={onClose}
@@ -219,6 +239,13 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
                 </div>
               </form>
             </div>
+          ) : step === "exists" ? (
+            <MemberExists
+              phone={phone ? normalizeEgyptPhone(phone) : undefined}
+              whatsapp={whatsapp}
+              onLinked={(code) => void showCard(code)}
+              onSkip={onClose}
+            />
           ) : (
             /* ================= 2. بطاقة العميل ورمز الـ QR ================= */
             <div className="space-y-5 text-center">
@@ -230,20 +257,13 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
                   أهلاً بك يا بطل، <span className="text-brand-600">{name}</span> 
                 </h3>
                 <p className="text-xs text-ink-2 mt-0.5">
-                  أظهر هذا الرمز للكاشير أو عند طلب الدليفري لحساب نقاطك والخصم.
+                  نقاطك بتتجمع لوحدها على كل طلب من الموقع بنفس الرقم.
                 </p>
               </div>
 
               {/* حاوية الـ QR كود الرسمية */}
               <div className="relative mx-auto my-2 size-44 rounded-2xl bg-white p-2.5 shadow-lg ring-4 ring-orange-500/30 flex items-center justify-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                    customerCode
-                  )}&color=000000&bgcolor=ffffff`}
-                  alt="QR Pass"
-                  className="size-full object-contain rounded-xl"
-                />
+<QRCodeSVG value={`${window.location.origin}/pass/${customerCode}`} size={156} level="M" />
               </div>
 
               {/* شريط الكود مع زر النسخ */}
@@ -268,28 +288,19 @@ export default function CustomerQRCode({ open, onClose }: CustomerQRCodeProps) {
                     <Coins className="size-3 text-brand-600" />
                     <span>رصيد نقاطك</span>
                   </div>
-                  <span className="text-sm font-black text-brand-600">{points} نقطة</span>
+                  <span className="text-sm font-black text-brand-600">{card ? `${card.loyaltyPoints} نقطة` : "…"}</span>
                 </div>
 
                 <div className="rounded-xl bg-black/40 p-2 border border-line">
                   <div className="flex items-center justify-center gap-1 text-[10px] text-ink-2 mb-0.5">
                     <Flame className="size-3 text-red-500" />
-                    <span>خصم الولاء</span>
+                    <span>خصم أول طلب</span>
                   </div>
-                  <span className="text-sm font-black text-emerald-400">10% على أول طلب</span>
+                  <span className="text-sm font-black text-emerald-400">{!card ? "…" : card.discountPercent > 0 ? `${card.discountPercent}% على أول طلب` : "اتستخدم"}</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setStep("form")}
-                  className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface hover:bg-zinc-800 py-3 text-xs font-bold text-ink-2 transition cursor-pointer"
-                >
-                  <Edit2 className="size-3.5" />
-                  <span>تعديل البيانات</span>
-                </button>
-
                 <button
                   type="button"
                   onClick={onClose}

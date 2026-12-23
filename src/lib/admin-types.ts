@@ -25,6 +25,11 @@ export interface AdminOrder {
   deliveryFee: number;
   /** welcome discount taken off this order (0 when none) */
   discount?: number;
+  /** loyalty points spent on this order and what they took off it */
+  pointsUsed?: number;
+  pointsDiscount?: number;
+  /** delivery to an area outside the list: the fee is still to be agreed */
+  needsFee?: boolean;
   total: number;
   status: string;
   notes: string | null;
@@ -51,6 +56,9 @@ export interface AdminCustomer {
   zone: ZoneDTO | null;
   ordersCount: number;
   ltv: number;
+  loyaltyPoints?: number;
+  discountPercent?: number;
+  lastOrderAt?: string | null;
 }
 
 export interface AdminStats {

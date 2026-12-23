@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
-import { eq, desc, inArray, sql, gte, lt, ne } from "drizzle-orm";
+import { asc, eq, desc, inArray, sql, gt, gte, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -12,9 +12,13 @@ import {
   customers,
   orders,
   orderLines,
+  auditLog,
 } from "@/db/schema";
-import { requireAdmin, rateLimit, clientIp, getSession, hashStaffPasscode, verifyStaffPasscode, UnauthorizedError } from "@/lib/auth";
-import { readStaffAccounts, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
+import { rateLimit, clientIp, hashStaffPasscode, verifyStaffPasscode, UnauthorizedError } from "@/lib/auth";
+import { currentSession, readStaffAccounts, requireAdmin, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
+import { businessDayStart } from "@/lib/cairo-time";
+import { parseStoreHours } from "@/lib/store-hours";
+import { parseLoyalty, pointsBalance } from "@/lib/loyalty";
 import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
 import { readItemsLight, readSettingImage, readSettingsLight, settingImageSql } from "@/db/light";
@@ -32,10 +36,14 @@ type Fail = { success: false; ok: false; error: string };
 type Ok<T extends object = object> = { success: true; ok: true } & T;
 
 function fail(error: unknown, fallback: string): Fail {
-  const msg =
-    error instanceof Error && (error.name === "UnauthorizedError" || error.name === "ZodError")
-      ? error.message
-      : fallback;
+  let msg = fallback;
+  if (error instanceof z.ZodError) {
+    const first = error.issues[0]?.message ?? "";
+    // our own messages are in Arabic; the library's built-in English ones mean nothing to the user
+    msg = /[\u0600-\u06FF]/.test(first) ? first : `${fallback}: راجع البيانات المكتوبة`;
+  } else if (error instanceof Error && (error.name === "UnauthorizedError" || (error.constructor === Error && /^[\u0600-\u06FF]/.test(error.message)))) {
+    msg = error.message; // written by us, for the user
+  }
   if (!(error instanceof Error && error.name === "UnauthorizedError")) {
     console.error(fallback, error);
   }
@@ -45,6 +53,7 @@ function fail(error: unknown, fallback: string): Fail {
 function refreshSite() {
   // the offer popup data (/api/offer) is cached until a save: drop it now so the next visitor gets the new one
   revalidateTag("offer", { expire: 0 });
+  revalidateTag("site", { expire: 0 });
   revalidatePath("/", "layout");
   revalidatePath("/");
   revalidatePath("/menu");
@@ -55,6 +64,14 @@ function refreshSite() {
 // Validation helpers
 // ---------------------------------------------------------------------------
 const ORDER_STATUSES = ["pending", "confirmed", "preparing", "on_the_way", "delivered", "cancelled"] as const;
+const STATUS_LABEL: Record<(typeof ORDER_STATUSES)[number], string> = {
+  pending: "تم الاستلام",
+  confirmed: "تم التأكيد",
+  preparing: "في الفرن",
+  on_the_way: "في السكة",
+  delivered: "اتسلّم",
+  cancelled: "ملغي",
+};
 
 /** Allows relative paths, http(s), tel:, mailto: and https image data URLs only. */
 function safeUrl(value: unknown): string {
@@ -104,18 +121,30 @@ function toInt01(v: unknown, dflt: 0 | 1 = 1): 0 | 1 {
 
 /** Owner or orders-staff. Returns the role (and the staff account for staff). */
 async function requireStaffOrAdmin(): Promise<{ role: "admin" | "staff"; staff?: { id: string; name: string; perms: string[] } }> {
-  const sess = await getSession(await readStaffAccounts());
+  const sess = await currentSession();
   if (!sess) throw new UnauthorizedError();
   return { role: sess.role, staff: sess.staff ? { id: sess.staff.id, name: sess.staff.name, perms: cleanPerms(sess.staff.perms) } : undefined };
 }
 
 /** Owner, or a staff account the owner opened this section up to. */
-async function requirePerm(perm: StaffPerm): Promise<void> {
-  const sess = await getSession(await readStaffAccounts());
+async function requirePerm(...anyOf: StaffPerm[]): Promise<string> {
+  const sess = await currentSession();
   if (!sess) throw new UnauthorizedError();
-  if (sess.role === "admin") return;
-  if (sess.staff && cleanPerms(sess.staff.perms).includes(perm)) return;
+  if (sess.role === "admin") return OWNER;
+  if (sess.staff && cleanPerms(sess.staff.perms).some((p) => anyOf.includes(p))) return sess.staff.name;
   throw new UnauthorizedError();
+}
+
+const OWNER = "المالك";
+const AUDIT_DAYS = 90;
+/** One line in the change log. Never blocks or fails the change itself. */
+async function audit(actor: string, action: string, detail = "") {
+  try {
+    const [row] = await db.insert(auditLog).values({ actor, action, detail: detail.slice(0, 300) }).returning({ id: auditLog.id });
+    if (row.id % 100 === 0) await db.delete(auditLog).where(lt(auditLog.at, new Date(Date.now() - AUDIT_DAYS * 24 * 3600_000)));
+  } catch (e) {
+    console.error("audit log:", e);
+  }
 }
 
 // ===========================================================================
@@ -124,10 +153,9 @@ async function requirePerm(perm: StaffPerm): Promise<void> {
 /** The dashboard loads this many days of orders; older ones come in pages ("load older"). */
 const RECENT_ORDER_DAYS = 30;
 const OLDER_PAGE = 200;
-/** Loyalty points: the welcome bonus stored on the customer + 1 point for every 10 EGP of delivered orders. */
-const EGP_PER_POINT = 10;
 
 type OrderRow = typeof orders.$inferSelect;
+const needsFee = (o: OrderRow) => o.orderType === "delivery" && !o.zoneId && o.deliveryFee === 0;
 
 /** Orders (+ their lines) in the shape the dashboard uses. */
 async function shapeOrders(rows: OrderRow[], zoneNames: Map<string, string>) {
@@ -148,7 +176,9 @@ async function shapeOrders(rows: OrderRow[], zoneNames: Map<string, string>) {
     secondaryPhone: null,
     address: o.address,
     mapsLink: null,
-    deliveryZone: (o.zoneId && zoneNames.get(o.zoneId)) || "",
+    deliveryZone: (o.zoneId && zoneNames.get(o.zoneId)) || (needsFee(o) ? "خارج القائمة" : ""),
+    /** delivery to an area that is not in the list: the fee is still to be agreed */
+    needsFee: needsFee(o),
     items: (linesByOrder.get(o.id) || []).map((l) => ({
       id: l.id,
       nameAr: l.nameAr,
@@ -160,7 +190,9 @@ async function shapeOrders(rows: OrderRow[], zoneNames: Map<string, string>) {
     subtotal: o.subtotal,
     deliveryFee: o.deliveryFee,
     // older orders did not store the discount: it is whatever is missing between the parts and the total
-    discount: o.discountAmount > 0 ? o.discountAmount : Math.max(0, Math.round(o.subtotal + o.deliveryFee - o.totalAmount)),
+    discount: o.discountAmount > 0 ? o.discountAmount : Math.max(0, Math.round(o.subtotal + o.deliveryFee - o.pointsDiscount - o.totalAmount)),
+    pointsUsed: o.pointsUsed,
+    pointsDiscount: o.pointsDiscount,
     total: o.totalAmount,
     totalAmount: o.totalAmount,
     status: String(o.status || "pending").toUpperCase(),
@@ -183,8 +215,8 @@ export async function adminGetAllAction() {
     const { role, staff: staffAcc } = await requireStaffOrAdmin();
     const perms = cleanPerms(staffAcc?.perms);
 
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
+    // the restaurant's day runs 6 AM – 6 AM Cairo, so a 1 AM order counts with the evening it belongs to
+    const startOfDay = businessDayStart(new Date());
     const since = new Date(Date.now() - RECENT_ORDER_DAYS * 24 * 3600_000);
 
     const [allCats, allItems, allZones, allSettings, allCustomers, recentOrders, [totals], topRows, perPhone, [older]] = await Promise.all([
@@ -222,6 +254,8 @@ export async function adminGetAllAction() {
           phone: orders.customerPhone,
           count: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
           spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
+          used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${orders.status} <> 'cancelled'), 0)::int`,
+          last: sql<string | null>`to_char(max(${orders.createdAt}) filter (where ${orders.status} <> 'cancelled'), 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
         })
         .from(orders)
         .groupBy(orders.customerPhone),
@@ -301,7 +335,8 @@ export async function adminGetAllAction() {
         totalOrders: ordersCount,
         ltv: spent,
         totalSpent: spent,
-        loyaltyPoints: (c.loyaltyPoints || 0) + Math.floor(spent / EGP_PER_POINT),
+        loyaltyPoints: pointsBalance(c.loyaltyPoints, spent, st?.used ?? 0),
+        lastOrderAt: st?.last ?? null,
         // the welcome discount only applies to the first order
         discountPercent: ordersCount > 0 ? 0 : c.discountPercent,
       };
@@ -384,7 +419,7 @@ export async function upsertCategoryAction(input: {
   [k: string]: unknown;
 }) {
   try {
-    await requirePerm("menu");
+    const actor = await requirePerm("menu");
     const data = categorySchema.parse(input);
     const nameEn = data.nameEn || data.nameAr;
 
@@ -397,6 +432,7 @@ export async function upsertCategoryAction(input: {
           ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
         })
         .where(eq(categories.id, data.id));
+      await audit(actor, "تعديل قسم", data.nameAr);
       refreshSite();
       return { success: true as const, ok: true as const };
     }
@@ -405,6 +441,7 @@ export async function upsertCategoryAction(input: {
       .insert(categories)
       .values({ id: newId(), nameAr: data.nameAr, nameEn, sortOrder: data.sortOrder ?? 0 })
       .returning();
+    await audit(actor, "إضافة قسم", data.nameAr);
     refreshSite();
     return { success: true as const, ok: true as const, category: inserted };
   } catch (error) {
@@ -414,13 +451,15 @@ export async function upsertCategoryAction(input: {
 
 export async function deleteCategoryAction(categoryId: string | number) {
   try {
-    await requirePerm("menu");
+    const actor = await requirePerm("menu");
     const id = idSchema.parse(categoryId);
+    const [gone] = await db.select({ name: categories.nameAr }).from(categories).where(eq(categories.id, id)).limit(1);
     // Remove the category's items first (menu_items.category_id has a foreign key).
     await db.transaction(async (tx) => {
       await tx.delete(menuItems).where(eq(menuItems.categoryId, id));
       await tx.delete(categories).where(eq(categories.id, id));
     });
+    await audit(actor, "حذف قسم بأصنافه", gone?.name ?? id);
     refreshSite();
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -447,7 +486,7 @@ async function resolveCategoryId(requested?: string | null): Promise<string> {
 
 export async function upsertMenuItemAction(input: Record<string, unknown>) {
   try {
-    await requirePerm("menu");
+    const actor = await requirePerm("menu");
     const data = itemSchema.parse({
       ...input,
       nameAr: input?.nameAr ?? input?.name,
@@ -473,14 +512,26 @@ export async function upsertMenuItemAction(input: Record<string, unknown>) {
     };
 
     if (data.id) {
+      const [old] = await db
+        .select({ price: menuItems.price, sizes: menuItems.sizes, isAvailable: menuItems.isAvailable })
+        .from(menuItems)
+        .where(eq(menuItems.id, data.id))
+        .limit(1);
       await db.update(menuItems).set(values).where(eq(menuItems.id, data.id));
+      const changes = [
+        old && old.price !== values.price ? `السعر ${old.price} ← ${values.price}` : "",
+        old && old.price === values.price && (old.sizes ?? null) !== values.sizes ? "الأحجام / أسعارها" : "",
+        old && old.isAvailable !== values.isAvailable ? (values.isAvailable ? "بقى متاح" : "بقى غير متاح") : "",
+      ].filter(Boolean);
+      await audit(actor, changes.some((c) => c.startsWith("السعر") || c.startsWith("الأحجام")) ? "تغيير سعر" : "تعديل صنف", [data.nameAr, ...changes].join(" · "));
       refreshSite();
       return { success: true as const, ok: true as const };
     }
     const [inserted] = await db
       .insert(menuItems)
       .values({ id: newId(), sortOrder: 0, ...values })
-      .returning();
+      .returning({ id: menuItems.id });
+    await audit(actor, "إضافة صنف", `${data.nameAr} · ${values.price} ج.م`);
     refreshSite();
     return { success: true as const, ok: true as const, item: inserted };
   } catch (error) {
@@ -490,8 +541,9 @@ export async function upsertMenuItemAction(input: Record<string, unknown>) {
 
 export async function deleteMenuItemAction(itemId: string | number) {
   try {
-    await requirePerm("menu");
-    await db.delete(menuItems).where(eq(menuItems.id, idSchema.parse(itemId)));
+    const actor = await requirePerm("menu");
+    const [gone] = await db.delete(menuItems).where(eq(menuItems.id, idSchema.parse(itemId))).returning({ name: menuItems.nameAr, price: menuItems.price });
+    if (gone) await audit(actor, "حذف صنف", `${gone.name} · ${gone.price} ج.م`);
     refreshSite();
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -598,7 +650,7 @@ Return ONLY a JSON array, no markdown:
 
 export async function adminSaveScannedRowsAction(data: unknown) {
   try {
-    await requirePerm("menu");
+    const actor = await requirePerm("menu");
     const rows = z
       .array(
         z.object({
@@ -652,6 +704,7 @@ export async function adminSaveScannedRowsAction(data: unknown) {
       saved++;
     }
 
+    await audit(actor, "إضافة أصناف من صورة", `${saved} صنف`);
     refreshSite();
     return { success: true as const, ok: true as const, count: saved };
   } catch (error) {
@@ -694,7 +747,7 @@ async function syncZonesMirror(labels?: Map<string, string>) {
 
 export async function saveZonesAndPromoAction(formData: { zones?: unknown[]; promo?: Record<string, unknown> }) {
   try {
-    await requirePerm("ops");
+    const actor = await requirePerm("ops");
 
     if (formData?.promo) await writePromo(formData.promo);
 
@@ -743,6 +796,7 @@ export async function saveZonesAndPromoAction(formData: { zones?: unknown[]; pro
         }
       }
       await syncZonesMirror(labels);
+      await audit(actor, "تعديل مناطق التوصيل", `${incoming.length} منطقة`);
     }
 
     refreshSite();
@@ -766,7 +820,8 @@ async function writePromo(promo: Record<string, unknown>) {
 
 export async function savePromoAction(promo: Record<string, unknown>) {
   try {
-    await requirePerm("ops");
+    // the strip is edited from both the zones tab and the site-settings tab
+    await requirePerm("ops", "frontend");
     await writePromo(promo || {});
     refreshSite();
     return { success: true as const, ok: true as const };
@@ -792,7 +847,7 @@ export async function saveTimedOfferAction(input: {
   action: "save" | "start" | "stop";
 }) {
   try {
-    await requirePerm("ops");
+    const actor = await requirePerm("ops");
     const rows = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "timed_offer")).limit(1);
     let prev: any = {};
     try {
@@ -838,6 +893,7 @@ export async function saveTimedOfferAction(input: {
       next.endsAt = 0;
     }
     await setSetting("timed_offer", JSON.stringify(next));
+    await audit(actor, action === "start" ? "تشغيل عرض مؤقت" : action === "stop" ? "إيقاف العرض المؤقت" : "تعديل العرض المؤقت", `${clean.title}${price ? ` · ${price} ج.م` : ""}`);
     refreshSite();
     return { success: true as const, ok: true as const, offer: next };
   } catch (error) {
@@ -871,8 +927,21 @@ function cleanSettingValue(key: string, value: unknown): string {
   return str.slice(0, 5000);
 }
 
-async function writeSettings(data: Record<string, unknown>) {
-  const entries = Object.entries(data || {});
+/** What each settings screen may write. A staff account with one of them cannot reach prices, offers or zones through it. */
+const SHARED_KEYS = ["hotline", "whatsapp", "addressAr", "address_ar"];
+const OPS_KEYS = new Set(SHARED_KEYS);
+const FRONTEND_KEYS = new Set([
+  ...SHARED_KEYS,
+  "brandNameAr", "logoUrl", "marqueeTextAr", "marquee_text_ar", "marqueeEnabled", "marqueeSpeed",
+  "promoBadgeAr", "promoTitleAr", "promoSubtitleAr", "promoBtnTextAr", "promoBtnLink",
+  "locationTitleAr", "locationSubtitleAr", "branchMapsUrl", "ctaTitleAr", "ctaSubtitleAr",
+  "footerAboutAr", "footerCopyrightAr", "footerSloganAr",
+  "socialFacebookUrl", "socialInstagramUrl", "socialTiktokUrl", "socialYoutubeUrl", "socialSnapchatUrl",
+  "trustEnabled", "trustPills", "featureCards", "bestItemIds", "heroSlides", "metaPixelId",
+]);
+
+async function writeSettings(data: Record<string, unknown>, allowed?: Set<string>) {
+  const entries = Object.entries(data || {}).filter(([k]) => !allowed || allowed.has(k));
   if (entries.length > 120) throw new Error("عدد الإعدادات كبير جداً");
   for (const [key, value] of entries) {
     if (!SETTING_KEY.test(key) || HIDDEN_SETTING_KEYS.has(key)) continue;
@@ -893,8 +962,9 @@ async function writeSettings(data: Record<string, unknown>) {
 
 export async function saveOpsSettingsAction(data: Record<string, unknown>) {
   try {
-    await requirePerm("ops");
-    await writeSettings(data);
+    const actor = await requirePerm("ops");
+    await writeSettings(data, OPS_KEYS);
+    await audit(actor, "تعديل بيانات الفرع");
     refreshSite();
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -902,12 +972,41 @@ export async function saveOpsSettingsAction(data: Record<string, unknown>) {
   }
 }
 
+/** Opening hours, or stopping / slowing orders by hand. */
+export async function saveStoreHoursAction(input: unknown) {
+  try {
+    const actor = await requirePerm("ops");
+    const hours = parseStoreHours(input);
+    await setSetting("storeHours", JSON.stringify(hours));
+    const mode = { auto: "تلقائي", busy: "مشغولين", closed: "مقفول يدوي" }[hours.mode];
+    await audit(actor, "مواعيد العمل", `${hours.open} – ${hours.closeWinter} شتاء / ${hours.closeSummer} صيف · ${mode}`);
+    refreshSite();
+    return { success: true as const, ok: true as const, hours };
+  } catch (error) {
+    return fail(error, "فشل حفظ المواعيد");
+  }
+}
+
+export async function saveLoyaltyRuleAction(input: unknown) {
+  try {
+    await requireAdmin();
+    const rule = parseLoyalty(input);
+    await setSetting("loyalty", JSON.stringify(rule));
+    await audit(OWNER, "نظام النقاط", rule.enabled ? `كل ${rule.points} نقطة = ${rule.value} ج.م` : "متوقف");
+    refreshSite();
+    return { success: true as const, ok: true as const, rule };
+  } catch (error) {
+    return fail(error, "فشل حفظ نظام النقاط");
+  }
+}
+
 export async function saveFrontendSettingsAction(data: Record<string, unknown>) {
   try {
-    await requirePerm("frontend");
+    const actor = await requirePerm("frontend");
     // old copies of the first three hero pictures (nothing reads them; the slider uses heroSlides)
     const { heroImage1: _h1, heroImage2: _h2, heroImage3: _h3, ...rest } = data || {};
-    await writeSettings(rest);
+    await writeSettings(rest, FRONTEND_KEYS);
+    await audit(actor, "تعديل واجهة الموقع");
     await db.delete(settings).where(inArray(settings.key, ["heroImage1", "heroImage2", "heroImage3"]));
     refreshSite();
     return { success: true as const, ok: true as const };
@@ -925,14 +1024,35 @@ export async function adminSetOrderStatusAction(orderId: string | number, status
     const id = z.coerce.number().int().positive().parse(orderId);
     const next = String(status || "").toLowerCase();
     if (!(ORDER_STATUSES as readonly string[]).includes(next)) throw new Error("حالة الطلب غير صحيحة");
-    await db
+    const [row] = await db
       .update(orders)
       .set(who.staff ? { status: next, handledBy: who.staff.name } : { status: next })
-      .where(eq(orders.id, id));
-    revalidatePath("/admin");
+      .where(eq(orders.id, id))
+      .returning({ n: orders.orderNumber });
+    if (!row) throw new Error("الطلب ده مش موجود");
+    await audit(who.staff?.name ?? OWNER, "حالة طلب", `${row.n} · ${STATUS_LABEL[next as (typeof ORDER_STATUSES)[number]]}`);
     return { success: true as const, ok: true as const };
   } catch (error) {
     return fail(error, "فشل تحديث حالة الطلب");
+  }
+}
+
+/** The delivery fee of an order to an area that is not in the list, once agreed with the customer. */
+export async function adminSetDeliveryFeeAction(orderId: string | number, fee: number) {
+  try {
+    const who = await requireStaffOrAdmin();
+    const id = z.coerce.number().int().positive().parse(orderId);
+    const value = z.coerce.number("سعر التوصيل غير صحيح").min(1, "سعر التوصيل غير صحيح").max(10_000, "سعر التوصيل غير صحيح").parse(fee);
+    const [row] = await db
+      .update(orders)
+      .set({ deliveryFee: value, totalAmount: sql`${orders.totalAmount} - ${orders.deliveryFee} + ${value}` })
+      .where(sql`${orders.id} = ${id} and ${orders.orderType} = 'delivery' and ${orders.zoneId} is null`)
+      .returning({ n: orders.orderNumber, total: orders.totalAmount });
+    if (!row) throw new Error("سعر التوصيل للطلب ده متحدد من المنطقة");
+    await audit(who.staff?.name ?? OWNER, "سعر توصيل", `${row.n} · ${value} ج.م`);
+    return { success: true as const, ok: true as const, deliveryFee: value, total: row.total };
+  } catch (error) {
+    return fail(error, "فشل حفظ سعر التوصيل");
   }
 }
 
@@ -944,6 +1064,7 @@ export async function adminDeleteOrderAction(orderId: string | number) {
       await tx.delete(orderLines).where(inArray(orderLines.orderId, [id]));
       await tx.delete(orders).where(eq(orders.id, id));
     });
+    await audit(OWNER, "حذف طلب", `#${id}`);
     revalidatePath("/admin");
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -957,7 +1078,7 @@ export async function adminDeleteOrderAction(orderId: string | number) {
 // ===========================================================================
 export async function importOfficialMenuAction() {
   try {
-    await requirePerm("menu");
+    const actor = await requirePerm("menu");
     let sort = 0;
     let itemCount = 0;
     for (const cat of OFFICIAL_MENU) {
@@ -984,6 +1105,7 @@ export async function importOfficialMenuAction() {
         itemCount++;
       }
     }
+    await audit(actor, "رفع المنيو المطبوع", `${itemCount} صنف`);
     refreshSite();
     return { success: true as const, ok: true as const, categories: OFFICIAL_MENU.length, items: itemCount };
   } catch (error) {
@@ -1019,9 +1141,10 @@ export async function saveStaffAccountAction(input: { id?: string; name: string;
     } else {
       if (!pass) throw new Error("اكتب كلمة سر للموظف");
       if (list.length >= 20) throw new Error("الحد الأقصى 20 موظف");
-      list.push({ id: Math.random().toString(36).slice(2, 10), name, hash: await hashStaffPasscode(pass), perms: cleanPerms(input?.perms) });
+      list.push({ id: newId().slice(0, 8), name, hash: await hashStaffPasscode(pass), perms: cleanPerms(input?.perms) });
     }
     await writeStaffAccounts(list);
+    await audit(OWNER, input?.id ? "تعديل حساب موظف" : "إضافة موظف", name);
     revalidatePath("/admin");
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -1032,8 +1155,9 @@ export async function saveStaffAccountAction(input: { id?: string; name: string;
 export async function deleteStaffAccountAction(id: string) {
   try {
     await requireAdmin();
-    const list = (await readStaffAccounts()).filter((a) => a.id !== id);
-    await writeStaffAccounts(list);
+    const all = await readStaffAccounts();
+    await writeStaffAccounts(all.filter((a) => a.id !== id));
+    await audit(OWNER, "حذف حساب موظف", all.find((a) => a.id === id)?.name ?? "");
     revalidatePath("/admin");
     return { success: true as const, ok: true as const };
   } catch (error) {
@@ -1196,6 +1320,7 @@ export async function adminRestoreAction(input: unknown) {
       plain[k] = val;
     }
     await writeSettings(plain);
+    await audit(OWNER, "استرجاع نسخة احتياطية", `${b.items.length} صنف`);
 
     refreshSite();
     return { success: true as const, ok: true as const };
@@ -1229,5 +1354,103 @@ export async function adminRestoreImagesAction(input: { itemImages?: Record<stri
     return { success: true as const, ok: true as const };
   } catch (error) {
     return fail(error, "فشل استرجاع صور النسخة الاحتياطية");
+  }
+}
+
+
+// ===========================================================================
+// 10. Backup / restore of customers and orders (owner only), a page at a time
+// ===========================================================================
+const DATA_PAGE = 500;
+const isoOrNull = (d: Date | null) => (d ? d.toISOString() : null);
+
+/** One page of customers or orders (with their lines), oldest first. `next` is null on the last page. */
+export async function adminExportDataAction(input: { part: "customers" | "orders"; after?: number }) {
+  try {
+    await requireAdmin();
+    const part = z.enum(["customers", "orders"]).parse(input?.part);
+    const after = z.coerce.number().int().min(0).parse(input?.after ?? 0);
+    if (part === "customers") {
+      const rows = await db.select().from(customers).where(gt(customers.id, after)).orderBy(asc(customers.id)).limit(DATA_PAGE);
+      const out = rows.map(({ id: _id, createdAt, updatedAt, ...c }) => ({ ...c, createdAt: isoOrNull(createdAt), updatedAt: isoOrNull(updatedAt) }));
+      return { success: true as const, ok: true as const, rows: out, next: rows.length === DATA_PAGE ? rows[rows.length - 1].id : null };
+    }
+    const rows = await db.select().from(orders).where(gt(orders.id, after)).orderBy(asc(orders.id)).limit(DATA_PAGE);
+    const lines = rows.length ? await db.select().from(orderLines).where(inArray(orderLines.orderId, rows.map((o) => o.id))) : [];
+    const byOrder = new Map<number, unknown[]>();
+    for (const { id: _id, orderId, ...l } of lines) byOrder.set(orderId, [...(byOrder.get(orderId) ?? []), l]);
+    const out = rows.map(({ id, idempotencyKey: _k, createdAt, ...o }) => ({ ...o, createdAt: isoOrNull(createdAt), lines: byOrder.get(id) ?? [] }));
+    return { success: true as const, ok: true as const, rows: out, next: rows.length === DATA_PAGE ? rows[rows.length - 1].id : null };
+  } catch (error) {
+    return { ...fail(error, "تعذر تجهيز نسخة العملاء والطلبات"), rows: [], next: null };
+  }
+}
+
+const dateIn = z.string().max(40).nullable().transform((v) => (v && !Number.isNaN(Date.parse(v)) ? new Date(v) : new Date()));
+const money = z.number().min(-1_000_000).max(10_000_000);
+const text = (max: number) => z.string().max(max).nullable();
+const customerIn = z.object({
+  code: z.string().min(1).max(40),
+  fullName: text(200), name: text(200), primaryPhone: text(40), phone: text(40), primaryAddress: text(1000), address: text(1000), notes: text(5000),
+  totalOrders: z.number().int(), totalSpent: money, loyaltyPoints: z.number().int(), discountPercent: z.number().int().min(0).max(100),
+  createdAt: dateIn, updatedAt: dateIn,
+});
+const orderIn = z.object({
+  orderNumber: z.string().min(1).max(40),
+  customerPhone: z.string().max(40), customerName: z.string().max(200), address: z.string().max(1000), zoneId: text(100),
+  subtotal: money, deliveryFee: money, totalAmount: money, discountAmount: money,
+  pointsUsed: z.number().int().min(0), pointsDiscount: money,
+  status: z.enum(ORDER_STATUSES), notes: text(10_000), orderType: z.string().max(20), paymentMethod: z.string().max(20), handledBy: text(80),
+  createdAt: dateIn,
+  lines: z.array(z.object({ itemId: text(100), nameAr: z.string().max(400), price: money, quantity: z.number().int().min(1).max(1000) })).max(200),
+});
+
+/** Puts back customers / orders that are missing. Anything already in the system is left exactly as it is. */
+export async function adminImportDataAction(input: { part: "customers" | "orders"; rows: unknown[] }) {
+  try {
+    await requireAdmin();
+    const part = z.enum(["customers", "orders"]).parse(input?.part);
+    if (part === "customers") {
+      const rows = z.array(customerIn).max(DATA_PAGE).parse(input.rows);
+      if (!rows.length) return { success: true as const, ok: true as const, added: 0 };
+      const added = await db.insert(customers).values(rows).onConflictDoNothing({ target: customers.code }).returning({ id: customers.id });
+      return { success: true as const, ok: true as const, added: added.length };
+    }
+    const rows = z.array(orderIn).max(DATA_PAGE).parse(input.rows);
+    const zones = new Set((await db.select({ id: deliveryZones.id }).from(deliveryZones)).map((x) => x.id));
+    const added = await db.transaction(async (tx) => {
+      if (!rows.length) return 0;
+      const inserted = await tx
+        .insert(orders)
+        .values(rows.map(({ lines: _l, ...o }) => ({ ...o, zoneId: o.zoneId && zones.has(o.zoneId) ? o.zoneId : null })))
+        .onConflictDoNothing({ target: orders.orderNumber })
+        .returning({ id: orders.id, n: orders.orderNumber });
+      const ids = new Map(inserted.map((o) => [o.n, o.id]));
+      const lines = rows.flatMap((o) => (ids.has(o.orderNumber) ? o.lines.map((l) => ({ ...l, orderId: ids.get(o.orderNumber)! })) : []));
+      for (let i = 0; i < lines.length; i += 1000) await tx.insert(orderLines).values(lines.slice(i, i + 1000));
+      return inserted.length;
+    });
+    return { success: true as const, ok: true as const, added };
+  } catch (error) {
+    return { ...fail(error, "فشل استرجاع العملاء والطلبات"), added: 0 };
+  }
+}
+
+// ===========================================================================
+// 11. Change log (owner only)
+// ===========================================================================
+export async function adminAuditAction(before?: number) {
+  try {
+    await requireAdmin();
+    const id = before ? z.coerce.number().int().positive().parse(before) : null;
+    const rows = await db
+      .select()
+      .from(auditLog)
+      .where(id ? lt(auditLog.id, id) : undefined)
+      .orderBy(desc(auditLog.id))
+      .limit(60);
+    return { success: true as const, ok: true as const, rows: rows.map((r) => ({ ...r, at: r.at.toISOString() })), more: rows.length === 60 };
+  } catch (error) {
+    return { ...fail(error, "تعذر تحميل سجل التعديلات"), rows: [], more: false };
   }
 }

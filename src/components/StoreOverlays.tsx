@@ -15,18 +15,20 @@ export default function StoreOverlays({
   zones = [],
   promo,
   whatsapp,
+  hours,
 }: {
   zones?: ZoneDTO[];
   whatsapp?: string;
+  hours?: unknown;
   promo?: { enabled: boolean; textAr?: string; textEn?: string; title?: string; code?: string } | null;
 }) {
   const passOpen = useApp((s) => s.passOpen);
   const setPassOpen = useApp((s) => s.setPassOpen);
   return (
     <>
-      <CartDrawer />
-      <OnboardingModal zones={zones} />
-      <LionPassDrawer open={passOpen} onClose={() => setPassOpen(false)} />
+      <CartDrawer hours={hours} />
+      <OnboardingModal zones={zones} whatsapp={whatsapp} />
+      <LionPassDrawer whatsapp={whatsapp} open={passOpen} onClose={() => setPassOpen(false)} />
       <ItemDialog />
       <TrackerModal />
       <FloatingDock

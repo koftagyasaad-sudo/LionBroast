@@ -2,33 +2,47 @@
 
 import { z } from "zod";
 import { parseSizes } from "@/lib/sizes";
-import { and, eq, inArray, ne, sql } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 import { db } from "@/db";
-import { menuItems, orders, settings } from "@/db/schema";
+import { menuItems, settings } from "@/db/schema";
 import {
-  createCustomer,
+  findOrCreateCustomer,
+  TooManyOrdersError,
   getCustomerByPhone,
   getOrderByIdempotencyKey,
   createOrder,
   getPassData,
   getOrdersByNumbers,
   getDeliveryZoneById,
-  generateCustomerCode,
   generateOrderNumber,
 } from "@/db/queries";
-import { readStaffAccounts, writeStaffAccounts } from "@/lib/staff";
-import { normalizeEgyptPhone } from "@/lib/utils";
-import { adminLogin, adminLogout, getRole, hashStaffPasscode, rateLimitIp } from "@/lib/auth";
+import { currentSession, readStaffAccounts, revokeSession, writeStaffAccounts } from "@/lib/staff";
+import { isEgyptMobile, normalizeEgyptPhone } from "@/lib/utils";
+import { adminLogin, adminLogout, hashStaffPasscode, rateLimitIp } from "@/lib/auth";
+import { OUT_OF_RANGE } from "@/lib/constants";
+import { parseStoreHours, storeStatus } from "@/lib/store-hours";
+import { parseLoyalty } from "@/lib/loyalty";
 
 const MAX_DISCOUNT_PERCENT = 30;
 
-// 8–15 digits, optional leading +. Covers Egyptian mobiles in any common format.
+// Egyptian mobiles in any common format, stored one way everywhere (01XXXXXXXXX) so a member's orders always match their card.
 const phoneSchema = z
   .string()
   .trim()
-  // one format everywhere (01XXXXXXXXX for Egyptian numbers), so a member's orders always match their card
-  .transform((v) => normalizeEgyptPhone(v.replace(/[\s\-()]/g, "")))
-  .refine((v) => /^\+?\d{8,15}$/.test(v), "رقم الهاتف غير صحيح");
+  .transform((v) => normalizeEgyptPhone(v))
+  .refine((v) => isEgyptMobile(v), "اكتب رقم موبايل مصري صحيح (مثال 01012345678)");
+
+/** Opening hours and points rules, kept in the server cache until the dashboard saves (no database read per order). */
+const readOrderRules = unstable_cache(
+  async () => {
+    const rows = await db.select().from(settings).where(inArray(settings.key, ["storeHours", "loyalty"]));
+    const get = (k: string) => rows.find((r) => r.key === k)?.value;
+    return { hours: get("storeHours") ?? null, loyalty: get("loyalty") ?? null };
+  },
+  ["order-rules-v1"],
+  { tags: ["site"], revalidate: 86400 },
+);
 
 const orderSchema = z.object({
   customerName: z.string().trim().min(2, "الاسم مطلوب").max(80),
@@ -81,6 +95,10 @@ export interface OrderInputPayload {
   idempotencyKey?: string;
   /** Hidden field real visitors never see or fill (bots do). */
   website?: string;
+  /** The visitor's own loyalty card code, kept on their device. Proves the card is theirs. */
+  passCode?: string;
+  /** Spend loyalty points on this order (needs passCode). */
+  usePoints?: boolean;
   items?: OrderInputItemPayload[];
 }
 
@@ -104,9 +122,17 @@ export type SubmitOrderResult = {
   subtotal?: number;
   deliveryFee?: number;
   discountAmount?: number;
+  pointsUsed?: number;
+  pointsDiscount?: number;
 };
 
-async function existingOrderResult(key: string): Promise<SubmitOrderResult | null> {
+const cleanCode = (v: unknown) => String(v ?? "").trim().toUpperCase().slice(0, 40);
+
+/**
+ * `passCode` is the card code the visitor already has. A card code is only ever sent to someone who just created
+ * that card or already knows its code: a phone number alone must never reveal who it belongs to.
+ */
+async function existingOrderResult(key: string, passCode: string): Promise<SubmitOrderResult | null> {
   const o = await getOrderByIdempotencyKey(key);
   if (!o) return null;
   const c = await getCustomerByPhone(o.customerPhone);
@@ -115,20 +141,24 @@ async function existingOrderResult(key: string): Promise<SubmitOrderResult | nul
     success: true,
     orderId: String(o.id),
     orderNumber: o.orderNumber,
-    passCode: c?.code ?? "",
+    // same timestamp = the card was created together with this very order
+    passCode: c && (c.code === passCode || c.createdAt?.getTime() === o.createdAt?.getTime()) ? c.code : "",
     totalAmount: o.totalAmount,
     subtotal: o.subtotal,
     deliveryFee: o.deliveryFee,
     discountAmount: o.discountAmount ?? 0,
+    pointsUsed: o.pointsUsed,
+    pointsDiscount: o.pointsDiscount,
   };
 }
 
 export async function submitOrderAction(payload: OrderInputPayload): Promise<SubmitOrderResult> {
   try {
     const idemKey = /^[A-Za-z0-9_-]{16,64}$/.test(String(payload?.idempotencyKey ?? "")) ? String(payload.idempotencyKey) : "";
+    const givenCode = cleanCode(payload?.passCode);
     // A repeated submit (retry / refresh / double tap) gets the original order back — no duplicate, no rate-limit hit.
     if (idemKey) {
-      const prev = await existingOrderResult(idemKey);
+      const prev = await existingOrderResult(idemKey, givenCode);
       if (prev) return prev;
     }
     if (String(payload?.website ?? "").trim()) {
@@ -160,6 +190,11 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       return { ok: false, success: false, error: firstError(parsed.error) };
     }
     const data = parsed.data;
+
+    const rules = await readOrderRules().catch(() => ({ hours: null, loyalty: null }));
+    const status = storeStatus(parseStoreHours(rules.hours), new Date());
+    // a table can be booked ahead; food orders need an open kitchen
+    if (!status.open && data.orderType !== "dinein") return { ok: false, success: false, error: status.message };
 
     // Merge duplicate lines (same item + same size), then price every line from the database.
     const lineQty = new Map<string, { id: string; size: string; flavor: string; qty: number; note: string }>();
@@ -226,33 +261,20 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
 
     let deliveryFee = 0;
     let zoneId: string | null = null;
-    if (data.orderType === "delivery" && data.deliveryZoneId) {
-      const zone = await getDeliveryZoneById(data.deliveryZoneId);
+    if (data.orderType === "delivery") {
+      // an area outside the list is allowed, but it has to say so (its fee is agreed on the phone, and the dashboard flags it)
+      const outside = data.deliveryZoneId === OUT_OF_RANGE || (!data.deliveryZoneId && /^\[منطقة: .+\]/.test(data.address));
+      if (!data.deliveryZoneId && !outside) return { ok: false, success: false, error: "اختار منطقة التوصيل." };
+      if (outside && !/^\[منطقة: .+\]/.test(data.address)) return { ok: false, success: false, error: "اكتب اسم منطقتك." };
+      if (!outside) {
+      const zone = await getDeliveryZoneById(data.deliveryZoneId!);
       if (!zone) return { ok: false, success: false, error: "منطقة التوصيل غير صحيحة." };
       zoneId = zone.id;
       deliveryFee = zone.fee;
+      }
     }
 
-    let customer = await getCustomerByPhone(data.customerPhone);
-    if (!customer) {
-      customer = await createCustomer({
-        name: data.customerName,
-        phone: data.customerPhone,
-        code: generateCustomerCode(),
-      });
-    }
-
-    // The welcome discount is for the first order only (orders that were cancelled do not count).
-    const [{ n: previousOrders }] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(orders)
-      .where(and(eq(orders.customerPhone, data.customerPhone), ne(orders.status, "cancelled")));
-    const discountPercent =
-      previousOrders > 0 ? 0 : Math.min(MAX_DISCOUNT_PERCENT, Math.max(0, Number(customer.discountPercent || 0)));
-    const discountAmount = Math.round((subtotal * discountPercent) / 100);
-    const totalAmount = Math.max(0, subtotal - discountAmount + deliveryFee);
-
-    const order = await createOrder({
+    const placed = await createOrder({
       orderNumber: generateOrderNumber(),
       customerName: data.customerName,
       customerPhone: data.customerPhone,
@@ -260,9 +282,9 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
       zoneId,
       subtotal,
       deliveryFee,
-      totalAmount,
-      discountAmount,
-      notes: [data.notes, itemNotes.length ? `ملحوظات الأصناف:\n${itemNotes.map((n) => `- ${n}`).join("\n")}` : ""].filter(Boolean).join("\n") || data.notes,
+      maxDiscountPercent: MAX_DISCOUNT_PERCENT,
+      usePoints: payload?.usePoints && givenCode ? { passCode: givenCode, rule: parseLoyalty(rules.loyalty) } : null,
+      notes: [data.notes, itemNotes.length ? `ملحوظات الأصناف:\n${itemNotes.map((n) => `- ${n}`).join("\n")}` : ""].filter(Boolean).join("\n"),
       orderType: data.orderType,
       paymentMethod: data.paymentMethod,
       idempotencyKey: idemKey || null,
@@ -270,25 +292,31 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
     }).catch(async (e: any) => {
       // two identical requests raced: the unique index let one in — return that one
       if (idemKey && String(e?.code ?? e?.cause?.code) === "23505") {
-        const prev = await existingOrderResult(idemKey);
+        const prev = await existingOrderResult(idemKey, givenCode);
         if (prev) return prev;
       }
       throw e;
     });
-    if ("ok" in order) return order as SubmitOrderResult;
+    if ("ok" in placed) return placed;
+    const { order, customer, created } = placed;
 
     return {
       ok: true,
       success: true,
       orderId: String(order.id),
       orderNumber: order.orderNumber,
-      passCode: customer.code,
-      totalAmount,
+      passCode: created || customer.code === givenCode ? customer.code : "",
+      totalAmount: order.totalAmount,
       subtotal,
       deliveryFee,
-      discountAmount,
+      discountAmount: order.discountAmount,
+      pointsUsed: order.pointsUsed,
+      pointsDiscount: order.pointsDiscount,
     };
   } catch (err) {
+    if (err instanceof TooManyOrdersError) {
+      return { ok: false, success: false, error: "عندك طلبات لسه مستنية التأكيد. كلمنا على التليفون أو الواتساب عشان نأكدها." };
+    }
     console.error("Error in submitOrderAction:", err);
     return { ok: false, success: false, error: "حدث خطأ أثناء تسجيل الطلب. حاول مرة أخرى." };
   }
@@ -304,6 +332,8 @@ export async function saveCustomerAction(data: {
   fullName?: string;
   primaryPhone?: string;
   website?: string;
+  /** the card code this device already has, if any */
+  passCode?: string;
 }) {
   try {
     if (String(data?.website ?? "").trim()) {
@@ -322,16 +352,16 @@ export async function saveCustomerAction(data: {
     }
     const { name, phone } = parsed.data;
 
-    let customer = await getCustomerByPhone(phone);
-    if (!customer) {
-      // New members get the standard welcome benefits. Values are fixed on the server.
-      customer = await createCustomer({
-        name,
-        phone,
-        code: generateCustomerCode(),
-        loyaltyPoints: 50,
-        discountPercent: 10,
-      });
+    // New members get the standard welcome benefits. Values are fixed on the server.
+    const { customer, created } = await findOrCreateCustomer({ name, phone, loyaltyPoints: 50, discountPercent: 10 });
+    // Already a member: the card (its name, code and history) is only shown to whoever already holds the code.
+    if (!created && customer.code !== cleanCode(data?.passCode)) {
+      return {
+        ok: false,
+        success: false,
+        exists: true,
+        error: "الرقم ده مسجل عندنا قبل كده. اكتب كود بطاقتك، أو ابعتلنا على واتساب من نفس الرقم ونبعتلك الكود.",
+      };
     }
 
     return {
@@ -414,11 +444,12 @@ export async function verifyAdminAction(passcode: string) {
 }
 
 export async function adminLogoutAction() {
-  await adminLogout();
+  const revoked = await adminLogout();
+  if (revoked) await revokeSession(revoked);
   return { ok: true };
 }
 
 export async function adminSessionAction() {
-  const role = await getRole(await readStaffAccounts());
+  const role = (await currentSession())?.role ?? null;
   return { ok: Boolean(role), role };
 }

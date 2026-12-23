@@ -17,7 +17,7 @@ function read(current: any) {
       current.addressAr ||
       current.address_ar ||
       "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية",
-    workingHours: current.workingHoursAr || current.working_hours_ar || "يومياً من 10 صباحا حتى 4 فجرا",
+    workingHours: current.workingHoursAr || current.working_hours_ar || "يومياً من 10 صباحاً حتى 3 فجراً",
     hotline: current.hotline || "0248813666",
     whatsapp: current.whatsapp || "201034419424",
     branchMapsUrl: normalizeMapsUrl(current.branchMapsUrl || current.branch_maps_url) || "https://www.google.com/maps/search/?api=1&query=%D8%A8%D8%B1%D9%88%D8%B3%D8%AA+%D8%A7%D9%84%D8%A3%D8%B3%D8%AF+%D8%AF%D8%B3%D9%88%D9%82",

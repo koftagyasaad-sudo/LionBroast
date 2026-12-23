@@ -58,7 +58,9 @@ export const customers = pgTable("customers", {
   discountPercent: integer("discount_percent").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => ({
+  phoneIdx: index("customers_phone_idx").on(table.phone),
+}));
 
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
@@ -77,8 +79,13 @@ export const orders = pgTable("orders", {
   paymentMethod: text("payment_method").notNull().default("cash"),
   handledBy: text("handled_by"),
   idempotencyKey: text("idempotency_key"),
+  /** loyalty points spent on this order (given back by itself if the order is cancelled) and what they were worth */
+  pointsUsed: integer("points_used").notNull().default(0),
+  pointsDiscount: real("points_discount").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => ({
+  createdIdx: index("orders_created_at_idx").on(table.createdAt),
+}));
 
 export const orderLines = pgTable("order_lines", {
   id: serial("id").primaryKey(),
@@ -87,6 +94,17 @@ export const orderLines = pgTable("order_lines", {
   nameAr: text("name_ar").notNull(),
   price: real("price").notNull(),
   quantity: integer("quantity").notNull(),
+}, (table) => ({
+  orderIdx: index("order_lines_order_id_idx").on(table.orderId),
+}));
+
+/** Who changed what in the dashboard, and when. Old rows are trimmed on write. */
+export const auditLog = pgTable("audit_log", {
+  id: serial("id").primaryKey(),
+  at: timestamp("at").notNull().defaultNow(),
+  actor: text("actor").notNull(),
+  action: text("action").notNull(),
+  detail: text("detail").notNull().default(""),
 });
 
 export const orderItems = orderLines;

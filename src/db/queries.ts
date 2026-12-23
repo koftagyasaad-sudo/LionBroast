@@ -12,6 +12,8 @@ import {
 import { eq, asc, desc, inArray, sql } from "drizzle-orm";
 import { randomInt, randomUUID } from "node:crypto";
 import { readItemsLight, readSettingsLight } from "@/db/light";
+import { pointsBalance, redeemable, type LoyaltyRule } from "@/lib/loyalty";
+import { hoursShort, hoursText, parseStoreHours } from "@/lib/store-hours";
 
 // =========================================================================
 // 1. استعلامات صفحة المنيو وقوائم الطعام (حل خطأ getMenuData نهائياً)
@@ -114,10 +116,11 @@ export async function getPassData(code: string) {
           .select({
             count: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
             spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
+            used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${orders.status} <> 'cancelled'), 0)::int`,
           })
           .from(orders)
           .where(eq(orders.customerPhone, phone))
-      : [{ count: 0, spent: 0 }];
+      : [{ count: 0, spent: 0, used: 0 }];
     const totalOrders = Number(st?.count || 0);
     const totalSpent = Math.round(Number(st?.spent || 0));
 
@@ -126,8 +129,8 @@ export async function getPassData(code: string) {
       passCode: customer.code,
       name: customer.name || customer.fullName || "عميل الأسد VIP",
       phone: maskPhone(customer.phone || customer.primaryPhone),
-      // welcome bonus + 1 point for every 10 EGP of delivered orders
-      loyaltyPoints: Number(customer.loyaltyPoints || 0) + Math.floor(totalSpent / 10),
+      // welcome bonus + 1 point for every 10 EGP of delivered orders − points already spent
+      loyaltyPoints: pointsBalance(customer.loyaltyPoints, totalSpent, Number(st?.used || 0)),
       // the welcome discount is for the first order only
       discountPercent: totalOrders > 0 ? 0 : Number(customer.discountPercent || 0),
       welcomeDiscountUsed: totalOrders > 0,
@@ -151,38 +154,46 @@ export async function getCustomerByPhone(phone: string) {
     .select()
     .from(customers)
     .where(eq(customers.phone, cleanPhone))
+    .orderBy(asc(customers.id))
     .limit(1);
 
   return rows[0] || null;
 }
 
-export async function createCustomer(data: {
-  name: string;
-  phone: string;
-  code?: string;
-  loyaltyPoints?: number;
-  discountPercent?: number;
-}) {
-  const name = String(data.name || "").trim() || "عميل";
-  const phone = String(data.phone || "").trim();
-  const code = data.code || generateCustomerCode();
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-  const [inserted] = await db
+/** Everything about one phone number (member card, first-order discount, points) happens one request at a time. */
+async function lockPhone(tx: Tx, phone: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(7771002, hashtext(${phone}))`);
+}
+
+/** The member with this phone, created when there is none. Two simultaneous requests can never create two. */
+async function findOrCreateIn(tx: Tx, data: { name: string; phone: string; loyaltyPoints?: number; discountPercent?: number }) {
+  const [found] = await tx.select().from(customers).where(eq(customers.phone, data.phone)).orderBy(asc(customers.id)).limit(1);
+  if (found) return { customer: found, created: false };
+  const name = String(data.name || "").trim() || "عميل";
+  const [customer] = await tx
     .insert(customers)
     .values({
-      code,
+      code: generateCustomerCode(),
       name,
       fullName: name,
-      phone,
-      primaryPhone: phone,
+      phone: data.phone,
+      primaryPhone: data.phone,
       loyaltyPoints: Number(data.loyaltyPoints ?? 0),
       discountPercent: Number(data.discountPercent ?? 0),
       totalSpent: 0,
       totalOrders: 0,
     })
     .returning();
+  return { customer, created: true };
+}
 
-  return inserted;
+export async function findOrCreateCustomer(data: { name: string; phone: string; loyaltyPoints?: number; discountPercent?: number }) {
+  return db.transaction(async (tx) => {
+    await lockPhone(tx, data.phone);
+    return findOrCreateIn(tx, data);
+  });
 }
 
 // =========================================================================
@@ -220,8 +231,9 @@ export interface NewOrderInput {
   zoneId: string | null;
   subtotal: number;
   deliveryFee: number;
-  totalAmount: number;
-  discountAmount?: number;
+  maxDiscountPercent: number;
+  /** spend loyalty points: only with the member's own card code */
+  usePoints?: { passCode: string; rule: LoyaltyRule } | null;
   notes?: string;
   orderType?: string;
   paymentMethod?: string;
@@ -229,14 +241,47 @@ export interface NewOrderInput {
   items: { itemId?: string | null; nameAr: string; price: number; quantity: number }[];
 }
 
+export class TooManyOrdersError extends Error {}
+/** Orders from one phone still waiting for the restaurant, within the last hour. */
+const MAX_WAITING_PER_PHONE = 4;
+
 export async function getOrderByIdempotencyKey(key: string) {
   const [row] = await db.select().from(orders).where(eq(orders.idempotencyKey, key)).limit(1);
   return row ?? null;
 }
 
-/** Creates the order and its lines atomically. Throws on failure. */
+/**
+ * Creates the order, its lines and (for a new phone) the member card atomically. Throws on failure.
+ * The first-order discount and the points are worked out here, under a lock on the phone number,
+ * so two orders sent at the same moment cannot both use them.
+ */
 export async function createOrder(input: NewOrderInput) {
   return await db.transaction(async (tx) => {
+    await lockPhone(tx, input.customerPhone);
+    const { customer, created } = await findOrCreateIn(tx, { name: input.customerName, phone: input.customerPhone });
+
+    const [st] = created
+      ? [{ placed: 0, spent: 0, used: 0, waiting: 0 }]
+      : await tx
+          .select({
+            placed: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+            spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
+            used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${orders.status} <> 'cancelled'), 0)::int`,
+            waiting: sql<number>`(count(*) filter (where ${orders.status} = 'pending' and ${orders.createdAt} > now() - interval '1 hour'))::int`,
+          })
+          .from(orders)
+          .where(eq(orders.customerPhone, input.customerPhone));
+    if (st.waiting >= MAX_WAITING_PER_PHONE) throw new TooManyOrdersError();
+
+    // the welcome discount is for the first order only (cancelled orders do not count)
+    const percent = st.placed > 0 ? 0 : Math.min(input.maxDiscountPercent, Math.max(0, Number(customer.discountPercent || 0)));
+    const discountAmount = Math.round((input.subtotal * percent) / 100);
+    const spend =
+      input.usePoints && input.usePoints.passCode === customer.code
+        ? redeemable(pointsBalance(customer.loyaltyPoints, st.spent, st.used), input.subtotal - discountAmount, input.usePoints.rule)
+        : { points: 0, value: 0 };
+    const totalAmount = Math.max(0, input.subtotal - discountAmount - spend.value + input.deliveryFee);
+
     const [order] = await tx
       .insert(orders)
       .values({
@@ -247,8 +292,10 @@ export async function createOrder(input: NewOrderInput) {
         zoneId: input.zoneId,
         subtotal: input.subtotal,
         deliveryFee: input.deliveryFee,
-        totalAmount: input.totalAmount,
-        discountAmount: input.discountAmount ?? 0,
+        totalAmount,
+        discountAmount,
+        pointsUsed: spend.points,
+        pointsDiscount: spend.value,
         status: "pending",
         notes: input.notes || "",
         orderType: input.orderType || "delivery",
@@ -268,7 +315,7 @@ export async function createOrder(input: NewOrderInput) {
         }))
       );
     }
-    return order;
+    return { order, customer, created };
   });
 }
 
@@ -319,6 +366,14 @@ export function newId(): string {
 // =========================================================================
 // 5. إعدادات الواجهة الحية (بدون كاش)
 // =========================================================================
+/** The opening-hours texts shown on the site always come from the real hours, so they can never disagree. */
+export function hoursFields(raw: unknown) {
+  const storeHours = parseStoreHours(raw);
+  const now = new Date();
+  const text = hoursText(storeHours, now);
+  return { storeHours, workingHoursAr: text, working_hours_ar: text, workingHoursShort: hoursShort(storeHours, now) };
+}
+
 export async function getFrontendSettings() {
   try {
     // الصور بتتشال جوه الداتابيز نفسها وبتتحول لروابط قصيرة، فمفيش ميجابايتات بتتنقل مع كل صفحة
@@ -354,7 +409,6 @@ export async function getFrontendSettings() {
         map.address_ar ||
         map.addressAr ||
         "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية",
-      workingHoursAr: map.working_hours_ar || map.workingHoursAr || "يومياً من 10 صباحا حتى 4 فجرا",
       hotline: map.hotline || "0248813666",
       whatsapp: map.whatsapp || "201034419424",
       branchMapsUrl:
@@ -395,6 +449,7 @@ export async function getFrontendSettings() {
         map.footerSloganAr ||
         "توصيل سريع داخل دسوق • طعم أسدي أصلي",
       ...map,
+      ...hoursFields(map.storeHours),
     };
   } catch (err) {
     console.error("getFrontendSettings error:", err);

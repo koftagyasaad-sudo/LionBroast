@@ -22,6 +22,8 @@ import {
   RefreshCw,
   Store,
 } from "lucide-react";
+import HoursCard from "@/components/admin/HoursCard";
+import DataBackupCard from "@/components/admin/DataBackupCard";
 
 export default function OpsTab({ bundle, onReload, settings: propSettings, zones: propZones }: any) {
   const initialSettings = bundle?.settings || propSettings || {};
@@ -50,10 +52,6 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
   const [address, setAddress] = useState<string>(
     initialSettings.addressAr || initialSettings.address_ar || "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية"
   );
-  const [workingHours, setWorkingHours] = useState<string>(
-    initialSettings.workingHoursAr || initialSettings.working_hours_ar || "يومياً من 10 صباحا حتى 4 فجرا"
-  );
-
   // keep the table in sync with the server after every reload (ids included)
   useEffect(() => {
     const fresh = bundle?.deliveryZones || bundle?.zones;
@@ -167,13 +165,13 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
         whatsapp: whatsapp.trim(),
         addressAr: address.trim(),
         address_ar: address.trim(),
-        workingHoursAr: workingHours.trim(),
-        working_hours_ar: workingHours.trim(),
       });
 
       if (res.success) {
-        showToast("تم حفظ بيانات الفرع والاتصال ومواعيد العمل بنجاح");
+        showToast("تم حفظ بيانات الفرع والاتصال بنجاح");
         onReload?.();
+      } else {
+        alert(res.error);
       }
     } catch {
       alert("حدث خطأ أثناء حفظ الإعدادات.");
@@ -184,6 +182,8 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
 
   return (
     <div className="space-y-8" dir="rtl">
+      <HoursCard raw={initialSettings.storeHours} onSaved={onReload} />
+
       {toastMsg && (
         <div className="fixed bottom-6 left-6 z-50 flex items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-xs font-black text-white shadow-2xl animate-bounce">
           <CheckCircle2 className="size-4" />
@@ -387,16 +387,6 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
             />
           </div>
 
-          <div className="md:col-span-2">
-            <label className="block text-[11px] font-bold text-ink-2 mb-1">مواعيد العمل واستقبال الطلبات:</label>
-            <input
-              type="text"
-              value={workingHours}
-              onChange={(e) => setWorkingHours(e.target.value)}
-              className="w-full rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs font-bold text-ink outline-none focus:border-orange-500"
-            />
-          </div>
-
           <div className="md:col-span-2 flex justify-end pt-2">
             <button
               type="submit"
@@ -410,7 +400,12 @@ export default function OpsTab({ bundle, onReload, settings: propSettings, zones
         </form>
       </div>
 
-      {bundle?.role !== "staff" && <BackupCard onRestored={onReload} />}
+      {bundle?.role !== "staff" && (
+        <>
+          <DataBackupCard onRestored={onReload} />
+          <BackupCard onRestored={onReload} />
+        </>
+      )}
     </div>
   );
 }

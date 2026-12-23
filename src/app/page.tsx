@@ -18,6 +18,7 @@ import { Sparkles, Megaphone, ArrowLeft } from "lucide-react";
 import { stripEmoji } from "@/lib/text";
 import { toItemDto } from "@/lib/dto";
 import { readItemsLight, readSettingsLight } from "@/db/light";
+import { hoursFields } from "@/db/queries";
 
 // Cached and rebuilt in the background (every 5 min, or right away when the dashboard saves).
 // Rebuilt right away whenever the dashboard saves; the daily rebuild is only a safety net.
@@ -37,6 +38,7 @@ export default async function HomePage() {
     settingsMap[s.key] = s.value;
   });
   // الشرائح بتتخزن كنص JSON؛ نحوّلها لمصفوفة عشان الهيرو يعرضها زي الداش بورد بالظبط
+  Object.assign(settingsMap, hoursFields(settingsMap.storeHours));
   settingsMap.heroSlides = resolveHeroSlides(settingsMap.heroSlides ?? settingsMap.hero_slides ?? null);
 
   // تجميع الأقسام والأصناف لضمان ظهور المنيو فوراً
@@ -168,7 +170,7 @@ export default async function HomePage() {
       <Footer frontend={settingsMap} settings={settingsMap} />
 
       {/* السلة والنوافذ المنبثقة */}
-      <StoreOverlays zones={zonesList} promo={activePromo} whatsapp={String(settingsMap.whatsapp || "")} />
+      <StoreOverlays zones={zonesList} promo={activePromo} whatsapp={String(settingsMap.whatsapp || "")} hours={settingsMap.storeHours} />
     </main>
   );
 }

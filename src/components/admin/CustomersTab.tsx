@@ -140,7 +140,7 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
                 </div>
                 <div className="flex gap-1.5">
                   <a
-                    href={waLink(c.primaryPhone.startsWith("2") ? c.primaryPhone : `2${c.primaryPhone}`, "أهلاً! معاك بروست الأسد")}
+                    href={waLink(c.primaryPhone, "أهلاً! معاك بروست الأسد")}
                     target="_blank"
                     rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}
@@ -210,12 +210,12 @@ export default function CustomersTab({ data }: { data: AdminBundle }) {
               <p className="flex items-center gap-2"><CalendarDays className="size-4 text-brand-500" /><span dir="ltr">سجّل في {open.createdAt.slice(0, 10)}</span></p>
             </div>
             <a
-              href={waLink(open.primaryPhone.startsWith("2") ? open.primaryPhone : `2${open.primaryPhone}`, "أهلاً! معاك بروست الأسد")}
+              href={waLink(open.primaryPhone, `أهلاً ${open.name}! معاك بروست الأسد 🦁\nكود بطاقة VIP بتاعتك: ${open.customerCode}\nافتحها من هنا: ${window.location.origin}/pass/${open.customerCode}`)}
               target="_blank"
               rel="noreferrer"
               className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-[#25D366] py-3 text-sm font-extrabold text-white"
             >
-              <Phone className="size-4" /> كلّمه على واتساب
+              <Phone className="size-4" /> ابعتله كود بطاقته على واتساب
             </a>
             <h4 className="mb-2 mt-5 text-xs font-extrabold text-ink-2">آخر طلباته</h4>
             <div className="space-y-2">

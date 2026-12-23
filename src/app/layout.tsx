@@ -7,10 +7,11 @@ import ClickFeedback from "@/components/ClickFeedback";
 import Toaster from "@/components/Toaster";
 import ScrollProgress from "@/components/motion/ScrollProgress";
 import SiteBackground from "@/components/motion/SiteBackground";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "بروست الأسد | Broast El-Assad — طعم يليق بالأسود",
     template: "%s | Broast El-Assad",
@@ -22,8 +23,12 @@ export const metadata: Metadata = {
   openGraph: {
     title: "بروست الأسد | Broast El-Assad",
     description: "طعم يليق بالأسود — A Taste Fit for Lions",
-    images: ["/img/hero-classic.jpg"],
+    locale: "ar_EG",
+    type: "website",
+    siteName: "بروست الأسد",
+    images: [{ url: "/img/og.jpg", width: 1200, height: 630, alt: "بروست الأسد - دسوق" }],
   },
+  twitter: { card: "summary_large_image", images: ["/img/og.jpg"] },
 };
 
 export const viewport: Viewport = {

@@ -38,7 +38,7 @@ export default async function MenuPage() {
       <HeroSlider frontend={{ heroSlides: settings?.heroSlides ?? null }} />
       <div className="mx-auto max-w-7xl px-4 pb-24 pt-4 md:px-8">
         <Suspense fallback={null}>
-          <MenuExplorer categories={cats} items={available} />
+          <MenuExplorer categories={cats} items={available} hours={settings?.storeHours} />
         </Suspense>
       </div>
     </StoreChrome>

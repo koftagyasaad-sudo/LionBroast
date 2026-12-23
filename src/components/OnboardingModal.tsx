@@ -6,18 +6,19 @@ import { ArrowRight, Landmark, Loader2, MapPin, PartyPopper, Phone, QrCode, Shie
 import { useApp, type CustomerProfile } from "@/store/app-store";
 import { useDict, useIsAr } from "@/lib/hooks";
 import { isEgyptMobile, normalizeEgyptPhone } from "@/lib/utils";
+import MemberExists from "@/components/MemberExists";
 import { saveCustomerAction } from "@/app/actions";
 import { OUT_OF_RANGE } from "@/lib/constants";
 import type { ZoneDTO } from "@/lib/types";
 import { QRCodeSVG } from "qrcode.react";
 import ZonePicker from "@/components/ZonePicker";
 
-type Step = "form" | "done";
+type Step = "form" | "done" | "exists";
 
-export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
+export default function OnboardingModal({ zones, whatsapp }: { zones: ZoneDTO[]; whatsapp?: string }) {
+  const customerCode = useApp((s) => s.customerCode);
   const open = useApp((s) => s.onboardingOpen);
   const reason = useApp((s) => s.onboardingReason);
-  const customer = useApp((s) => s.customer);
   const close = useApp((s) => s.closeOnboarding);
   const complete = useApp((s) => s.completeOnboarding);
   const skipOnboarding = useApp((s) => s.skipOnboarding);
@@ -44,9 +45,11 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
     zoneId: "",
   });
 
-  // Prefill when editing
+  // Every time the dialog opens: back to the form, prefilled when editing. (Saving changes `customer` while it is open,
+  // which must not throw the visitor back to the form.)
   useEffect(() => {
     if (open) {
+      const { customer, onboardingReason: reason } = useApp.getState();
       setStep("form");
       setErrors({});
       if (customer && (reason === "edit" || reason === "cart")) {
@@ -62,7 +65,7 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
         });
       }
     }
-  }, [open, customer, reason]);
+  }, [open]);
 
   const zoneName = useMemo(() => {
     if (form.zoneId === OUT_OF_RANGE) return t.cart.outRangeNote;
@@ -89,33 +92,41 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
 
   const submit = async () => {
     if (!validate() || busy) return;
+    const profile: CustomerProfile = {
+      name: form.name.trim(),
+      primaryPhone: normalizeEgyptPhone(form.primaryPhone),
+      secondaryPhone: form.secondaryPhone ? normalizeEgyptPhone(form.secondaryPhone) : undefined,
+      street: form.street.trim(),
+      building: form.building.trim() || undefined,
+      flat: form.flat.trim() || undefined,
+      landmark: form.landmark.trim() || undefined,
+      zoneId: form.zoneId,
+      zoneName,
+    };
     setBusy(true);
     try {
       const res = await saveCustomerAction({
         name: form.name.trim(),
         primaryPhone: normalizeEgyptPhone(form.primaryPhone),
         website,
+        passCode: customerCode ?? undefined,
       });
-      if (!res.ok || !res.code) throw new Error("save failed");
+      if ("exists" in res && res.exists) {
+        // already a member: keep the address on this device, the card itself needs its code
+        complete(profile, null);
+        setStep("exists");
+        return;
+      }
+      if (!res.ok || !res.code) throw new Error(res.error || "");
       const memberCode: string = res.code;
-      const profile: CustomerProfile = {
-        name: form.name.trim(),
-        primaryPhone: normalizeEgyptPhone(form.primaryPhone),
-        secondaryPhone: form.secondaryPhone ? normalizeEgyptPhone(form.secondaryPhone) : undefined,
-        street: form.street.trim(),
-        building: form.building.trim() || undefined,
-        flat: form.flat.trim() || undefined,
-        landmark: form.landmark.trim() || undefined,
-        zoneId: form.zoneId,
-        zoneName,
-      };
       complete(profile, memberCode);
       setDoneCode(memberCode);
       setStep("done");
-    } catch {
+    } catch (e) {
+      const why = e instanceof Error && /^[\u0600-\u06FF]/.test(e.message) ? e.message : "";
       pushToast({
         title: isAr ? "حصلت مشكلة في التسجيل" : "Registration hiccup",
-        desc: isAr ? "جرّب تاني بعد ثانية" : "Please try again in a second",
+        desc: isAr ? why || "جرّب تاني بعد ثانية" : "Please try again in a second",
         tone: "warn",
       });
     } finally {
@@ -278,6 +289,16 @@ export default function OnboardingModal({ zones }: { zones: ZoneDTO[] }) {
                   </div>
                 </div>
               </>
+            ) : step === "exists" ? (
+              <MemberExists
+                phone={normalizeEgyptPhone(form.primaryPhone)}
+                whatsapp={whatsapp}
+                onLinked={(code) => {
+                  setDoneCode(code);
+                  setStep("done");
+                }}
+                onSkip={close}
+              />
             ) : (
               <div className="py-4 text-center">
                 <motion.div initial={{ scale: 0.6, rotate: -8 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 16 }}>

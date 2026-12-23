@@ -9,7 +9,7 @@ import { useApp } from "@/store/app-store";
 
 export default function Footer({ frontend, settings }: { frontend?: any; settings?: any }) {
   const data = frontend || settings || {};
-  const customer = useApp((s) => s.customer);
+  const customer = useApp((s) => Boolean(s.customer || s.customerCode));
   const setPassOpen = useApp((s) => s.setPassOpen);
   const openOnboarding = useApp((s) => s.openOnboarding);
   // the loyalty card has no page of its own: open the card (or sign-up) like the header button does

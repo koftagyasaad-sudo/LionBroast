@@ -11,6 +11,7 @@ import { OUT_OF_RANGE } from "@/lib/constants";
 import { stripEmoji } from "@/lib/text";
 import { pinDessouk } from "@/lib/zones-list";
 import ZonePicker from "@/components/ZonePicker";
+import StoreNotice from "@/components/StoreNotice";
 import type { ZoneDTO } from "@/lib/types";
 
 interface Done {
@@ -38,7 +39,8 @@ const TYPE_AR: Record<OrderType, string> = { delivery: "دليفري", takeaway:
 const PAY_AR: Record<Pay, string> = { cash: "كاش", wallet: "محفظة إلكترونية", instapay: "انستا باي" };
 const err = "mt-1 text-[11px] font-bold text-red-500";
 
-export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; whatsapp: string }) {
+export default function CheckoutForm({ zones, whatsapp, hours }: { zones: ZoneDTO[]; whatsapp: string; hours?: unknown }) {
+  const customerCode = useApp((s) => s.customerCode);
   const mounted = useMounted();
   const cart = useApp((s) => s.cart);
   const customer = useApp((s) => s.customer);
@@ -122,7 +124,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         customerName: form.name.trim(),
         customerPhone: normalizeEgyptPhone(form.phone),
         address: addressText,
-        deliveryZoneId: isDelivery && zone ? zone.id : undefined,
+        deliveryZoneId: !isDelivery ? undefined : outOfRange ? OUT_OF_RANGE : zone?.id,
         notes: form.notes.trim(),
         items: items.map((i) => ({ menuItemId: i.id, size: i.sizeLabel ?? "", flavor: i.flavor ?? "", note: i.note ?? "", quantity: i.qty })),
       };
@@ -143,7 +145,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
       let res: Awaited<ReturnType<typeof submitOrderAction>> | null = null;
       for (let attempt = 0; attempt < 3 && !res; attempt++) {
         try {
-          res = await submitOrderAction({ ...orderPayload, idempotencyKey, website });
+          res = await submitOrderAction({ ...orderPayload, idempotencyKey, website, passCode: customerCode ?? undefined });
         } catch {
           if (attempt < 2) await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
         }
@@ -211,8 +213,10 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
         <span className="icon-tile mx-auto !size-16 !rounded-full">
           <CheckCircle2 className="size-8" strokeWidth={1.5} />
         </span>
-        <h1 className="heading mt-5 text-2xl md:text-3xl">تم استلام طلبك</h1>
-        <p className="mt-2 text-sm text-ink-2">هنتواصل معاك للتأكيد، وطلبك هيتجهز سخن.</p>
+        <h1 className="heading mt-5 text-2xl md:text-3xl">طلبك اتسجل عندنا</h1>
+        <p className="mt-2 text-sm font-semibold leading-relaxed text-ink-2">
+          فاضل خطوة واحدة: ابعت رسالة الواتساب الجاهزة عشان نأكد طلبك ونبدأ نجهزه. لو بعتها خلاص، مستنيينك نكلمك.
+        </p>
 
         <div className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
           <div className="rounded-3xl border border-line bg-surface/70 p-4">
@@ -279,6 +283,7 @@ export default function CheckoutForm({ zones, whatsapp }: { zones: ZoneDTO[]; wh
           <h1 className="heading text-2xl md:text-3xl">إتمام الطلب</h1>
           <p className="mt-1 text-xs text-ink-2">اختار نوع الطلب وطريقة الدفع وكمّل بياناتك.</p>
         </div>
+        <StoreNotice hours={hours} />
 
         <div>
           <label className="mb-1.5 block text-xs font-bold text-ink-2">نوع الطلب</label>

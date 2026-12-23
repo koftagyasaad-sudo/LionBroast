@@ -9,7 +9,8 @@ import { cookies, headers } from "next/headers";
  * - The passcode lives ONLY in the ADMIN_PASSCODE environment variable (Vercel).
  *   If it is missing, admin login is disabled (fail closed).
  * - A successful login sets a signed, httpOnly, sameSite=strict cookie.
- * - Every admin server action / admin API route must call requireAdmin().
+ * - Every admin server action / admin API route must call requireAdmin() (src/lib/staff.ts).
+ * - Logging out revokes the token on the server too; changing the passcode ends all sessions.
  */
 
 const COOKIE_NAME = "ba_admin";
@@ -22,9 +23,10 @@ function passcode(): string | null {
 
 function secretKey(): string | null {
   const explicit = process.env.ADMIN_SESSION_SECRET?.trim();
-  if (explicit && explicit.length >= 16) return explicit;
   const p = passcode();
   if (!p) return null;
+  // The passcode is always part of the key, so changing it ends every open session.
+  if (explicit && explicit.length >= 16) return createHash("sha256").update(`lion-admin-session:${explicit}:${p}`).digest("hex");
   // Derive a signing key from the passcode so no extra env var is strictly required.
   return createHash("sha256").update(`lion-admin-session:${p}`).digest("hex");
 }
@@ -177,13 +179,27 @@ export async function adminLogin(
   return { ok: true, role, staffName: account?.name };
 }
 
-export async function adminLogout(): Promise<void> {
+/** A session that was logged out: a fingerprint of its token, kept until the token would have expired anyway. */
+export type RevokedSession = { s: string; e: number };
+const tokenPrint = (raw: string) => createHash("sha256").update(raw).digest("hex").slice(0, 24);
+
+/** Clears the cookie and returns what must be remembered so the same token can never be used again. */
+export async function adminLogout(): Promise<RevokedSession | null> {
   const jar = await cookies();
+  const raw = jar.get(COOKIE_NAME)?.value;
   jar.delete(COOKIE_NAME);
+  const key = secretKey();
+  if (!raw || !key) return null;
+  const dot = raw.lastIndexOf(".");
+  const payload = raw.slice(0, dot);
+  // only real tokens are remembered, so strangers cannot fill the list
+  if (!payload || !safeEqual(raw.slice(dot + 1), sign(payload, key))) return null;
+  const exp = Number(payload.split("~")[0]);
+  return exp > Math.floor(Date.now() / 1000) ? { s: tokenPrint(raw), e: exp } : null;
 }
 
-/** Reads the signed session cookie. `staff` is needed to validate staff sessions. */
-export async function getSession(staff: StaffAccount[] = []): Promise<{ role: AdminRole; staff?: StaffAccount } | null> {
+/** Reads the signed session cookie. `staff` is needed to validate staff sessions, `revoked` holds the logged-out ones. */
+export async function getSession(staff: StaffAccount[], revoked: RevokedSession[]): Promise<{ role: AdminRole; staff?: StaffAccount } | null> {
   const key = secretKey();
   if (!key) return null;
   const jar = await cookies();
@@ -197,6 +213,10 @@ export async function getSession(staff: StaffAccount[] = []): Promise<{ role: Ad
   const [expStr, role, fp, id] = payload.split("~");
   const exp = Number(expStr);
   if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return null;
+  if (revoked.length > 0) {
+    const print = tokenPrint(raw);
+    if (revoked.some((r) => r.s === print)) return null;
+  }
   if (!role) return { role: "admin" };
   if (role === "staff") {
     const acc = staff.find((s) => s.id === id && s.hash.slice(0, 16) === fp);
@@ -205,22 +225,9 @@ export async function getSession(staff: StaffAccount[] = []): Promise<{ role: Ad
   return null;
 }
 
-export async function getRole(staff: StaffAccount[] = []): Promise<AdminRole | null> {
-  return (await getSession(staff))?.role ?? null;
-}
-
-export async function isAdmin(): Promise<boolean> {
-  return (await getRole()) === "admin";
-}
-
 export class UnauthorizedError extends Error {
   constructor() {
     super("غير مصرح. سجّل الدخول من صفحة الأدمن.");
     this.name = "UnauthorizedError";
   }
-}
-
-/** Throws UnauthorizedError unless the request carries a valid admin session. */
-export async function requireAdmin(): Promise<void> {
-  if (!(await isAdmin())) throw new UnauthorizedError();
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { readSheet } from "@/lib/read-sheet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, FileSpreadsheet, MessageCircle, RotateCcw, SkipForward, Trash2, Upload } from "lucide-react";
 import { isEgyptMobile, normalizeEgyptPhone, waLink } from "@/lib/utils";
@@ -96,10 +97,7 @@ export default function ReviewsTab() {
     if (!f) return;
     setErr("");
     try {
-      const XLSX = await import("xlsx");
-      const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1, raw: false, defval: "" }) as any[][];
+      const rows = await readSheet(f);
       const clean = rows.map((r) => r.map((c) => String(c ?? "").trim())).filter((r) => r.some(Boolean));
       if (clean.length < 2) {
         setErr("الشيت فاضي أو فيه صف واحد بس. لازم الصف الأول يكون عناوين الأعمدة.");
@@ -122,7 +120,7 @@ export default function ReviewsTab() {
       setSkipStatus([]);
       setDone({});
     } catch {
-      setErr("ماقدرتش أقرا الملف. ارفع ملف Excel (xlsx) أو CSV.");
+      setErr("ماقدرتش أقرا الملف. لازم يكون Excel بصيغة xlsx أو CSV (لو الملف xls قديم، افتحه في Excel واحفظه xlsx).");
     }
   };
 
@@ -201,7 +199,7 @@ export default function ReviewsTab() {
 
       <div className="glass space-y-4 rounded-3xl p-6">
         <h3 className="text-sm font-extrabold">1) ارفع الشيت</h3>
-        <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+        <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <button onClick={() => fileRef.current?.click()} className="btn btn-glass btn-md">
           <Upload className="size-4" /> {fileName ? "غيّر الملف" : "اختار ملف Excel أو CSV"}
         </button>

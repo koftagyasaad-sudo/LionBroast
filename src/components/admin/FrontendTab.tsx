@@ -122,8 +122,6 @@ export default function FrontendTab(props: any) {
       initialData.addressAr ||
       initialData.address_ar ||
       "دسوق - شارع الجيش - بجوار مستشفي النيل - أمام درويش للأجهزة الكهربائية",
-    workingHoursAr:
-      initialData.workingHoursAr || initialData.working_hours_ar || "يومياً من 10 صباحا حتى 4 فجرا",
     branchMapsUrl:
       initialData.branchMapsUrl ||
       initialData.branch_maps_url ||
@@ -547,13 +545,8 @@ export default function FrontendTab(props: any) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="mb-1 block text-xs text-ink-2 font-bold">مواعيد العمل:</label>
-            <input
-              value={form.workingHoursAr}
-              onChange={(e) => setForm({ ...form, workingHoursAr: e.target.value })}
-              placeholder="يومياً من 10 صباحا حتى 4 فجرا"
-              className={inputClass}
-            />
+            <p className="mb-1 block text-xs text-ink-2 font-bold">مواعيد العمل:</p>
+            <p className="rounded-xl border border-dashed border-line px-3.5 py-2.5 text-xs font-semibold text-ink-2">بتتظبط من تبويب «المناطق والإعلانات» وبتظهر هنا لوحدها.</p>
           </div>
           <div>
             <label className="mb-1 block text-xs text-ink-2 font-bold">رابط الفرع على خرائط جوجل (Maps):</label>

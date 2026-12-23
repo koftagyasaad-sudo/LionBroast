@@ -52,7 +52,7 @@ export function buildWhatsAppMessage(p: WhatsOrderPayload): string {
     ...rows,
     line,
     `المجموع: ${p.subtotal} ج.م`,
-    Number(p.discount) > 0 ? `خصم أول طلب: -${p.discount} ج.م` : null,
+    Number(p.discount) > 0 ? `الخصم: -${p.discount} ج.م` : null,
     `التوصيل: ${delivery}`,
     `*الإجمالي: ${total}*`,
     p.notes ? `${line}` : null,

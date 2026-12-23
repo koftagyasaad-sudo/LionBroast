@@ -23,7 +23,7 @@ export default function FloatingDock({ promo, whatsapp }: { promo: Promo; whatsa
   const t = useDict();
   const lang = useApp((s) => s.lang);
   const cartOpen = useApp((s) => s.cartOpen);
-  const customer = useApp((s) => s.customer);
+  const customer = useApp((s) => Boolean(s.customer || s.customerCode));
   const setTrackerOpen = useApp((s) => s.setTrackerOpen);
   const setPassOpen = useApp((s) => s.setPassOpen);
   const openOnboarding = useApp((s) => s.openOnboarding);

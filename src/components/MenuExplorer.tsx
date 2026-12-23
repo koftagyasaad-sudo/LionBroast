@@ -28,10 +28,12 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/store/app-store";
+import StoreNotice from "@/components/StoreNotice";
 import { money } from "@/lib/utils";
 import type { MenuItemDTO } from "@/lib/types";
 
 interface MenuExplorerProps {
+  hours?: unknown;
   categories?: any[];
   items?: any[];
   menuItems?: any[];
@@ -125,7 +127,7 @@ function MenuCard({ item }: { item: MenuItemDTO }) {
   );
 }
 
-export default function MenuExplorer({ categories = [], items = [], menuItems = [] }: MenuExplorerProps) {
+export default function MenuExplorer({ categories = [], items = [], menuItems = [], hours }: MenuExplorerProps) {
   const allItems: MenuItemDTO[] = (items.length > 0 ? items : menuItems).filter(Boolean);
   const params = useSearchParams();
   const openItemDialog = useApp((s) => s.openItemDialog);
@@ -233,6 +235,8 @@ export default function MenuExplorer({ categories = [], items = [], menuItems = 
           </div>
         </div>
       </div>
+
+      <StoreNotice hours={hours} />
 
       {/* sections bar: sticky under the header; once scrolled it becomes a full-width header glued to the top (logo = home button on the right) */}
       {compact && <div className="h-14" aria-hidden="true" />}
