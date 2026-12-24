@@ -1,5 +1,6 @@
 "use client";
 
+import { STATUS_AR } from "@/lib/order-status";
 import { motion } from "framer-motion";
 import {
   TrendingUp,
@@ -21,7 +22,6 @@ const fmt = (n: any): string => {
   return isNaN(num) ? "0" : num.toLocaleString("ar-EG");
 };
 
-const STATUS_AR: Record<string, string> = { PENDING: "تم الاستلام", CONFIRMED: "تم التأكيد", PREPARING: "في الفرن", ON_THE_WAY: "في السكة", DELIVERED: "اتسلّم", CANCELLED: "ملغي" };
 
 interface OverviewTabProps {
   data: any;

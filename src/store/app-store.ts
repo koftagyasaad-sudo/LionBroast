@@ -45,6 +45,19 @@ export interface RecentOrder {
   lines?: OrderedLine[];
 }
 
+/** An order still to be confirmed by sending its WhatsApp message. */
+export interface WaPending {
+  orderNumber: string;
+  total: number;
+  at: number;
+  waText: string;
+  ids: string[];
+  /** WhatsApp was opened from the button */
+  opened?: boolean;
+  /** the customer says the message was sent */
+  said?: boolean;
+}
+
 export interface Toast {
   id: number;
   title: string;
@@ -63,6 +76,7 @@ interface AppState {
   customerCode: string | null;
   cart: CartItem[];
   recentOrders: RecentOrder[];
+  waPending: WaPending | null;
 
   /* ephemeral UI */
   cartOpen: boolean;
@@ -100,6 +114,8 @@ interface AppState {
   setNote: (key: string, note: string) => void;
   clearCart: () => void;
   pushRecentOrder: (o: RecentOrder) => void;
+  setWaPending: (o: WaPending | null) => void;
+  updateWaPending: (p: Partial<WaPending>) => void;
   pushToast: (t: Omit<Toast, "id">) => void;
   dismissToast: (id: number) => void;
 }
@@ -117,6 +133,7 @@ export const useApp = create<AppState>()(
       customerCode: null,
       cart: [],
       recentOrders: [],
+      waPending: null,
 
       cartOpen: false,
       onboardingOpen: false,
@@ -165,6 +182,11 @@ export const useApp = create<AppState>()(
       clearCart: () => set({ cart: [] }),
       pushRecentOrder: (o) =>
         set({ recentOrders: [o, ...get().recentOrders.filter((r) => r.orderNumber !== o.orderNumber)].slice(0, 10) }),
+      setWaPending: (o) => set({ waPending: o }),
+      updateWaPending: (p) => {
+        const cur = get().waPending;
+        if (cur) set({ waPending: { ...cur, ...p } });
+      },
       pushToast: (t) => {
         const id = toastSeq++;
         set({ toasts: [...get().toasts, { ...t, id }] });
@@ -191,6 +213,7 @@ export const useApp = create<AppState>()(
         customerCode: s.customerCode,
         cart: s.cart,
         recentOrders: s.recentOrders,
+        waPending: s.waPending,
       }),
     },
   ),

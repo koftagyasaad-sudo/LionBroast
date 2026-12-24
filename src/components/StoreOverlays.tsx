@@ -7,6 +7,7 @@ import LionPassDrawer from "@/components/CustomerQRCode";
 import ItemDialog from "@/components/ItemDialog";
 import FloatingDock from "@/components/FloatingDock";
 import TrackerModal from "@/components/TrackerModal";
+import WaReminder from "@/components/WaReminder";
 import { useApp } from "@/store/app-store";
 import MetaPixel from "@/components/MetaPixel";
 import type { AddOn } from "@/lib/add-ons";
@@ -37,7 +38,8 @@ export default function StoreOverlays({
       <OnboardingModal zones={zones} whatsapp={whatsapp} />
       <LionPassDrawer whatsapp={whatsapp} open={passOpen} onClose={() => setPassOpen(false)} />
       <ItemDialog />
-      <TrackerModal />
+      <TrackerModal whatsapp={whatsapp} />
+      <WaReminder whatsapp={whatsapp} />
       <FloatingDock
         whatsapp={whatsapp}
         promo={(promo ?? { enabled: false, title: "", code: "", textAr: "" }) as React.ComponentProps<typeof FloatingDock>["promo"]}

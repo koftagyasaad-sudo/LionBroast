@@ -98,3 +98,6 @@ export async function quickSession() {
   const { staff, revoked } = await cachedAuth();
   return getSession(staff, revoked);
 }
+
+/** Staff accounts (id + start of the passcode hash) from the same cache. */
+export const quickAccounts = async () => (await cachedAuth()).staff;

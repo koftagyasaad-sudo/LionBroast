@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, Bike, Check, ChefHat, Inbox, Loader2, MapPin, Phone, Printer, RefreshCw, X } from "lucide-react";
+import { BellRing, Bike, Check, ChefHat, Inbox, Loader2, MapPin, MessageCircle, Phone, Printer, RefreshCw, X } from "lucide-react";
 import { adminLiveOrdersAction, adminSetDeliveryFeeAction, adminSetOrderStatusAction } from "@/app/admin-actions";
 import type { AdminOrder } from "@/lib/admin-types";
 import type { OrderAlerts } from "@/components/admin/useOrderAlerts";
+import { CONFIRM_MINUTES } from "@/lib/order-status";
 import { printReceipt } from "@/lib/receipt";
 import { latinDigits, waLink } from "@/lib/utils";
 
@@ -12,20 +13,38 @@ const TYPE_AR: Record<string, string> = { delivery: "دليفري", takeaway: "�
 const PAY_AR: Record<string, string> = { cash: "كاش", wallet: "محفظة", instapay: "انستا باي" };
 
 const COLUMNS = [
-  { key: "new", title: "جديد", Icon: Inbox, has: ["PENDING"], bar: "bg-red-500" },
-  { key: "kitchen", title: "في المطبخ", Icon: ChefHat, has: ["CONFIRMED", "PREPARING"], bar: "bg-amber-500" },
+  { key: "new", title: "مستني رسالة الواتساب", Icon: Inbox, has: ["AWAITING", "PENDING"], bar: "bg-amber-500" },
+  { key: "kitchen", title: "في المطبخ", Icon: ChefHat, has: ["CONFIRMED", "PREPARING"], bar: "bg-orange-600" },
   { key: "road", title: "في السكة", Icon: Bike, has: ["ON_THE_WAY"], bar: "bg-emerald-500" },
 ];
 
 /** The one button that moves an order forward. Takeaway and table orders are never "on the way". */
 function nextStep(o: AdminOrder): { status: string; label: string } {
+  if (o.status === "AWAITING") return { status: "PREPARING", label: "الرسالة وصلت، ابدأ التجهيز" };
   if (o.status === "PENDING") return { status: "PREPARING", label: "أكّد وابدأ التجهيز" };
   if (o.status === "ON_THE_WAY") return { status: "DELIVERED", label: "اتسلّم" };
   return o.orderType === "delivery" ? { status: "ON_THE_WAY", label: "خرج للتوصيل" } : { status: "DELIVERED", label: "اتسلّم" };
 }
 
+const remindText = (o: AdminOrder) =>
+  [`أهلاً ${o.customerName}، معاك بروست الأسد 🦁`, `طلبك ${o.orderNumber} مستني تأكيدك:`, ...o.items.map((i) => `- ${i.nameAr} × ${i.quantity ?? i.qty}`), `الإجمالي: ${o.total} ج.م`, "", "ابعتلنا كلمة «تأكيد» هنا عشان نبدأ نجهزه."].join("\n");
+
 const minutes = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
 const ageText = (m: number) => (m < 1 ? "دلوقتي" : m < 60 ? `من ${m} دقيقة` : `من ${Math.floor(m / 60)} س و${m % 60} د`);
+
+/** Why closed-page notifications are not on here, and what to do about it. */
+export function PushHelp({ alerts }: { alerts: OrderAlerts }) {
+  const text =
+    alerts.problem ||
+    (alerts.push === "install"
+      ? "على الآيفون: من سفاري دوس «مشاركة» ← «إضافة إلى الشاشة الرئيسية»، وافتح «طلبات الأسد» من الأيقونة وفعّل الإشعارات من هناك."
+      : alerts.push === "denied"
+        ? "الإشعارات مقفولة من المتصفح. دوس على علامة القفل جنب عنوان الموقع ← الإشعارات ← سماح، وبعدين حدّث الصفحة."
+        : alerts.on && alerts.push === "unsupported"
+          ? "المتصفح ده مش بيدعم الإشعارات. الشاشة هترن طول ما الصفحة مفتوحة بس. استخدم كروم."
+          : "");
+  return text ? <p className="rounded-2xl bg-amber-500/15 px-4 py-3 text-xs font-bold leading-relaxed text-amber-900 dark:text-amber-200">{text}</p> : null;
+}
 
 /** Orders in progress as three columns, for the kitchen and the call centre. */
 export default function LiveTab({
@@ -90,18 +109,20 @@ export default function LiveTab({
         <h1 className="text-2xl font-extrabold">شاشة الطلبات</h1>
         <div className="flex gap-2">
           <button
-            onClick={alerts.toggle}
+            onClick={() => void alerts.toggle()}
+            disabled={alerts.busy}
             aria-pressed={alerts.on}
-            className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-extrabold transition ${alerts.on ? "bg-emerald-600 text-white" : "bg-orange-600 text-white"}`}
+            className={`flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-extrabold transition ${alerts.on && alerts.push !== "off" ? "bg-emerald-600 text-white" : "bg-orange-600 text-white"}`}
           >
-            <BellRing className="size-4" /> {alerts.on ? "التنبيهات شغالة · اقفلها" : "شغّل التنبيهات على الجهاز ده"}
+            <BellRing className="size-4" /> {alerts.busy ? "لحظة..." : !alerts.on ? "فعّل الإشعارات على الجهاز ده" : alerts.push === "on" ? "الإشعارات شغالة · اقفلها" : alerts.push === "off" ? "جرّب تفعيل الإشعارات تاني" : "الرنة شغالة · اقفلها"}
           </button>
           <button onClick={load} className="icon-btn" aria-label="تحديث">
             <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
-      {!alerts.on && <p className="text-xs font-semibold text-ink-2">من غير التنبيهات الشاشة مش بتتحدث لوحدها ومش بترن. شغّلها على الجهاز اللي بيستقبل الطلبات بس، وسيب الصفحة مفتوحة.</p>}
+      {!alerts.on && <p className="text-xs font-semibold text-ink-2">فعّلها على كل جهاز بيستقبل الطلبات: إشعار لكل طلب حتى والصفحة مقفولة، والشاشة تتحدث لوحدها وترن.</p>}
+      <PushHelp alerts={alerts} />
       {alerts.on && alerts.offline && <p className="rounded-2xl bg-red-600 px-4 py-3 text-sm font-extrabold text-white">النت قاطع أو الجلسة انتهت: طلبات جديدة ممكن تيجي من غير ما تظهر. راجع النت أو سجّل دخول تاني.</p>}
       {error && <p className="rounded-2xl bg-red-500/10 px-4 py-3 text-xs font-bold text-red-600">{error}</p>}
       {!orders && !error && <Loader2 className="mx-auto my-16 size-7 animate-spin text-orange-500" />}
@@ -109,7 +130,7 @@ export default function LiveTab({
       {orders && (
         <div className="grid gap-4 xl:grid-cols-3">
           {COLUMNS.map((c) => {
-            const list = orders.filter((o) => c.has.includes(o.status));
+            const list = orders.filter((o) => c.has.includes(o.status) && !(o.status === "AWAITING" && minutes(o.createdAt) >= CONFIRM_MINUTES));
             return (
               <section key={c.key} className="space-y-3">
                 <h2 className="flex items-center gap-2 text-sm font-extrabold">
@@ -120,9 +141,9 @@ export default function LiveTab({
                 {list.map((o) => {
                   const step = nextStep(o);
                   const age = minutes(o.createdAt);
-                  const late = (o.status === "PENDING" && age >= 5) || age >= 60;
+                  const late = ((o.status === "PENDING" || o.status === "AWAITING") && age >= 5) || age >= 60;
                   return (
-                    <article key={o.id} className={`space-y-3 rounded-3xl border bg-surface p-4 shadow-sm ${o.status === "PENDING" ? "border-red-500/50" : "border-line"}`}>
+                    <article key={o.id} className={`space-y-3 rounded-3xl border bg-surface p-4 shadow-sm ${o.status === "PENDING" ? "border-red-500/50" : o.status === "AWAITING" ? "border-amber-500/60" : "border-line"}`}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate text-base font-extrabold">{o.customerName}</p>
@@ -133,6 +154,14 @@ export default function LiveTab({
                           <p className={`text-[11px] font-extrabold ${late ? "text-red-600" : "text-ink-2"}`}>{ageText(age)}</p>
                         </div>
                       </div>
+                      {o.status === "AWAITING" && (
+                        <div className="space-y-2 rounded-2xl bg-amber-500/15 p-3 text-xs font-bold leading-relaxed text-amber-900 dark:text-amber-200">
+                          <p>متبدأش التجهيز قبل ما رسالته توصل على الواتساب. هيتقفل لوحده بعد {CONFIRM_MINUTES - age} دقيقة.</p>
+                          <a href={waLink(o.primaryPhone, remindText(o))} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 rounded-xl bg-[#128c4a] py-2 font-extrabold text-white">
+                            <MessageCircle className="size-3.5" /> فكّره على الواتساب
+                          </a>
+                        </div>
+                      )}
                       <ul className="space-y-1 border-y border-line py-2.5 text-sm font-bold">
                         {o.items.map((i, n) => (
                           <li key={n} className="flex gap-2">

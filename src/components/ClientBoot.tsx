@@ -32,13 +32,13 @@ export default function ClientBoot() {
   }, []);
 
   useEffect(() => {
-    const { customer, openOnboarding } = useApp.getState();
+    const { customer, openOnboarding, waPending } = useApp.getState();
     let dismissed = false;
     try {
       dismissed = sessionStorage.getItem("vip-card-dismissed") === "1";
     } catch {}
     // Anyone who hasn't registered gets the VIP sign-up card (once per visit). Checkout already asks for the same details.
-    if (!customer && !dismissed && !pathname.startsWith("/checkout") && !pathname.startsWith("/admin")) {
+    if (!customer && !waPending && !dismissed && !pathname.startsWith("/checkout") && !pathname.startsWith("/admin")) {
       // wait until the opening animation is closed
       let t: ReturnType<typeof setTimeout> | undefined;
       const start = () => {

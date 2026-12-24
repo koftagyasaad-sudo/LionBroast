@@ -107,6 +107,25 @@ export const auditLog = pgTable("audit_log", {
   detail: text("detail").notNull().default(""),
 });
 
+/** Phones and computers that asked for new-order notifications (dashboard only). */
+export const pushSubs = pgTable("push_subs", {
+  id: text("id").primaryKey(),
+  account: text("account").notNull(),
+  print: text("print").notNull(),
+  endpoint: text("endpoint").notNull(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  device: text("device").notNull().default(""),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** The site's own key pair for notifications, made on first use. */
+export const pushKeys = pgTable("push_keys", {
+  id: text("id").primaryKey(),
+  publicKey: text("public_key").notNull(),
+  privateJwk: text("private_jwk").notNull(),
+});
+
 export const orderItems = orderLines;
 
 export const settings = pgTable("settings", {

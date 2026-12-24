@@ -179,6 +179,12 @@ export async function adminLogin(
   return { ok: true, role, staffName: account?.name };
 }
 
+/** Fingerprint of the owner passcode, kept with the owner's notification devices: changing the passcode silences them. */
+export function ownerPrint(): string {
+  const key = secretKey();
+  return key ? sign("owner-devices", key).slice(0, 16) : "";
+}
+
 /** A session that was logged out: a fingerprint of its token, kept until the token would have expired anyway. */
 export type RevokedSession = { s: string; e: number };
 const tokenPrint = (raw: string) => createHash("sha256").update(raw).digest("hex").slice(0, 24);

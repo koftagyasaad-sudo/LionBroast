@@ -66,12 +66,13 @@ export default function ReportCard({ orders, customers }: { orders: AdminOrder[]
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {[
           ["المبيعات", `${n(r.sales)} ج.م`],
           ["الطلبات", n(r.count)],
           ["متوسط الطلب", `${n(r.average)} ج.م`],
           ["ملغي", n(r.cancelled)],
+          ["متأكدش", n(r.unconfirmed)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-ink/5 p-4">
             <dt className="text-xs font-bold text-ink-2">{k}</dt>

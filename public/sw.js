@@ -56,3 +56,48 @@ self.addEventListener("fetch", (e) => {
     ),
   );
 });
+
+// New-order notifications for the dashboard: shown even when the site is closed.
+const tellPages = (msg) =>
+  self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    list.forEach((c) => c.postMessage(msg));
+    return list;
+  });
+
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    d = e.data.json();
+  } catch {}
+  e.waitUntil(
+    Promise.all([
+      tellPages({ type: "order-push", tag: d.tag }),
+      self.registration.showNotification(d.title || "بروست الأسد", {
+        body: d.body || "فيه طلب جديد",
+        tag: d.tag || "order",
+        renotify: true,
+        requireInteraction: d.tag !== "test",
+        vibrate: [250, 120, 250, 120, 250],
+        icon: "/img/icon-192.png",
+        badge: "/img/badge-96.png",
+        dir: "rtl",
+        lang: "ar",
+        timestamp: d.at || Date.now(),
+        data: { url: typeof d.url === "string" && d.url.startsWith("/admin") ? d.url : "/admin" },
+      }),
+    ]),
+  );
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/admin";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const admin = list.find((c) => new URL(c.url).pathname.startsWith("/admin"));
+      if (!admin) return self.clients.openWindow(url);
+      admin.postMessage({ type: "open-live" });
+      return admin.focus();
+    }),
+  );
+});

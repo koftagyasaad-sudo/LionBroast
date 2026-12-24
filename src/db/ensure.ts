@@ -75,10 +75,12 @@ const ALTERS: string[] = [
   `CREATE INDEX IF NOT EXISTS orders_created_at_idx ON orders (created_at)`,
   `CREATE INDEX IF NOT EXISTS order_lines_order_id_idx ON order_lines (order_id)`,
   `CREATE TABLE IF NOT EXISTS audit_log (id serial PRIMARY KEY, at timestamp NOT NULL DEFAULT now(), actor text NOT NULL, action text NOT NULL, detail text NOT NULL DEFAULT '')`,
+  `CREATE TABLE IF NOT EXISTS push_subs (id text PRIMARY KEY, account text NOT NULL, print text NOT NULL, endpoint text NOT NULL, p256dh text NOT NULL, auth text NOT NULL, device text NOT NULL DEFAULT '', created_at timestamp NOT NULL DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS push_keys (id text PRIMARY KEY, public_key text NOT NULL, private_jwk text NOT NULL)`,
 ];
 
 /** Bump whenever CREATE/ALTERS change: a database already at this version skips all of the statements above. */
-export const SCHEMA_VERSION = "2026-12-24.1";
+export const SCHEMA_VERSION = "2026-12-24.2";
 const VERSION_KEY = "__schema_version";
 
 export async function runEnsure(connect: () => Promise<PoolClient>): Promise<void> {

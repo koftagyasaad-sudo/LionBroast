@@ -1,3 +1,4 @@
+import { isRealOrder } from "./order-status.ts";
 import { businessDay, cairoHour, shiftDay } from "./cairo-time.ts";
 
 export interface ReportOrder {
@@ -28,7 +29,7 @@ export function buildReport(orders: ReportOrder[], range: Range, now: Date) {
     const d = businessDay(new Date(o.createdAt));
     return d >= from && d <= to;
   });
-  const good = inRange.filter((o) => o.status !== "CANCELLED");
+  const good = inRange.filter((o) => isRealOrder(o.status));
   const sales = Math.round(good.reduce((a, o) => a + o.total, 0));
   const items = new Map<string, { qty: number; money: number }>();
   const zones = new Map<string, { qty: number; money: number }>();
@@ -52,7 +53,9 @@ export function buildReport(orders: ReportOrder[], range: Range, now: Date) {
     to,
     sales,
     count: good.length,
-    cancelled: inRange.length - good.length,
+    cancelled: inRange.filter((o) => o.status === "CANCELLED").length,
+    /** saved on the site but the WhatsApp message never came */
+    unconfirmed: inRange.filter((o) => o.status === "EXPIRED").length,
     average: good.length ? Math.round(sales / good.length) : 0,
     items: top(items, 5),
     zones: top(zones, 5),
@@ -71,6 +74,7 @@ export function reportText(r: Report, title: string): string {
     "",
     `المبيعات: ${r.sales.toLocaleString("en-US")} ج.م`,
     `الطلبات: ${r.count}${r.cancelled ? ` (واتلغى ${r.cancelled})` : ""}`,
+    r.unconfirmed ? `طلبات متأكدتش على الواتساب: ${r.unconfirmed}` : "",
     `متوسط الطلب: ${r.average} ج.م`,
     r.peakHour !== null ? `ساعة الذروة: ${hourLabel(r.peakHour)}` : "",
     r.items.length ? `\n*الأكثر مبيعاً*\n${r.items.map((i, n) => `${n + 1}. ${i.name} × ${i.qty}`).join("\n")}` : "",

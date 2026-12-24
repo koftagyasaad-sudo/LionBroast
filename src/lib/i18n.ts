@@ -155,6 +155,8 @@ const ar = {
     sub: "آخر طلباتك من الجهاز ده وحالتها لحظة بلحظة.",
     empty: "مفيش طلبات سابقة على الجهاز ده",
     statuses: {
+      AWAITING: "مستني رسالتك على الواتساب",
+      EXPIRED: "متأكدش",
       PENDING: "تم الاستلام",
       CONFIRMED: "تم التأكيد",
       PREPARING: "في الفرن",
@@ -364,6 +366,8 @@ const en: typeof ar = {
     sub: "Your recent orders from this device, live status included.",
     empty: "No previous orders on this device",
     statuses: {
+      AWAITING: "Waiting for your WhatsApp message",
+      EXPIRED: "Not confirmed",
       PENDING: "Received",
       CONFIRMED: "Confirmed",
       PREPARING: "In the Fryer",

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { KeyRound, Loader2, Lock } from "lucide-react";
 import { verifyAdminAction, adminLogoutAction, adminSessionAction } from "@/app/actions";
+import { disablePush, forgetPushOwner } from "@/lib/push-client";
 import AdminShell from "@/components/admin/AdminShell";
 
 export default function AdminGate() {
@@ -36,6 +37,7 @@ export default function AdminGate() {
     try {
       const res = await verifyAdminAction(trimmed);
       if (res?.ok) {
+        forgetPushOwner();
         setCode("");
         setAuthed(true);
       } else {
@@ -56,6 +58,7 @@ export default function AdminGate() {
     return (
       <AdminShell
         onLogout={async () => {
+          await disablePush(); // this device stops receiving orders
           await adminLogoutAction().catch(() => undefined);
           setAuthed(false);
         }}

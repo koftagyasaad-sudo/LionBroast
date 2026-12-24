@@ -10,23 +10,18 @@ import { exportOrdersPdf, exportOrdersXlsx } from "@/lib/exporters";
 import { buildWhatsAppMessage } from "@/lib/whatsapp";
 import { latinDigits, waLink } from "@/lib/utils";
 import { WHATSAPP_NUMBER } from "@/lib/constants";
+import { STATUS_AR as ALL_STATUS_AR } from "@/lib/order-status";
 import { printReceipt } from "@/lib/receipt";
 import StaffAccessCard from "@/components/admin/StaffAccessCard";
 
-const STATUSES = ["ALL", "PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "DELIVERED", "CANCELLED"] as const;
+const STATUSES = ["ALL", "AWAITING", "PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "DELIVERED", "CANCELLED", "EXPIRED"] as const;
 const ORDER_TYPE_AR: Record<string, string> = { delivery: "دليفري", takeaway: "تيك أواي", dinein: "حجز ترابيزة في الصالة" };
 const PAY_AR: Record<string, string> = { cash: "كاش", wallet: "محفظة إلكترونية", instapay: "انستا باي" };
-const STATUS_AR: Record<string, string> = {
-  ALL: "الكل",
-  PENDING: "تم الاستلام",
-  CONFIRMED: "تم التأكيد",
-  PREPARING: "في الفرن",
-  ON_THE_WAY: "في السكة",
-  DELIVERED: "اتسلّم",
-  CANCELLED: "ملغي",
-};
+const STATUS_AR: Record<string, string> = { ALL: "الكل", ...ALL_STATUS_AR };
 
 const STATUS_STYLE: Record<string, string> = {
+  AWAITING: "bg-amber-500/15 text-amber-600 border-amber-500/40",
+  EXPIRED: "bg-ink/10 text-ink-2 border-line",
   PENDING: "bg-sky-500/15 text-sky-400 border-sky-500/40",
   CONFIRMED: "bg-emerald-500/15 text-emerald-400 border-emerald-500/40",
   PREPARING: "bg-brand-500/15 text-brand-400 border-brand-500/40",
@@ -234,7 +229,7 @@ export default function OrdersTab({ data, refresh, patchOrder }: TabProps) {
                     onChange={(e) => changeStatus(o.id, e.target.value)}
                     className={`cursor-pointer rounded-full border px-2.5 py-1 text-[10px] font-extrabold outline-none ${STATUS_STYLE[o.status]}`}
                   >
-                    {STATUSES.filter((s) => s !== "ALL").map((s) => (
+                    {STATUSES.filter((s) => s !== "ALL" && ((s !== "EXPIRED" && s !== "AWAITING") || s === o.status)).map((s) => (
                       <option key={s} value={s} className="bg-surface">{STATUS_AR[s]}</option>
                     ))}
                   </select>
@@ -243,6 +238,12 @@ export default function OrdersTab({ data, refresh, patchOrder }: TabProps) {
 
                 {open && (
                   <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3 border-t border-line bg-bg/60 px-4 py-4">
+                    {(o.status === "AWAITING" || o.status === "EXPIRED") && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-500/15 p-3 text-xs font-bold text-amber-900 dark:text-amber-200">
+                        <span>{o.status === "AWAITING" ? "الطلب ده مستني رسالة العميل على الواتساب." : "عدّت ساعة والعميل مأكدش على الواتساب."}</span>
+                        <button onClick={() => changeStatus(o.id, "PREPARING")} className="rounded-full bg-orange-600 px-4 py-2.5 font-extrabold text-white">الرسالة وصلت، ابدأ التجهيز</button>
+                      </div>
+                    )}
                     <div className="grid gap-3 md:grid-cols-2">
                       <div className="rounded-2xl bg-ink/5 p-4">
                         <p className="mb-2 text-[10px] font-extrabold uppercase tracking-widest text-ink-2/70">Items</p>

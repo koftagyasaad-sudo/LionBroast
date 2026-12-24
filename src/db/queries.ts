@@ -1,3 +1,5 @@
+import { holdsBenefits, isReal } from "@/db/order-sql";
+import { shownStatus } from "@/lib/order-status";
 import { db } from "@/db";
 import { parseSizes } from "@/lib/sizes";
 import {
@@ -114,14 +116,16 @@ export async function getPassData(code: string) {
     const [st] = phone
       ? await db
           .select({
-            count: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+            count: sql<number>`(count(*) filter (where ${isReal}))::int`,
+            held: sql<number>`(count(*) filter (where ${holdsBenefits}))::int`,
             spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
-            used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${orders.status} <> 'cancelled'), 0)::int`,
+            used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${holdsBenefits}), 0)::int`,
           })
           .from(orders)
           .where(eq(orders.customerPhone, phone))
-      : [{ count: 0, spent: 0, used: 0 }];
+      : [{ count: 0, held: 0, spent: 0, used: 0 }];
     const totalOrders = Number(st?.count || 0);
+    const held = Number(st?.held || 0);
     const totalSpent = Math.round(Number(st?.spent || 0));
 
     return {
@@ -132,8 +136,8 @@ export async function getPassData(code: string) {
       // welcome bonus + 1 point for every 10 EGP of delivered orders − points already spent
       loyaltyPoints: pointsBalance(customer.loyaltyPoints, totalSpent, Number(st?.used || 0)),
       // the welcome discount is for the first order only
-      discountPercent: totalOrders > 0 ? 0 : Number(customer.discountPercent || 0),
-      welcomeDiscountUsed: totalOrders > 0,
+      discountPercent: held > 0 ? 0 : Number(customer.discountPercent || 0),
+      welcomeDiscountUsed: held > 0,
       totalSpent,
       totalOrders,
       createdAt: customer.createdAt ? customer.createdAt.toISOString() : null,
@@ -264,10 +268,10 @@ export async function createOrder(input: NewOrderInput) {
       ? [{ placed: 0, spent: 0, used: 0, waiting: 0 }]
       : await tx
           .select({
-            placed: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+            placed: sql<number>`(count(*) filter (where ${holdsBenefits}))::int`,
             spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
-            used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${orders.status} <> 'cancelled'), 0)::int`,
-            waiting: sql<number>`(count(*) filter (where ${orders.status} = 'pending' and ${orders.createdAt} > now() - interval '1 hour'))::int`,
+            used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${holdsBenefits}), 0)::int`,
+            waiting: sql<number>`(count(*) filter (where ${orders.status} in ('pending', 'awaiting') and ${orders.createdAt} > now() - interval '1 hour'))::int`,
           })
           .from(orders)
           .where(eq(orders.customerPhone, input.customerPhone));
@@ -296,7 +300,8 @@ export async function createOrder(input: NewOrderInput) {
         discountAmount,
         pointsUsed: spend.points,
         pointsDiscount: spend.value,
-        status: "pending",
+        // a real order only once the customer's WhatsApp message arrives and staff confirm it
+        status: "awaiting",
         notes: input.notes || "",
         orderType: input.orderType || "delivery",
         paymentMethod: input.paymentMethod || "cash",
@@ -348,7 +353,7 @@ export async function getOrdersByNumbers(orderNumbers: string[]) {
 
     return rows.map((r) => ({
       orderNumber: r.orderNumber,
-      status: String(r.status || "pending").toUpperCase(),
+      status: shownStatus(r.status, r.createdAt),
       total: r.totalAmount,
       createdAt: r.createdAt ? r.createdAt.toISOString() : new Date().toISOString(),
       itemsCount: lines.filter((l) => l.orderId === r.id).reduce((a, l) => a + l.quantity, 0),

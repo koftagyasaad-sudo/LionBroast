@@ -53,6 +53,9 @@ const TABS: { key: TabKey; labelAr: string; labelEn: string; icon: typeof Layout
   { key: "audit", labelAr: "سجل التعديلات", labelEn: "Change log", icon: History },
 ];
 
+/** A WhatsApp order link (?order=…) opens the archive on that order; a notification (?live=1) opens the live screen. */
+const openingTab = (q: URLSearchParams): TabKey => (q.get("order") ? "orders" : q.get("live") ? "live" : "overview");
+
 export interface TabProps {
   data: AdminBundle;
   refresh: () => Promise<void> | void;
@@ -61,9 +64,8 @@ export interface TabProps {
 }
 
 export default function AdminShell({ onLogout }: { onLogout: () => void }) {
-  // opened from a WhatsApp order link (/admin?order=…) → straight to the orders tab
   const [tab, setTab] = useState<TabKey>(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("order") ? "orders" : "overview",
+    typeof window === "undefined" ? "overview" : openingTab(new URLSearchParams(window.location.search)),
   );
   const [data, setData] = useState<AdminBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +75,13 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
   const setTheme = useApp((s) => s.setTheme);
 
   const alerts = useOrderAlerts();
+  // tapping a notification while the dashboard is already open
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const heard = (e: MessageEvent) => e.data?.type === "open-live" && setTab("live");
+    navigator.serviceWorker.addEventListener("message", heard);
+    return () => navigator.serviceWorker.removeEventListener("message", heard);
+  }, []);
   const patchOrder = useCallback((id: string, patch: Partial<AdminOrder>) => {
     setData((d) => (d ? { ...d, orders: d.orders.map((o) => (o.id === id ? { ...o, ...patch } : o)) } : d));
   }, []);
@@ -214,6 +223,19 @@ export default function AdminShell({ onLogout }: { onLogout: () => void }) {
               <span className="break-words">{error}</span>
               <button onClick={load} className="btn btn-glass btn-sm">إعادة المحاولة</button>
             </div>
+          )}
+          {data && tab !== "live" && !alerts.on && (alerts.push === "off" || alerts.push === "install") && (
+            <button onClick={() => {
+                // the live screen shows how it went, and the steps for an iPhone
+                setTab("live");
+                if (alerts.push === "off") void alerts.toggle();
+              }} className="mb-4 flex w-full items-center gap-3 rounded-3xl bg-orange-600 p-4 text-start text-white">
+              <BellRing className="size-6 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold">فعّل إشعارات الطلبات على الجهاز ده</span>
+                <span className="block text-xs font-semibold opacity-90">أي طلب جديد يوصلك في ساعتها حتى والموقع مقفول.</span>
+              </span>
+            </button>
           )}
           {!data && !error && (
             <div className="grid place-items-center gap-4 py-32">

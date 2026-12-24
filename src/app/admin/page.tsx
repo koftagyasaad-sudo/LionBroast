@@ -6,6 +6,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Admin Control Room",
   robots: { index: false },
+  // installed from here, the app opens on the orders screen
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "طلبات الأسد" },
 };
 
 export default function AdminPage() {

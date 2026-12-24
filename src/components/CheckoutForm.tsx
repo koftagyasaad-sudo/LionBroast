@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, BadgeCheck, Banknote, Bike, CheckCircle2, Drumstick, MapPin, MessageCircle, ShoppingBag, Smartphone, Store, UtensilsCrossed, Wallet } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Banknote, Bike, Drumstick, MapPin, ShoppingBag, Smartphone, Store, UtensilsCrossed, Wallet } from "lucide-react";
 import { submitOrderAction } from "@/app/actions";
 import { cartCount, cartSubtotal, useApp } from "@/store/app-store";
-import { useMounted } from "@/lib/hooks";
-import { isEgyptMobile, normalizeEgyptPhone, waLink } from "@/lib/utils";
+import { useMounted, useWaPending } from "@/lib/hooks";
+import { isEgyptMobile, normalizeEgyptPhone } from "@/lib/utils";
 import { OUT_OF_RANGE } from "@/lib/constants";
 import { stripEmoji } from "@/lib/text";
 import { imgAt } from "@/lib/img-width";
@@ -14,14 +14,13 @@ import { pinDessouk } from "@/lib/zones-list";
 import ZonePicker from "@/components/ZonePicker";
 import StoreNotice from "@/components/StoreNotice";
 import UsePoints from "@/components/UsePoints";
-import { pixelOn, track } from "@/lib/pixel";
+import WaConfirm from "@/components/WaConfirm";
 import type { ZoneDTO } from "@/lib/types";
 
 interface Done {
   orderNumber: string;
   total: number;
   passCode: string;
-  waText: string;
 }
 
 const input =
@@ -65,6 +64,8 @@ export default function CheckoutForm({ zones, whatsapp, hours, loyalty }: { zone
   // hidden from people; bots that fill every field get rejected by the server
   const [website, setWebsite] = useState("");
   const [done, setDone] = useState<Done | null>(null);
+  const waiting = useWaPending();
+  const setWaPending = useApp((s) => s.setWaPending);
 
   // Prefill from the saved customer profile once.
   useEffect(() => {
@@ -200,14 +201,11 @@ export default function CheckoutForm({ zones, whatsapp, hours, loyalty }: { zone
         // the timed offer cannot be ordered again later
         lines: items.filter((i) => !i.id.startsWith("offer:")).map((i) => ({ id: i.id, size: i.sizeLabel, flavor: i.flavor, qty: i.qty, note: i.note, nameAr: i.nameAr })),
       });
-      track("Purchase", { currency: "EGP", value: Number(res.totalAmount ?? 0), num_items: items.length, content_type: "product", content_ids: items.map((i) => i.id) }, res.orderNumber);
+      setWaPending({ orderNumber: res.orderNumber, total: Number(res.totalAmount ?? 0), at: Date.now(), waText, ids: items.map((i) => i.id) });
       if (res.passCode) setCustomerCode(res.passCode);
       clearCart();
-      setDone({ orderNumber: res.orderNumber, total: Number(res.totalAmount ?? 0), passCode: res.passCode ?? "", waText });
+      setDone({ orderNumber: res.orderNumber, total: Number(res.totalAmount ?? 0), passCode: res.passCode ?? "" });
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (pixelOn()) await new Promise((r) => setTimeout(r, 350)); // let the ad measurement leave before the page does
-      // Open WhatsApp with the order right away (the success screen keeps a button in case it's blocked).
-      window.location.href = waLink(whatsapp || "201034419424", waText);
     } catch {
       setServerError("تعذر الاتصال بالسيرفر. تأكد من الإنترنت وجرّب تاني.");
       pushToast({ title: "تعذر إرسال الطلب", tone: "warn" });
@@ -216,44 +214,21 @@ export default function CheckoutForm({ zones, whatsapp, hours, loyalty }: { zone
     }
   };
 
-  if (done) {
+  // just ordered, or came back to this page before confirming: WhatsApp is the only thing left to do
+  if (done || (waiting && items.length === 0)) {
     return (
-      <div className="glass-strong mx-auto max-w-xl rounded-[2rem] p-8 text-center md:p-12" dir="rtl">
-        <span className="icon-tile mx-auto !size-16 !rounded-full">
-          <CheckCircle2 className="size-8" strokeWidth={1.5} />
-        </span>
-        <h1 className="heading mt-5 text-2xl md:text-3xl">طلبك اتسجل عندنا</h1>
-        <p className="mt-2 text-sm font-semibold leading-relaxed text-ink-2">
-          فاضل خطوة واحدة: ابعت رسالة الواتساب الجاهزة عشان نأكد طلبك ونبدأ نجهزه. لو بعتها خلاص، مستنيينك نكلمك.
-        </p>
-
-        <div className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
-          <div className="rounded-3xl border border-line bg-surface/70 p-4">
-            <div className="text-xs text-ink-2">رقم الطلب</div>
-            <div className="mt-1 font-mono text-base font-extrabold" dir="ltr">
-              {done.orderNumber}
-            </div>
-          </div>
-          <div className="rounded-3xl border border-line bg-surface/70 p-4">
-            <div className="text-xs text-ink-2">الإجمالي</div>
-            <div className="mt-1 text-base font-extrabold text-brand-600">{done.total} ج.م</div>
-          </div>
-        </div>
-
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <a href={waLink(whatsapp || "201034419424", done.waText)} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg">
-              <MessageCircle className="size-4" strokeWidth={1.9} />
-              أرسل الطلب على واتساب
-            </a>
-          <Link href="/menu" className="btn btn-glass btn-lg">
-            طلب جديد
-          </Link>
-        </div>
-        {done.passCode && (
-          <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-ink-2">
+      <div className="glass-strong mx-auto grid min-h-[68svh] max-w-xl content-center rounded-[2rem] p-6 md:p-12" dir="rtl">
+        {waiting ? <WaConfirm order={waiting} whatsapp={whatsapp} /> : <p className="text-center text-sm font-bold text-ink-2">عدّى وقت طويل على الطلب {done?.orderNumber}. لو لسه عايزه، اطلبه من جديد.</p>}
+        {done?.passCode && (
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-2">
             <BadgeCheck className="size-4 text-brand-600" strokeWidth={1.9} />
             كود بطاقة VIP الخاصة بك: <b className="font-mono text-ink" dir="ltr">{done.passCode}</b>
           </p>
+        )}
+        {(!waiting || waiting.said) && (
+          <Link href="/menu" className="btn btn-glass btn-md mx-auto mt-6">
+            ارجع للمنيو
+          </Link>
         )}
       </div>
     );
@@ -479,9 +454,10 @@ export default function CheckoutForm({ zones, whatsapp, hours, loyalty }: { zone
 
         {serverError && <p className="rounded-2xl bg-red-500/10 p-3 text-xs font-bold text-red-600">{serverError}</p>}
 
+        <p className="text-center text-xs font-bold text-ink-2">بعدها هتبعت الطلب على الواتساب عشان يتأكد.</p>
         <div className="flex items-center gap-2">
           <button type="submit" disabled={busy || items.length === 0} className="btn btn-primary btn-lg min-w-0 flex-1">
-            {busy ? "جاري الإرسال..." : "تأكيد الطلب"}
+            {busy ? "جاري الإرسال..." : "سجّل الطلب"}
           </button>
           <Link href="/menu" className="btn btn-glass btn-md shrink-0 !px-3.5 text-xs">
             نسيت تضيف حاجة؟

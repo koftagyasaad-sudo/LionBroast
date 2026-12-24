@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bike, CheckCircle2, ClipboardList, CookingPot, PackageCheck, RefreshCw, RotateCcw, Wallet, X, XCircle } from "lucide-react";
 import { useApp } from "@/store/app-store";
-import { useDict } from "@/lib/hooks";
+import { useDict, useWaPending } from "@/lib/hooks";
+import WaConfirm from "@/components/WaConfirm";
 import { money, timeAgo } from "@/lib/utils";
 import { trackOrdersAction } from "@/app/actions";
 
@@ -21,7 +22,9 @@ interface Tracked {
 const FLOW = ["PENDING", "CONFIRMED", "PREPARING", "ON_THE_WAY", "DELIVERED"];
 const STEP_ICONS = [ClipboardList, CheckCircle2, CookingPot, Bike, PackageCheck];
 
-export default function TrackerModal() {
+export default function TrackerModal({ whatsapp }: { whatsapp?: string }) {
+  const waiting = useWaPending();
+  const setWaPending = useApp((s) => s.setWaPending);
   const open = useApp((s) => s.trackerOpen);
   const setOpen = useApp((s) => s.setTrackerOpen);
   const router = useRouter();
@@ -42,6 +45,9 @@ export default function TrackerModal() {
       const res = await trackOrdersAction(recent.map((r) => r.orderNumber));
       const data: Tracked[] = (res.orders as unknown as Tracked[]) || [];
       const byNum = new Map(data.map((d) => [d.orderNumber, d]));
+      // the restaurant has it (or it is over): stop asking for the message
+      const mine = useApp.getState().waPending;
+      if (mine && byNum.has(mine.orderNumber) && byNum.get(mine.orderNumber)!.status !== "AWAITING") setWaPending(null);
       setRows(
         recent.map((r) => byNum.get(r.orderNumber) ?? {
           orderNumber: r.orderNumber,
@@ -55,7 +61,7 @@ export default function TrackerModal() {
     } finally {
       setLoading(false);
     }
-  }, [recent]);
+  }, [recent, setWaPending]);
 
   useEffect(() => {
     if (!open) return;
@@ -108,7 +114,7 @@ export default function TrackerModal() {
 
             <div className="space-y-4">
               {rows.map((o) => {
-                const cancelled = o.status === "CANCELLED";
+                const cancelled = o.status === "CANCELLED" || o.status === "EXPIRED";
                 const stepIdx = FLOW.indexOf(o.status);
                 return (
                   <div key={o.orderNumber} className="rounded-3xl border border-line bg-surface-2/50 p-4">
@@ -128,8 +134,16 @@ export default function TrackerModal() {
 
                     {cancelled ? (
                       <p className="mt-3 flex items-center gap-2 rounded-xl bg-red-500/10 px-3 py-2 text-xs font-bold text-red-500">
-                        <XCircle className="size-4" /> {t.tracker.statuses.CANCELLED}
+                        <XCircle className="size-4" /> {t.tracker.statuses[o.status]}
                       </p>
+                    ) : o.status === "AWAITING" ? (
+                      waiting?.orderNumber === o.orderNumber ? (
+                        <div className="mt-4 rounded-2xl bg-amber-500/10 p-4">
+                          <WaConfirm order={waiting} whatsapp={whatsapp} />
+                        </div>
+                      ) : (
+                        <p className="mt-3 rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-800 dark:text-amber-200">{t.tracker.statuses.AWAITING}</p>
+                      )
                     ) : (
                       <div className="mt-4 flex items-center">
                         {FLOW.map((s, i) => {

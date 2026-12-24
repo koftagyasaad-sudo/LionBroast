@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { z } from "zod";
 import { parseSizes } from "@/lib/sizes";
 import { eq, inArray } from "drizzle-orm";
@@ -23,9 +24,11 @@ import { adminLogin, adminLogout, hashStaffPasscode, rateLimitIp } from "@/lib/a
 import { OUT_OF_RANGE } from "@/lib/constants";
 import { parseStoreHours, storeStatus } from "@/lib/store-hours";
 import { parseLoyalty } from "@/lib/loyalty";
+import { pushToStaff } from "@/lib/server/staff-push";
 import { ordersChanged } from "@/lib/server/orders-pulse";
 
 const MAX_DISCOUNT_PERCENT = 30;
+const ORDER_TYPE_AR: Record<string, string> = { delivery: "دليفري", takeaway: "تيك أواي", dinein: "حجز ترابيزة" };
 
 // Egyptian mobiles in any common format, stored one way everywhere (01XXXXXXXXX) so a member's orders always match their card.
 const phoneSchema = z
@@ -301,6 +304,15 @@ export async function submitOrderAction(payload: OrderInputPayload): Promise<Sub
     if ("ok" in placed) return placed;
     ordersChanged();
     const { order, customer, created } = placed;
+    // after the answer has left, so the customer never waits for it
+    after(() =>
+      pushToStaff({
+        title: `🛒 طلب جديد: ${order.customerName}`,
+        body: `${order.totalAmount} ج.م · ${ORDER_TYPE_AR[order.orderType] ?? "دليفري"}\nمستني رسالة الواتساب عشان يتأكد`,
+        tag: order.orderNumber,
+        url: "/admin?live=1",
+      }).catch((e) => console.error("order push:", e)),
+    );
 
     return {
       ok: true,

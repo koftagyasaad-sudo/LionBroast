@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
-import { asc, eq, desc, inArray, sql, gt, gte, lt, ne } from "drizzle-orm";
+import { asc, eq, desc, inArray, sql, gt, gte, lt } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -14,13 +14,16 @@ import {
   orderLines,
   auditLog,
 } from "@/db/schema";
-import { rateLimit, clientIp, hashStaffPasscode, verifyStaffPasscode, UnauthorizedError } from "@/lib/auth";
+import { rateLimit, clientIp, ownerPrint, hashStaffPasscode, verifyStaffPasscode, UnauthorizedError } from "@/lib/auth";
 import { currentSession, readStaffAccounts, requireAdmin, writeStaffAccounts, HIDDEN_SETTING_KEYS } from "@/lib/staff";
 import { businessDayStart } from "@/lib/cairo-time";
 import { parseStoreHours } from "@/lib/store-hours";
 import { parseLoyalty, pointsBalance } from "@/lib/loyalty";
 import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
+import { holdsBenefits, isAwaiting, isReal } from "@/db/order-sql";
+import { shownStatus } from "@/lib/order-status";
+import { pushPublicKey, pushToStaff, removeSubscription, saveSubscription, type PushOwner } from "@/lib/server/staff-push";
 import { ordersChanged } from "@/lib/server/orders-pulse";
 import { readItemsLight, readSettingImage, readSettingsLight, settingImageSql } from "@/db/light";
 import { isOwnItemImageRef, settingImageRefs } from "@/lib/image-urls";
@@ -64,8 +67,9 @@ function refreshSite() {
 // ---------------------------------------------------------------------------
 // Validation helpers
 // ---------------------------------------------------------------------------
-const ORDER_STATUSES = ["pending", "confirmed", "preparing", "on_the_way", "delivered", "cancelled"] as const;
+const ORDER_STATUSES = ["awaiting", "pending", "confirmed", "preparing", "on_the_way", "delivered", "cancelled"] as const;
 const STATUS_LABEL: Record<(typeof ORDER_STATUSES)[number], string> = {
+  awaiting: "مستني الواتساب",
   pending: "تم الاستلام",
   confirmed: "تم التأكيد",
   preparing: "في الفرن",
@@ -196,7 +200,7 @@ async function shapeOrders(rows: OrderRow[], zoneNames: Map<string, string>) {
     pointsDiscount: o.pointsDiscount,
     total: o.totalAmount,
     totalAmount: o.totalAmount,
-    status: String(o.status || "pending").toUpperCase(),
+    status: shownStatus(o.status, o.createdAt),
     notes: o.notes,
     orderType: o.orderType || "delivery",
     paymentMethod: o.paymentMethod || "cash",
@@ -229,12 +233,12 @@ export async function adminGetAllAction() {
       db.select().from(orders).where(gte(orders.createdAt, since)).orderBy(desc(orders.id)),
       db
         .select({
-          count: sql<number>`count(*)::int`,
-          revenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} <> 'cancelled'), 0)::float`,
-          active: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+          count: sql<number>`(count(*) filter (where ${orders.status} <> 'awaiting'))::int`,
+          revenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${isReal}), 0)::float`,
+          active: sql<number>`(count(*) filter (where ${isReal}))::int`,
           pending: sql<number>`(count(*) filter (where ${orders.status} = 'pending'))::int`,
-          todayRevenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} <> 'cancelled' and ${orders.createdAt} >= ${startOfDay}), 0)::float`,
-          todayOrders: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled' and ${orders.createdAt} >= ${startOfDay}))::int`,
+          todayRevenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${isReal} and ${orders.createdAt} >= ${startOfDay}), 0)::float`,
+          todayOrders: sql<number>`(count(*) filter (where ${isReal} and ${orders.createdAt} >= ${startOfDay}))::int`,
         })
         .from(orders),
       db
@@ -245,7 +249,7 @@ export async function adminGetAllAction() {
         })
         .from(orderLines)
         .innerJoin(orders, eq(orders.id, orderLines.orderId))
-        .where(ne(orders.status, "cancelled"))
+        .where(isReal)
         .groupBy(orderLines.nameAr)
         .orderBy(sql`2 desc`)
         .limit(5),
@@ -253,10 +257,10 @@ export async function adminGetAllAction() {
       db
         .select({
           phone: orders.customerPhone,
-          count: sql<number>`(count(*) filter (where ${orders.status} <> 'cancelled'))::int`,
+          count: sql<number>`(count(*) filter (where ${isReal}))::int`,
           spent: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${orders.status} = 'delivered'), 0)::float`,
-          used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${orders.status} <> 'cancelled'), 0)::int`,
-          last: sql<string | null>`to_char(max(${orders.createdAt}) filter (where ${orders.status} <> 'cancelled'), 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
+          used: sql<number>`coalesce(sum(${orders.pointsUsed}) filter (where ${holdsBenefits}), 0)::int`,
+          last: sql<string | null>`to_char(max(${orders.createdAt}) filter (where ${isReal}), 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
         })
         .from(orders)
         .groupBy(orders.customerPhone),
@@ -402,7 +406,7 @@ export async function adminLiveOrdersAction() {
     const rows = await db
       .select()
       .from(orders)
-      .where(sql`${orders.createdAt} > now() - interval '24 hours' and ${orders.status} in ('pending', 'confirmed', 'preparing', 'on_the_way')`)
+      .where(sql`${orders.createdAt} > now() - interval '24 hours' and (${isAwaiting} or ${orders.status} in ('pending', 'confirmed', 'preparing', 'on_the_way'))`)
       .orderBy(asc(orders.id))
       .limit(200);
     return { success: true as const, ok: true as const, orders: await shapeOrders(rows, await zoneNameMap()) };
@@ -1035,12 +1039,29 @@ export async function saveFrontendSettingsAction(data: Record<string, unknown>) 
 // ===========================================================================
 // 6. Orders and customers
 // ===========================================================================
+/**
+ * An order nobody confirmed within the hour gave its discount / points back. If the customer used them since,
+ * bringing it back would hand them out twice.
+ */
+async function refuseSpentBenefits(id: number, next: string) {
+  if (next === "cancelled" || next === "awaiting") return;
+  const [o] = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
+  if (!o || shownStatus(o.status, o.createdAt) !== "EXPIRED" || (o.discountAmount <= 0 && o.pointsUsed <= 0)) return;
+  const [later] = await db
+    .select({ n: orders.orderNumber })
+    .from(orders)
+    .where(sql`${orders.customerPhone} = ${o.customerPhone} and ${orders.id} > ${id} and ${holdsBenefits}${o.discountAmount > 0 ? sql`` : sql` and ${orders.pointsUsed} > 0`}`)
+    .limit(1);
+  if (later) throw new Error(`عدّى على الطلب ساعة والعميل عمل طلب تاني (${later.n})، والخصم مينفعش يتحسب مرتين. كمّل على الطلب الجديد.`);
+}
+
 export async function adminSetOrderStatusAction(orderId: string | number, status: string) {
   try {
     const who = await requireStaffOrAdmin();
     const id = z.coerce.number().int().positive().parse(orderId);
     const next = String(status || "").toLowerCase();
     if (!(ORDER_STATUSES as readonly string[]).includes(next)) throw new Error("حالة الطلب غير صحيحة");
+    await refuseSpentBenefits(id, next);
     const [row] = await db
       .update(orders)
       .set(who.staff ? { status: next, handledBy: who.staff.name } : { status: next })
@@ -1472,5 +1493,45 @@ export async function adminAuditAction(before?: number) {
     return { success: true as const, ok: true as const, rows: rows.map((r) => ({ ...r, at: r.at.toISOString() })), more: rows.length === 60 };
   } catch (error) {
     return { ...fail(error, "تعذر تحميل سجل التعديلات"), rows: [], more: false };
+  }
+}
+
+// ===========================================================================
+// New-order notifications (work with the page closed)
+// ===========================================================================
+async function pushOwner(): Promise<PushOwner> {
+  const sess = await currentSession();
+  if (!sess) throw new UnauthorizedError();
+  return sess.staff ? { account: sess.staff.id, print: sess.staff.hash.slice(0, 16) } : { account: "owner", print: ownerPrint() };
+}
+
+export async function adminPushKeyAction() {
+  try {
+    await pushOwner();
+    return { success: true as const, ok: true as const, key: await pushPublicKey() };
+  } catch (error) {
+    return fail(error, "الإشعارات مش متاحة دلوقتي");
+  }
+}
+
+export async function adminPushSubscribeAction(input: { endpoint: string; p256dh: string; auth: string; device?: string; test?: boolean }) {
+  try {
+    const who = await pushOwner();
+    await saveSubscription(who, input ?? {});
+    const sent = input.test
+      ? await pushToStaff({ title: "الإشعارات شغالة ✓", body: "أي طلب جديد هيوصلك هنا حتى لو الصفحة مقفولة.", tag: "test", url: "/admin?live=1" }, who)
+      : null;
+    return { success: true as const, ok: true as const, sent };
+  } catch (error) {
+    return fail(error, "الإشعارات متفعلتش");
+  }
+}
+
+export async function adminPushUnsubscribeAction(endpoint: string) {
+  try {
+    await removeSubscription(await pushOwner(), endpoint);
+    return { success: true as const, ok: true as const };
+  } catch (error) {
+    return fail(error, "الإشعارات متقفلتش");
   }
 }
