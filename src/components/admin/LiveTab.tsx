@@ -30,7 +30,8 @@ const remindText = (o: AdminOrder) =>
   [`أهلاً ${o.customerName}، معاك بروست الأسد 🦁`, `طلبك ${o.orderNumber} مستني تأكيدك:`, ...o.items.map((i) => `- ${i.nameAr} × ${i.quantity ?? i.qty}`), `الإجمالي: ${o.total} ج.م`, "", "ابعتلنا كلمة «تأكيد» هنا عشان نبدأ نجهزه."].join("\n");
 
 const minutes = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
-const ageText = (m: number) => (m < 1 ? "دلوقتي" : m < 60 ? `من ${m} دقيقة` : `من ${Math.floor(m / 60)} س و${m % 60} د`);
+const daysText = (d: number) => (d === 1 ? "من يوم" : d === 2 ? "من يومين" : d <= 10 ? `من ${d} أيام` : `من ${d} يوم`);
+const ageText = (m: number) => (m < 1 ? "دلوقتي" : m < 60 ? `من ${m} دقيقة` : m >= 1440 ? daysText(Math.floor(m / 1440)) : `من ${Math.floor(m / 60)} س و${m % 60} د`);
 
 /** Why closed-page notifications are not on here, and what to do about it. */
 export function PushHelp({ alerts }: { alerts: OrderAlerts }) {

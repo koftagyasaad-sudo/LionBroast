@@ -66,10 +66,11 @@ export default function ReportCard({ orders, customers }: { orders: AdminOrder[]
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         {[
-          ["المبيعات", `${n(r.sales)} ج.م`],
+          ["المبيعات (اتسلّم)", `${n(r.sales)} ج.م`],
           ["الطلبات", n(r.count)],
+          ["لسه مفتوحة", n(r.open)],
           ["متوسط الطلب", `${n(r.average)} ج.م`],
           ["ملغي", n(r.cancelled)],
           ["متأكدش", n(r.unconfirmed)],

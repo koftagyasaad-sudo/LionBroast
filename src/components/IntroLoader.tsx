@@ -51,15 +51,13 @@ const SEEN = "intro-seen";
 
 /**
  * Opening: a lion (seen from above) chases a Simba sandwich to the middle of the screen,
- * they vanish in a flash, the logo spins in (3D) and two buttons appear: Menu / Enter the site.
+ * they vanish in a flash, the logo spins in (3D) and "order now" goes straight to the menu (plus an offers button when there are offers).
  * Pure CSS motion, server-rendered so it shows on the very first paint. Once per browser session.
  */
 export default function IntroLoader() {
   const pathname = usePathname() || "/";
   const router = useRouter();
   const [state, setState] = useState<"on" | "leaving" | "off">("on");
-  const [step, setStep] = useState<"main" | "choose">("main");
-  const [noOffers, setNoOffers] = useState(false);
   const [offers, setOffers] = useState<{ timed: boolean; promo: boolean } | null>(null);
 
   const skip = pathname.startsWith("/admin") || pathname.startsWith("/checkout") || pathname.startsWith("/pass");
@@ -80,7 +78,7 @@ export default function IntroLoader() {
     };
   }, [skip]);
 
-  // know in advance whether there are offers, so the choice below is instant
+  // the offers button only shows when there is something to offer
   useEffect(() => {
     if (skip) return;
     fetch("/api/offer", { cache: "no-store" })
@@ -89,17 +87,9 @@ export default function IntroLoader() {
       .catch(() => setOffers({ timed: false, promo: false }));
   }, [skip]);
 
-  const chooseOffers = () => {
-    if (offers?.timed) {
-      close("/");
-      setTimeout(() => window.dispatchEvent(new Event("show-offer")), 500);
-    } else if (offers?.promo) {
-      close("/");
-      setTimeout(() => window.dispatchEvent(new Event("open-promo")), 500);
-    } else {
-      setNoOffers(true);
-      setTimeout(() => close("/menu"), 1500);
-    }
+  const showOffers = () => {
+    close("/");
+    setTimeout(() => window.dispatchEvent(new Event(offers?.timed ? "show-offer" : "open-promo")), 500);
   };
 
   const close = (to?: string) => {
@@ -134,35 +124,21 @@ export default function IntroLoader() {
           <img className="il-logo" src="/img/loader/lion-fill.webp" alt="بروست الأسد" width={305} height={320} />
         </div>
         <div className="il-name">بروست الأسد</div>
-        {step === "main" ? (
-          <div className="il-actions" style={{ flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>
-            <button onClick={() => setStep("choose")} className="btn btn-primary btn-md">
+        <div className="il-actions" style={{ flexDirection: "column", alignItems: "center", gap: "0.5rem" }}>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button onClick={() => close("/menu")} className="btn btn-primary btn-md">
               <UtensilsCrossed className="size-4" strokeWidth={2} />
               اطلب الآن
             </button>
-            <p className="text-xs font-bold text-ink-2">طلبك بقا أسهل</p>
-          </div>
-        ) : (
-          <div className="il-actions" style={{ flexDirection: "column", alignItems: "center" }}>
-            {noOffers ? (
-              <p className="rounded-full bg-white/90 px-5 py-2.5 text-sm font-extrabold text-brand-700 shadow-lg">مفيش عروض متاحة دلوقتي — هننقلك للمنيو</p>
-            ) : (
-              <>
-                <p className="text-sm font-extrabold text-ink">تحب تروح فين؟</p>
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  <button onClick={() => close("/menu")} className="btn btn-primary btn-md">
-                    <UtensilsCrossed className="size-4" strokeWidth={2} />
-                    المنيو
-                  </button>
-                  <button onClick={chooseOffers} className="btn btn-glass btn-md">
-                    <Tag className="size-4" strokeWidth={2} />
-                    العروض
-                  </button>
-                </div>
-              </>
+            {(offers?.timed || offers?.promo) && (
+              <button onClick={showOffers} className="btn btn-glass btn-md">
+                <Tag className="size-4" strokeWidth={2} />
+                العروض
+              </button>
             )}
           </div>
-        )}
+          <p className="text-xs font-bold text-ink-2">طلبك بقا أسهل</p>
+        </div>
       </div>
     </div>
   );

@@ -126,6 +126,13 @@ export const pushKeys = pgTable("push_keys", {
   privateJwk: text("private_jwk").notNull(),
 });
 
+/** Wrong dashboard passcodes per address, so a server restart does not reset the limit. */
+export const loginHits = pgTable("login_hits", {
+  ip: text("ip").primaryKey(),
+  fails: integer("fails").notNull().default(0),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
 export const orderItems = orderLines;
 
 export const settings = pgTable("settings", {

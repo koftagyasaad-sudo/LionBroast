@@ -25,6 +25,7 @@ import { OUT_OF_RANGE } from "@/lib/constants";
 import { parseStoreHours, storeStatus } from "@/lib/store-hours";
 import { parseLoyalty } from "@/lib/loyalty";
 import { pushToStaff } from "@/lib/server/staff-push";
+import { loginAllowed, loginFailed, loginSucceeded } from "@/lib/server/login-guard";
 import { ordersChanged } from "@/lib/server/orders-pulse";
 
 const MAX_DISCOUNT_PERCENT = 30;
@@ -445,15 +446,23 @@ export async function trackOrdersAction(orderNumbers: string[]) {
 // ADMIN_PASSCODE environment variable; a signed httpOnly cookie is issued).
 // ---------------------------------------------------------------------------
 export async function verifyAdminAction(passcode: string) {
+  const given = String(passcode || "").slice(0, 200);
+  if (!(await loginAllowed())) {
+    return { ok: false, success: false, error: "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة." };
+  }
   const staff = await readStaffAccounts();
   // a staff account saved with the old fast hash is moved to scrypt the first time it logs in
-  const res = await adminLogin(String(passcode || ""), staff, async (account, pass) => {
+  const res = await adminLogin(given, staff, async (account, pass) => {
     const hash = await hashStaffPasscode(pass);
     const list = staff.map((a) => (a.id === account.id ? { ...a, hash } : a));
     await writeStaffAccounts(list);
     return { ...account, hash };
   });
-  if (res.ok) return { ok: true, success: true, role: res.role ?? "admin" };
+  if (res.ok) {
+    await loginSucceeded().catch(() => undefined);
+    return { ok: true, success: true, role: res.role ?? "admin" };
+  }
+  await loginFailed().catch(() => undefined);
   return { ok: false, success: false, error: res.error };
 }
 

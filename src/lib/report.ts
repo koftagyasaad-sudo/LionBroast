@@ -1,4 +1,4 @@
-import { isRealOrder } from "./order-status.ts";
+import { isRealOrder, isSoldOrder } from "./order-status.ts";
 import { businessDay, cairoHour, shiftDay } from "./cairo-time.ts";
 
 export interface ReportOrder {
@@ -30,7 +30,8 @@ export function buildReport(orders: ReportOrder[], range: Range, now: Date) {
     return d >= from && d <= to;
   });
   const good = inRange.filter((o) => isRealOrder(o.status));
-  const sales = Math.round(good.reduce((a, o) => a + o.total, 0));
+  const sold = good.filter((o) => isSoldOrder(o.status));
+  const sales = Math.round(sold.reduce((a, o) => a + o.total, 0));
   const items = new Map<string, { qty: number; money: number }>();
   const zones = new Map<string, { qty: number; money: number }>();
   const hours = Array.from({ length: 24 }, () => 0);
@@ -40,7 +41,9 @@ export function buildReport(orders: ReportOrder[], range: Range, now: Date) {
   };
   for (const o of good) {
     hours[cairoHour(new Date(o.createdAt))]++;
-    if ((o.orderType ?? "delivery") === "delivery") add(zones, o.deliveryZone || "غير محدد", 1, o.total);
+    if ((o.orderType ?? "delivery") === "delivery") add(zones, o.deliveryZone || "غير محدد", 1, isSoldOrder(o.status) ? o.total : 0);
+  }
+  for (const o of sold) {
     for (const i of o.items) {
       const q = i.quantity ?? i.qty ?? 1;
       // spicy and regular are the same dish here
@@ -53,10 +56,12 @@ export function buildReport(orders: ReportOrder[], range: Range, now: Date) {
     to,
     sales,
     count: good.length,
+    /** real orders nobody closed yet: their money is not in `sales` */
+    open: good.length - sold.length,
     cancelled: inRange.filter((o) => o.status === "CANCELLED").length,
     /** saved on the site but the WhatsApp message never came */
     unconfirmed: inRange.filter((o) => o.status === "EXPIRED").length,
-    average: good.length ? Math.round(sales / good.length) : 0,
+    average: sold.length ? Math.round(sales / sold.length) : 0,
     items: top(items, 5),
     zones: top(zones, 5),
     hours,
@@ -74,6 +79,7 @@ export function reportText(r: Report, title: string): string {
     "",
     `المبيعات: ${r.sales.toLocaleString("en-US")} ج.م`,
     `الطلبات: ${r.count}${r.cancelled ? ` (واتلغى ${r.cancelled})` : ""}`,
+    r.open ? `طلبات لسه ماتقفلتش (مش محسوبة في المبيعات): ${r.open}` : "",
     r.unconfirmed ? `طلبات متأكدتش على الواتساب: ${r.unconfirmed}` : "",
     `متوسط الطلب: ${r.average} ج.م`,
     r.peakHour !== null ? `ساعة الذروة: ${hourLabel(r.peakHour)}` : "",

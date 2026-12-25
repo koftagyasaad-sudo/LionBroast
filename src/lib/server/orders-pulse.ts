@@ -20,12 +20,12 @@ export const readOrdersPulse = unstable_cache(
         waiting: sql<number>`(count(*) filter (where ${orders.status} = 'pending'))::int`,
       })
       .from(orders)
-      .where(sql`${orders.createdAt} > now() - interval '24 hours'`);
+      .where(sql`${orders.createdAt} > now() - interval '24 hours' or ${orders.status} = 'pending'`);
     const now = Date.now();
     // sent as times, not a count: they run out after an hour and this answer may be cached longer
     return { v: now, last: r.last, waiting: r.waiting, awaiting: r.ages.map((s) => now - s * 1000) };
   },
-  ["orders-pulse-v2"],
+  ["orders-pulse-v3"],
   { tags: ["orders"], revalidate: 86400 },
 );
 

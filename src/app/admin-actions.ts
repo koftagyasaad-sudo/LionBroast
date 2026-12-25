@@ -21,7 +21,7 @@ import { parseStoreHours } from "@/lib/store-hours";
 import { parseLoyalty, pointsBalance } from "@/lib/loyalty";
 import { cleanPerms, type StaffPerm } from "@/lib/staff-perms";
 import { newId } from "@/db/queries";
-import { holdsBenefits, isAwaiting, isReal } from "@/db/order-sql";
+import { holdsBenefits, isAwaiting, isReal, isSold } from "@/db/order-sql";
 import { shownStatus } from "@/lib/order-status";
 import { pushPublicKey, pushToStaff, removeSubscription, saveSubscription, type PushOwner } from "@/lib/server/staff-push";
 import { ordersChanged } from "@/lib/server/orders-pulse";
@@ -234,10 +234,10 @@ export async function adminGetAllAction() {
       db
         .select({
           count: sql<number>`(count(*) filter (where ${orders.status} <> 'awaiting'))::int`,
-          revenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${isReal}), 0)::float`,
-          active: sql<number>`(count(*) filter (where ${isReal}))::int`,
+          revenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${isSold}), 0)::float`,
+          sold: sql<number>`(count(*) filter (where ${isSold}))::int`,
           pending: sql<number>`(count(*) filter (where ${orders.status} = 'pending'))::int`,
-          todayRevenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${isReal} and ${orders.createdAt} >= ${startOfDay}), 0)::float`,
+          todayRevenue: sql<number>`coalesce(sum(${orders.totalAmount}) filter (where ${isSold} and ${orders.createdAt} >= ${startOfDay}), 0)::float`,
           todayOrders: sql<number>`(count(*) filter (where ${isReal} and ${orders.createdAt} >= ${startOfDay}))::int`,
         })
         .from(orders),
@@ -249,7 +249,7 @@ export async function adminGetAllAction() {
         })
         .from(orderLines)
         .innerJoin(orders, eq(orders.id, orderLines.orderId))
-        .where(isReal)
+        .where(isSold)
         .groupBy(orderLines.nameAr)
         .orderBy(sql`2 desc`)
         .limit(5),
@@ -288,7 +288,7 @@ export async function adminGetAllAction() {
       orders: totals.count,
       totalOrders: totals.count,
       ordersCount: totals.count,
-      avgOrder: totals.active > 0 ? Math.round(totals.revenue / totals.active) : 0,
+      avgOrder: totals.sold > 0 ? Math.round(totals.revenue / totals.sold) : 0,
       customersCount: allCustomers.length,
       todayRevenue: totals.todayRevenue,
       todayOrders: totals.todayOrders,
@@ -399,14 +399,14 @@ export async function adminGetAllAction() {
   }
 }
 
-/** Orders still being worked on (last 24 hours), oldest first, for the live screen. */
+/** Every order still being worked on, whatever its age, oldest first, for the live screen. It leaves only when delivered or cancelled. */
 export async function adminLiveOrdersAction() {
   try {
     await requireStaffOrAdmin();
     const rows = await db
       .select()
       .from(orders)
-      .where(sql`${orders.createdAt} > now() - interval '24 hours' and (${isAwaiting} or ${orders.status} in ('pending', 'confirmed', 'preparing', 'on_the_way'))`)
+      .where(sql`${isAwaiting} or ${orders.status} in ('pending', 'confirmed', 'preparing', 'on_the_way')`)
       .orderBy(asc(orders.id))
       .limit(200);
     return { success: true as const, ok: true as const, orders: await shapeOrders(rows, await zoneNameMap()) };

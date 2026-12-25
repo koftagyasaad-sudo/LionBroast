@@ -128,11 +128,6 @@ export async function adminLogin(
     return { ok: false, error: "لوحة التحكم غير مفعّلة: ضبط ADMIN_PASSCODE مطلوب في إعدادات Vercel." };
   }
 
-  const ip = await clientIp();
-  if (!rateLimit(`admin-login:${ip}`, 5, 15 * 60 * 1000)) {
-    return { ok: false, error: "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة." };
-  }
-
   const given = String(input || "").trim();
   // Compare hashes so length differences do not leak through timing.
   const a = createHash("sha256").update(given).digest("hex");

@@ -20,5 +20,8 @@ export function shownStatus(stored: string | null | undefined, createdAt: Date |
   return s === "AWAITING" && createdAt && now - createdAt.getTime() >= CONFIRM_MINUTES * 60_000 ? "EXPIRED" : s;
 }
 
-/** Counts as a sale / a real order. */
+/** Counts as a sale: the money came in. */
+export const isSoldOrder = (status: string) => status === "DELIVERED";
+
+/** A real order (confirmed, not cancelled), delivered or still on its way. */
 export const isRealOrder = (status: string) => !["AWAITING", "EXPIRED", "CANCELLED"].includes(status);

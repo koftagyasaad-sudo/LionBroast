@@ -27,6 +27,16 @@ test("report counts by working day and leaves cancelled orders out", () => {
   assert.match(reportText(r, "النهارده"), /المبيعات: 300/);
 });
 
+test("only delivered orders are sales; open ones are counted apart", () => {
+  const now = new Date("2026-12-23T20:00:00Z");
+  const o = (total: number, status: string) => ({ createdAt: "2026-12-23T18:00:00Z", total, status, orderType: "delivery", deliveryZone: "وسط البلد", items: [{ nameAr: "سيمبا", quantity: 1, price: total }] });
+  const r = buildReport([o(300, "DELIVERED"), o(1741, "PENDING"), o(90, "ON_THE_WAY"), o(55, "EXPIRED")], "today", now);
+  assert.deepEqual([r.sales, r.count, r.open, r.average, r.unconfirmed], [300, 3, 2, 300, 1]);
+  assert.deepEqual(r.items, [{ name: "سيمبا", qty: 1, money: 300 }]);
+  assert.deepEqual(r.zones, [{ name: "وسط البلد", qty: 3, money: 300 }]);
+  assert.match(reportText(r, "النهارده"), /لسه ماتقفلتش.*2/);
+});
+
 test("lapsed customers", () => {
   const now = new Date("2026-12-24T00:00:00Z");
   const c = (ordersCount: number, ltv: number, lastOrderAt: string | null) => ({ ordersCount, ltv, lastOrderAt });

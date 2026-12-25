@@ -47,7 +47,7 @@ export default function OverviewTab({ data }: OverviewTabProps) {
     {
       title: "إجمالي المبيعات",
       value: `${fmt(totalRevenue)} ج.م`,
-      sub: "إجمالي الدخل المالي المسجل",
+      sub: "من الطلبات اللي اتسلّمت بس",
       icon: DollarSign,
       color: "text-brand-500",
       bg: "bg-brand-500/10",
